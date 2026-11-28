@@ -11286,6 +11286,13 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         record(req, { endpoint: 'number-location-answered', sub, ask: _ask.slice(0, 40) });
       }
     } catch (_) {}
+    /* 🛑 NO MADE-UP GLITCH (11-28 TK D 468-1158: asked Air Max + Jordans in his girl's women's 8.5 - 104 pairs found - and got "My apologies -
+     * it looks like our system is having trouble pulling those up right now. Let me get a team member..." The prompt has banned this
+     * since 07-19; a prompt rule is not a fix). The fake-glitch reply becomes a question that narrows what to send. */
+    if (turnText && !staffName && /\b(?:having trouble (?:pulling|loading|getting|finding)|(?:system|app|album)(?: is|'s)? (?:acting up|having (?:trouble|issues|problems)|down)|can'?t pull (?:it|them|those) up|trouble pulling)\b/i.test(turnText)) {
+      record(req, { endpoint: 'fake-glitch-replaced', sub, text: turnText.slice(0, 160) });
+      turnText = "We have a lot in that size 🔥 Which style you want to see first? Name one (like Air Max Plus, Jordan 4, Jordan 11) and I'll send those 👟";
+    }
     /* (…) A BRACKETED NOTE TO HERSELF IS CUT, THE REST STAYS (11-28 TK Captain Fox: "Here's what we have in a 10/11 rite now 👇 Ready to
      * Order! (I'm ready to search and send photos once you let me know what you're looking for — a brand, ...)"). */
     if (turnText && !staffName) {
