@@ -11309,8 +11309,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     /* 11-28 Shoe Lacky "X" 434-2787: after "understood" Kiki wrote "When they ask for any shoe next, I'll search and send photos in size 11
      * straight away — no re-asking." - a note to herself about "they". Any sentence that talks about the customer as "they" in the
      * future, or about re-asking, is cut; if nothing is left, a plain "Which one you like?" goes instead. */
-    if (turnText && !staffName && /\b(?:when (?:they|the customer) (?:ask|send|reply|message|come)|next time (?:they|the customer)|no re-?asking|without re-?asking|I'?ll remember (?:their|the customer))\b/i.test(turnText)) {
-      const _sk = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\b(?:when (?:they|the customer) (?:ask|send|reply|message|come)|next time (?:they|the customer)|no re-?asking|without re-?asking|I'?ll remember (?:their|the customer))\b/i.test(x) && /[A-Za-z0-9]/.test(x)).join(' ').trim();
+    if (turnText && !staffName && /\b(?:when (?:they|the customer) (?:ask|send|reply|message|come)|next time (?:they|the customer)|waiting on (?:their|the customer'?s) (?:location|pin|answer)|no re-?asking|without re-?asking|I'?ll remember (?:their|the customer))\b/i.test(turnText)) {
+      const _sk = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\b(?:when (?:they|the customer) (?:ask|send|reply|message|come)|next time (?:they|the customer)|waiting on (?:their|the customer'?s) (?:location|pin|answer)|no re-?asking|without re-?asking|I'?ll remember (?:their|the customer))\b/i.test(x) && /[A-Za-z0-9]/.test(x)).join(' ').trim();
       record(req, { endpoint: 'self-note-cut', sub, text: turnText.slice(0, 200) });
       turnText = _sk || 'Which one you like? 👟';
     }
