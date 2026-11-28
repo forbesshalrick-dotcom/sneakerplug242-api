@@ -11306,6 +11306,14 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       record(req, { endpoint: 'owner-meta-reply-replaced', sub, store: ctx.store || '', text: turnText.slice(0, 200) });
       turnText = "That picture didn't come through clear on my side 🙈 Tell me the shoe name (or send a screenshot) and I'll check it in your size 👟";
     }
+    /* 11-28 Shoe Lacky "X" 434-2787: after "understood" Kiki wrote "When they ask for any shoe next, I'll search and send photos in size 11
+     * straight away — no re-asking." - a note to herself about "they". Any sentence that talks about the customer as "they" in the
+     * future, or about re-asking, is cut; if nothing is left, a plain "Which one you like?" goes instead. */
+    if (turnText && !staffName && /\b(?:when (?:they|the customer) (?:ask|send|reply|message|come)|next time (?:they|the customer)|no re-?asking|without re-?asking|I'?ll remember (?:their|the customer))\b/i.test(turnText)) {
+      const _sk = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\b(?:when (?:they|the customer) (?:ask|send|reply|message|come)|next time (?:they|the customer)|no re-?asking|without re-?asking|I'?ll remember (?:their|the customer))\b/i.test(x) && /[A-Za-z0-9]/.test(x)).join(' ').trim();
+      record(req, { endpoint: 'self-note-cut', sub, text: turnText.slice(0, 200) });
+      turnText = _sk || 'Which one you like? 👟';
+    }
     // "Let me search what we've got ... and get you the price" - narration, not an answer (Rodney 10-19). The sentence goes.
     if (turnText && !staffName && /\blet me (?:search|check|look|pull|see what|find)\b|\bget you the price\b/i.test(turnText)) {
       const _k = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\blet me (?:search|check|look|pull|see what|find)\b|\bget you the price\b/i.test(x) && /[A-Za-z0-9]/.test(x)).join(' ').trim();
