@@ -13891,7 +13891,10 @@ function handleChat(req, res) {
     // signal. He wants Kiki to FOLLOW ALONG SILENTLY,
     // not talk. So we STASH what he said as private context and send NOTHING to the customer.
     // Kiki will use it (as the truth) the next time the CUSTOMER writes, but never announce it.
-    if (!photo && /^\s*[.\-]\s*\S/.test(text)) {
+    // 11-28 TK Nado 446-5360 types every line with a leading "-" ("-what the size", "-can yu sen ya location") and both were
+    // swallowed as owner notes - 20 min unanswered. A dash/dot line that ASKS the shop something is the customer, not Rodney.
+    const _custAsk = /\?|\b(?:what|wat|wah|how much|can (?:yu|you|u|ya)|do (?:yu|you|u|ya)|(?:yu|you|u|ya)\s+(?:have|got|get|sen|send|deliver))\b|\b(?:size|location|price|pin|available)\b/i.test(text);
+    if (!photo && /^\s*[.\-]\s*\S/.test(text) && !_custAsk) {
       const note = text.replace(/^\s*[.\-]+\s*/, '').trim();
       if (note) {
         record(req, { endpoint: 'owner-note-silent', sub, note: note.slice(0, 60) });
