@@ -7996,7 +7996,14 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       // 🔁 SECOND CANCEL ON THE SAME ORDER (OSC Farryy +1 242 808-4162 10-18: held with "We're 3 minutes away" at 4:04, still waiting at
       // 4:47 and cancelling again - got "We're 3 minutes away" a second time). The hold is used once; after that she is told sorry and
       // Rodney is alerted at once, on every road.
-      const _held = cancelHeldAt.get(String(sub));
+      let _held = cancelHeldAt.get(String(sub));
+      // 11-28 Shoebox shawnie 806-7817: the map lives in memory, so a deploy at ~16:10 wiped it and she got "We're 3 minutes away"
+      // a SECOND time at 16:29. Fall back to the chat itself: a "We're N minutes away" already sent in the last 6 h = hold used.
+      if (!_held) { try {
+        const _thH = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        const _prev = _thH && (_thH.msgs || []).slice().reverse().find(m => m && m.dir === 'out' && /We're [23] minutes away/i.test(m.text || '') && Date.now() - (m.ts || 0) < 6 * 3600 * 1000);
+        if (_prev) _held = _prev.ts;
+      } catch (_) {} }
       if (_order && _held && Date.now() - _held < 6 * 3600 * 1000) {
         const _who2 = (ctx && ctx.name ? ctx.name : 'Customer') + ' (' + (getPhone(req) || sub) + ', ' + (ctx && ctx.store || '') + ')';
         const _m2 = '🚨 *CANCELLING AGAIN — WAITED TOO LONG*\n👤 ' + _who2 + '\n👟 ' + _order + '\n💬 "' + _c.slice(0, 80) + '"\nShe was told the driver was minutes away ' + Math.round((Date.now() - _held) / 60000) + ' min ago. Call her now.';
