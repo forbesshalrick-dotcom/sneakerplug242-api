@@ -12126,7 +12126,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
            * question, or named a brand. */
           const _cwR = customerWordsOnly(userText);
           const _askedR = !!image || /\?|\(SYSTEM: (?:the customer TAGGED|they quote-replied)/i.test(String(userText || ''))
-            || /\b(?:any|got|have|that'?s it|more|other|all|which|what|asics?|a[cs]i[cs]s?|jordans?|nike|new balance|nb|air ?max|force|dunks?|yeezy|crocs|tns?|plus|9060|1906|kayano)\b/i.test(_cwR);
+            || /\b(?:any|got|have|that'?s it|more|other|all|which|what|asics?|a[cs]i[cs]s?|jordans?|nike|new balance|nb|air ?max|force|dunks?|yeezy|crocs|tns?|plus|9060|1906|kayano)\b/i.test(_cwR)
+            /* 11-28 TK Kio 819-0889: after a size 9 album, "8.5" then "No give me everything in 8.5" both got 3 photos - the 8.5s already in
+             * the 9 album were dropped as "already sent" and he never knew which ones fit. A NEW SIZE or "everything / give me" is an ask. */
+            || /\b(?:every ?thing|every ?one|give me|full|whole|entire)\b/i.test(_cwR) || /^\s*(?:size\s*)?\d{1,2}(?:\.5)?\s*$/i.test(_cwR);
           if (!staffName && !_askedR && !/\b(pics?|pictures?|photos?|show|send|see|again|resend|look)\b/i.test(_cwR)) {
             const _lmR = liveShoeMap(); const _recent = (id) => { const x = _lmR[id]; return !!x && Date.now() - (photoConfirmSeen.get(sub + '|' + x.id) || 0) < 60 * 60 * 1000; };
             const _beforeIds = [].concat(inp.ids || [], ...(Array.isArray(inp.groups) ? inp.groups.map(g => (g && g.ids) || []) : []));
