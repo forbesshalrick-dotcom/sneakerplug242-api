@@ -9924,7 +9924,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         if (_pin2 && !_movedNow) {
           const _kept2 = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\b(?:send|drop|share)\s+(?:me\s+|us\s+)?(?:your|ur|the|a)\s+(?:current\s+)?(?:location|pin|address)|location pin\b|need your (?:location|pin)\b|Tap 📎/i.test(x)).join(' ').trim();
           record(req, { endpoint: 'pin-on-file-not-reasked', sub, store: ctx.store || '', text: turnText.slice(0, 160) });
-          turnText = ((_kept2 ? _kept2 + ' ' : '') + 'We got your location ✅ 📍').trim();
+          // 11-29 Shoebox shawnie 806-7817 asked "Is the driver comin" / "Is they on the way" and got only "We got your location ✅" twice.
+          const _askDrv = /\b(?:driver|coming|comin|on (?:the|his|ur|your) way|otw|how long|eta|where (?:is|are) (?:he|they|u|you|y'?all)|is (?:he|they) (?:coming|close))\b/i.test(String(customerWordsOnly(userText) || ''));
+          turnText = _askDrv && !_kept2 ? "We have your location ✅ I've passed your message to the driver 🙏 he'll call you when he's close 👟"
+            : ((_kept2 ? _kept2 + ' ' : '') + 'We got your location ✅ 📍').trim();
         }
       } catch (_) {}
     }
