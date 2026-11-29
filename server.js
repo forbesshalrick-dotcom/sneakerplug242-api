@@ -4932,6 +4932,10 @@ function sizeFromCustomerWords(text) {
   // Strip the things that LOOK like a size and are not — money, pair counts, phone numbers,
   // times. Reading "$120" as a size would be worse than reading nothing at all.
   const s = String(text || '').toLowerCase().replace(/[\u2019\u2018]/g, "'")
+    // ½ "11-1/2" / "11 1/2" / "11½" IS AN 11.5 (11-29 Shoebox Craig Bethel 817-4573: "11-11-1/2" read as a phone number, got
+    // "What size you need?"). Done first so the phone-number strip below never eats it.
+    .replace(/\b(\d{1,2})\s*(?:-|\s|&|and|n)?\s*(?:1\/2|½)/g, '$1.5')
+    .replace(/\b(\d{1,2}(?:\.5)?)\s*-\s*(\d{1,2}\.5)\b/g, '$1 or $2')
     .replace(/\$\s*\d+(?:\.\d+)?/g, ' ')
     .replace(/\b\d+\s*(?:dollars?|bucks|pairs?|pair|pcs?|%)\b/g, ' ')
     // "Send me 3 color with that" / "4 color with that" is the 3rd/4th colourway, not a size 3 (Rodney 11-01, TK 807-xxxx, a size 8.5:
