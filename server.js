@@ -1858,7 +1858,7 @@ function namedSizeWrong(turnText, shoes) {
     for (const m of rest.matchAll(/\bin both (?:a |an |the )?(\d{1,2}(?:\.5)?) and (?:a |an |the )?(\d{1,2}(?:\.5)?)\b/g)) { sizes.push(parseFloat(m[1])); sizes.push(parseFloat(m[2])); }
     const want = [...new Set(sizes)].filter(n => n >= 3 && n <= 16);
     if (!want.length) continue;
-    let pool = all.filter(x => _sameModelName(x.name, nm));
+    let pool = all.filter(x => _sameModelName(x.name, nm) || String(x.name || '').toLowerCase().startsWith(nm + ' '));  // 11-29 TK Angel: 'Air Jordan 5 Wolf Grey' matched the bare 'Air Jordan 5' row only; the '... Retro' rows count too
     const byNick = pool.filter(x => x.nickname && String(x.nickname).length >= 4 && sl.includes(String(x.nickname).toLowerCase()));
     const byCol = pool.filter(x => x.color && String(x.color).length >= 4 && sl.includes(String(x.color).toLowerCase()));
     /* 11-29 TK Angel 421-0432: "Wolf Grey" is the NICKNAME of the All Grey AJ5 (has a 10) and the COLOUR of a second, empty AJ5 row -
@@ -1909,7 +1909,7 @@ function namedQtyWrong(turnText, shoes) {
     const rest = sl.slice(sl.indexOf(nm) + nm.length).replace(/\$\s*\d+(?:\.\d+)?/g, ' ');
     const sm = /\b(?:in (?:a |an |your |the )?(?:size )?|size )(\d{1,2}(?:\.5)?)\b/.exec(rest); if (!sm) continue;
     const size = parseFloat(sm[1]);
-    let pool = all.filter(x => _sameModelName(x.name, nm));
+    let pool = all.filter(x => _sameModelName(x.name, nm) || String(x.name || '').toLowerCase().startsWith(nm + ' '));  // 11-29 TK Angel: 'Air Jordan 5 Wolf Grey' matched the bare 'Air Jordan 5' row only; the '... Retro' rows count too
     const byNick = pool.filter(x => x.nickname && String(x.nickname).length >= 4 && sl.includes(String(x.nickname).toLowerCase()));
     const byCol = pool.filter(x => x.color && String(x.color).length >= 4 && sl.includes(String(x.color).toLowerCase()));
     if (byNick.length) pool = byNick; else if (byCol.length) pool = byCol; else continue;   // without a colour or nickname the pairs could be different shoes
