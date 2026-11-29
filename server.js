@@ -11439,6 +11439,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     if (turnText && !staffName && /\blet me (?:search|check|look|pull|see what|find)\b|\bget you the price\b/i.test(turnText)) {
       const _k = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\blet me (?:search|check|look|pull|see what|find)\b|\bget you the price\b/i.test(x) && /[A-Za-z0-9]/.test(x)).join(' ').trim();
       if (_k) { turnText = _k; record(req, { endpoint: 'narration-cut', sub }); }
+      /* 11-29 TK Hair Whisperer 636-8676 ("Let me search the 1000 in a 7:") and K T 431-7323 ("Let me search the white we got in your
+       * 8.5") got ONLY the promise - the whole reply was narration, so nothing was cut and nothing followed. A reply that is nothing but
+       * "let me search" becomes a plain question instead of a promise nobody keeps. */
+      else { record(req, { endpoint: 'narration-only-replaced', sub, text: turnText.slice(0, 120) }); turnText = "Which one you want and in what size? Send me the picture or the name and I'll show you what we have 👟"; }
     }
     // "No rush at all! We close at 10 tonight, so just hit me anytime before then and I've got you 🙏" -> Rodney 10-19: "make this a short
     // message: ok, anytime you ready just hit us up".
