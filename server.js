@@ -11303,7 +11303,11 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // 11-28 OSC RUSS: 'Will do' sat 46 min and got 'Sorry for the late reply, my phone went dead 🙏 👍 Respect ✊'. A reply that is itself only
         // an ack/emoji never carries the excuse either.
         const _replyAck = /^[\s👍🏻🏼🏽🏾🏿👌🙏✊💯🔥.!]*$|^\s*(?:respect|bet|ok(?:ay)?|cool|anytime)[\s\S]{0,40}$/i.test(String(turnText).trim());
-        if (_firstIn && !_ackOnly && !_replyAck && Date.now() - _firstIn.ts > 10 * 60 * 1000 && !/\bsorry\b/i.test(turnText)) {
+        // 11-29 TK Duane Hanna 425-8492: an old 'Ok' from yesterday + a fresh question answered in seconds got the excuse. Time the
+        // wait from the first REAL (non-ack) waiting message.
+        const _ackRe1 = /^[\s👍🏻🏼🏽🏾🏿👌🙏✊💯🔥.!]*$|^\s*(?:ok(?:ay)?|k+|cool|bet|thanks?|thank\s*(?:you|u)|thx|ty|alright|aight|great|got it|nice|no problem|np|bless(?:ed)?|will do|fine|sure|yes|yeah|yep|ya)[\s.!👍🙏]*$/i;
+        const _firstReal = _waiting.find(m => !_ackRe1.test(String(m.text || '').trim()));
+        if (_firstIn && _firstReal && !_ackOnly && !_replyAck && Date.now() - _firstReal.ts > 10 * 60 * 1000 && !/\bsorry\b/i.test(turnText)) {
           turnText = 'Sorry for the late reply, my phone went dead 🙏 ' + turnText;
           record(req, { endpoint: 'late-reply-sorry', sub, waitedMin: Math.round((Date.now() - _firstIn.ts) / 60000) });
         }
