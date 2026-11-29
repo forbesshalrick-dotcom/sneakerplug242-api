@@ -2062,7 +2062,8 @@ async function sendChunk(subscriberId, messages, token, logOpts) {
     // exactly that bug and a test caught it.
     const TRANS_LINE = /^[ \t>_*]*(?:🔍|🔎|🔬|🔭|🤖|📝|💬)?[ \t]*_*\s*Customer said:.*$/gim;   // 11-25 Shoebox 467-5886 got "🤖 _Customer said: ..." - 🤖 was not in the list
     const ORPHAN_RULE = /^\s*(?:-{3,}|—{2,}|\*{3,})\s*$/gm;
-    for (const mm of (messages || [])) {
+    for (let _ti = (messages || []).length - 1; _ti >= 0; _ti--) {
+      const mm = messages[_ti];
       if (!(mm && mm.type === 'text' && mm.text)) continue;
       if (!/Customer said:/i.test(mm.text)) continue;
       const stripped = String(mm.text)
@@ -2075,8 +2076,9 @@ async function sendChunk(subscriberId, messages, token, logOpts) {
       // Still never blank the whole bubble — but now that only happens when the
       // reply genuinely was nothing but a translation line, which is worth knowing.
       if (stripped) mm.text = stripped;
-      // sendChunk has no `req`, so this goes to the Railway log rather than /last.
-      else console.error('[translation-only reply] sub', subscriberId, JSON.stringify(mm.text).slice(0, 200));
+      // 11-29 OSC Black 476-4112 RECEIVED a bubble that was only '🔎 _Customer said: "Black, I want"_' - the old code kept the
+      // original when the strip left nothing. A translation-only bubble is for the owner: drop it from the send.
+      else { console.error('[translation-only reply dropped] sub', subscriberId, JSON.stringify(mm.text).slice(0, 200)); messages.splice(_ti, 1); }
     }
   } catch (_) {}
   // 🧠🚫 <thinking> BLOCKS — cut them out of every outgoing bubble, whatever path built it.
