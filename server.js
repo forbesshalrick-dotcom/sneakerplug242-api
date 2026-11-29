@@ -9908,7 +9908,11 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _pin2 = pinReceived.has(String(sub)) || ((_th2 && _th2.msgs) || []).some(m => m && (m.ts || 0) > _since2
           && ((m.sender === 'customer' && (m.loc || /Shared a location|maps\.google|maps\.app/i.test(m.text || '')))
             || (m.sender === 'system' && /DELIVERY READY[\s\S]*(?:https?:\/\/maps\.|dropped a WhatsApp location pin)/i.test(m.text || ''))));
-        if (_pin2) {
+        /* 11-29 TK K T 431-7323: "I'm at the airport" then "Yes I want it" got "We got your location ✅" - the pin on file was yesterday's
+         * home. A customer who just said where they are NOW needs a fresh pin, so the ask stays. */
+        const _now2 = ((_th2 && _th2.msgs) || []).filter(m => m && m.sender === 'customer' && Date.now() - (m.ts || 0) < 15 * 60 * 1000).map(m => String(m.text || '')).join(' ') + ' ' + String(customerWordsOnly(userText) || '');
+        const _movedNow = /\b(?:i'?m|im|i am|am)\s+(?:at|by|in|on|over|down|up)\b|\b(?:at|by)\s+(?:the\s+)?(?:airport|work|job|school|mall|beach|bus stop)\b|\bnot (?:home|there)\b/i.test(_now2);
+        if (_pin2 && !_movedNow) {
           const _kept2 = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\b(?:send|drop|share)\s+(?:me\s+|us\s+)?(?:your|ur|the|a)\s+(?:current\s+)?(?:location|pin|address)|location pin\b|need your (?:location|pin)\b|Tap 📎/i.test(x)).join(' ').trim();
           record(req, { endpoint: 'pin-on-file-not-reasked', sub, store: ctx.store || '', text: turnText.slice(0, 160) });
           turnText = ((_kept2 ? _kept2 + ' ' : '') + 'We got your location ✅ 📍').trim();
