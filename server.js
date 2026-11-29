@@ -11359,6 +11359,20 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         if (_chg) { record(req, { endpoint: 'list-price-fixed', sub, text: turnText.slice(0, 160) }); turnText = _out.join(' '); }
       }
     } catch (_) {}
+    /* 🌴 THEY NAMED AN ISLAND, THE REPLY NEVER ANSWERED IT (11-29 TK Aaron 843-471-3486: "do u ship to grand Bahama and size 12.5 or 13"
+     * got the size album and "This is what we have in your sizes" - the shipping question vanished in a size re-ask retry). If the
+     * customer's message names a Family Island / ships there and the reply carries no plane/boat terms, the terms are added. */
+    try {
+      if (turnText && !staffName) {
+        const _cwI = String(customerWordsOnly(userText) || '');
+        const _isl = _cwI.match(/\b(grand bahama|freeport|abaco|marsh harbou?r|eleuthera|exuma|george ?town|andros|bimini|long island|cat island|inagua|harbou?r island|berry islands?|acklins|crooked island|mayaguana|ragged island|rum cay|san salvador|family islands?|out islands?|other islands?)\b/i);
+        if (_isl && !/\$\s?35|\bplane\b|\bboat\b|\bmail ?boat\b/i.test(turnText) && !/\$\s?35/.test(JSON.stringify(history.slice(-8)))) {   // told once already = not again
+          const _nm = _isl[1].replace(/\b\w/g, c => c.toUpperCase());
+          record(req, { endpoint: 'island-terms-added', sub, island: _nm });
+          turnText = turnText + '\n\nYes, we ship to ' + (/other|family|out/i.test(_nm) ? 'all the Family Islands' : _nm) + ' 🌴 We\'re in Nassau. Plane is $35 and goes out the same day if paid before 3 PM, or boat is $10 (sails once a week). Payment first, then we send it 👟';
+        }
+      }
+    } catch (_) {}
     /* 🎨 THEY ASKED FOR ONE COLOUR, THE REPLY OFFERS ANOTHER WITHOUT SAYING SO (11-28 Shoebox Amon 395-2189, size 12.5: "Black Air
      * Force's" got "Nike Air Force 1 — White is $100 — comes in a 12 and a 13. Want that one?" - the black only runs to 11, and he was
      * never told). One colour named by the customer, a different colour named in the reply, the asked colour nowhere in it = say first
