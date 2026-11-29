@@ -11373,6 +11373,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 📍 "ARE YOU IN NASSAU?" ANSWERED AS A FAILED SHOE SEARCH (11-29 Shoe Lacky Roland 827-5389: "Good morning are you in Nassau" got
+     * "Hmm, I can't find that exact one in our system"). A where-are-you question always gets the plain answer. */
+    try {
+      const _cwN = String(customerWordsOnly(userText) || '');
+      if (turnText && !staffName && /\b(?:are|r)\s+(?:you|u|y'?all|yall)\s+(?:in|from|based in|located in|out of)\s+nassau\b|\bwhere\s+(?:are|r)\s+(?:you|u|y'?all|yall)\b(?:\s+(?:located|at|based|from))?/i.test(_cwN)
+          && /can'?t find|could(?:n'?t| not) find|not in our system|don'?t (?:have|carry) that/i.test(turnText)) {
+        record(req, { endpoint: 'where-are-you-fixed', sub, text: turnText.slice(0, 120) });
+        turnText = "Yes, we're in Nassau 🇧🇸 free delivery anywhere in Nassau, or we meet up 🙌 What size you wear? 👟";
+      }
+    } catch (_) {}
     /* 🎨 THEY ASKED FOR ONE COLOUR, THE REPLY OFFERS ANOTHER WITHOUT SAYING SO (11-28 Shoebox Amon 395-2189, size 12.5: "Black Air
      * Force's" got "Nike Air Force 1 — White is $100 — comes in a 12 and a 13. Want that one?" - the black only runs to 11, and he was
      * never told). One colour named by the customer, a different colour named in the reply, the asked colour nowhere in it = say first
