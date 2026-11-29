@@ -11406,6 +11406,15 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         turnText = "Yes, we're in Nassau 🇧🇸 free delivery anywhere in Nassau, or we meet up 🙌 What size you wear? 👟";
       }
     } catch (_) {}
+    /* 11-29 Shoe Lacky Andrea 818-1768: "This in nassau" (= is this in Nassau?) got "Which shoe you mean?" - the question was never
+     * answered. A short "in Nassau?" ask whose reply never says Nassau gets the answer put in front. */
+    try {
+      const _cwN2 = String(customerWordsOnly(userText) || '').trim();
+      if (turnText && !staffName && _cwN2.split(/\s+/).length <= 6 && /\bnassau\b/i.test(_cwN2) && !/\b(?:freeport|exuma|abaco|eleuthera|andros|bimini|inagua|long island|cat island|harbou?r island|grand bahama)\b/i.test(_cwN2) && !/nassau/i.test(turnText)) {
+        record(req, { endpoint: 'nassau-ask-answered', sub, said: _cwN2.slice(0, 40) });
+        turnText = "Yes, we're in Nassau 🇧🇸 free delivery anywhere in Nassau 🚗 " + turnText;
+      }
+    } catch (_) {}
     /* 🎰 "ISLAND LUCK?" ANSWERED WITH A SHOE (11-29 Shoe Lacky Roland 827-5389: "Yes do u have a island luck so I could send the money"
      * got "We don't have navy in a 7.5"). The prompt rule (2026-07-24) is not enough: if they asked about Island Luck and the reply
      * never mentions it, the reply is replaced with the payment answer. */
