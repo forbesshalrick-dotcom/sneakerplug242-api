@@ -11324,6 +11324,26 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       record(req, { endpoint: 'self-note-cut', sub, text: turnText.slice(0, 200) });
       turnText = _sk || 'Which one you like? 👟';
     }
+    /* 🎨 THEY ASKED FOR ONE COLOUR, THE REPLY OFFERS ANOTHER WITHOUT SAYING SO (11-28 Shoebox Amon 395-2189, size 12.5: "Black Air
+     * Force's" got "Nike Air Force 1 — White is $100 — comes in a 12 and a 13. Want that one?" - the black only runs to 11, and he was
+     * never told). One colour named by the customer, a different colour named in the reply, the asked colour nowhere in it = say first
+     * that their colour isn't there in their size. */
+    try {
+      if (turnText && !staffName) {
+        const _COL = ['black','white','red','blue','green','grey','gray','pink','brown','yellow','orange','purple','navy','cream','tan'];
+        const _said = String(customerWordsOnly(userText) || '').toLowerCase();
+        const _asked = _COL.filter(c => new RegExp('\\b' + c + '\\b').test(_said));
+        const _tl = turnText.toLowerCase();
+        if (_asked.length === 1 && !/\b(?:no|not|don'?t|without)\b/.test(_said)) {
+          const _c = _asked[0], _alt = _c === 'grey' ? 'gray' : _c === 'gray' ? 'grey' : _c;
+          const _other = _COL.some(c => c !== _c && c !== _alt && new RegExp('\\b' + c + '\\b').test(_tl));
+          if (_other && !_tl.includes(_c) && !_tl.includes(_alt)) {
+            record(req, { endpoint: 'colour-swap-flagged', sub, asked: _c, text: turnText.slice(0, 120) });
+            turnText = "We don't have the " + _c + " in your size right now 🙏 " + turnText;
+          }
+        }
+      }
+    } catch (_) {}
     // "Let me search what we've got ... and get you the price" - narration, not an answer (Rodney 10-19). The sentence goes.
     if (turnText && !staffName && /\blet me (?:search|check|look|pull|see what|find)\b|\bget you the price\b/i.test(turnText)) {
       const _k = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\blet me (?:search|check|look|pull|see what|find)\b|\bget you the price\b/i.test(x) && /[A-Za-z0-9]/.test(x)).join(' ').trim();
