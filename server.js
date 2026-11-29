@@ -12757,6 +12757,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         if (sentToCustomer) orderRefusedAfterText = true;
         result = { ok: false, not_filed: 'They only gave their size (or sent a picture) — that is NOT an order, so nothing was filed. Do not ask for their location yet. If you already told them we have it in their size, send nothing more; otherwise say so in one line. File order_confirmed only when they say they want it (I\'ll take it, yes, bring it, how do I pay, send me the location ask, etc.).' };
       }
+      /* 🤔 A GUESS IS NOT AN ORDER (11-29 Shoe Lacky Brown Boy 425-4939: "I think I'm bringing them all white... I might wear 11, I might
+       * wear 13" got an ASICS 11.5 order card; he wanted the Jordan 11 CDG and Rodney drove the ASICS out). Hedged words with no shoe the
+       * customer named themselves = no order; ask which pair. */
+      else if (tu.name === 'notify_manager' && !staffName && (tu.input || {}).stage === 'order_confirmed'
+               && /\b(?:i think|i guess|maybe|might|not sure|probably|i dunno|idk)\b/i.test(String(customerWordsOnly(userText) || ''))
+               && !/\b(?:i(?:'ll| will) take|i want (?:the|that|this|those|them)|give me|bring (?:the|that|this|it|them))\b/i.test(String(customerWordsOnly(userText) || ''))) {
+        record(req, { endpoint: 'order-refused-hedged', sub, store: ctx.store || '', said: String(customerWordsOnly(userText) || '').slice(0, 80) });
+        if (sentToCustomer) orderRefusedAfterText = true;
+        result = { ok: false, not_filed: 'They are still deciding ("I think / maybe / might") - that is NOT an order, nothing was filed. Ask them plainly which ONE pair and size they want (name the 1-2 options they are between), and file the order only after they pick.' };
+      }
       /* 📤 "SEND IT" TO "WANT ME TO SEND THEM?" IS A YES TO PICTURES, NOT AN ORDER (11-29 TK 817-6420: no all-black 95 in 10/11, Kiki
        * offered "other styles in your size - want me to send them?", he said "Send it please" and got "You want the Air Max 95
        * Yellow/Black in a 10 - where should the driver come?" plus an order card). */
