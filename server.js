@@ -4331,6 +4331,10 @@ async function _sendShoePhotos(sub, ids, token, groups = null, leadIn = '', phot
               // ...but never over a size the customer typed in the last hour (11-25 Shoebox Perfound: "Sizes 7and half" -> 7.5 album closed "in a 8").
               const _csF = custSize.get(sub); const _fresh = !!(_csF && _csF.fromCustomer && Date.now() - (_csF.ts || 0) < 3600000 && parseFloat(_csF.size) === parseFloat(_cur));
               if (!_fresh && _cur && _top && _top !== String(parseFloat(_cur)) && _share(_top) >= 0.9 && _share(_top) > _share(_cur) + 0.15) what = 'a ' + _top.replace(/\.0$/, '');
+              /* 11-29 TK Hair Whisperer 636-8676 + Shoe Lacky Roland: typed 7.5, the 7.5 album (7.5 + the half size up, Rodney's size table)
+               * closed "This is what we have in a 8" - most pictures only had the 8, so the share test swapped her size out. A size the customer
+               * typed in the last hour is never swapped while the pictures come in it or the half size up. */
+              else if (_fresh && _ws.some(a => a.includes(String(parseFloat(_cur))) || a.includes(String(parseFloat(_cur) + 0.5)))) { /* keep their size */ }
               else if (!_cur || _share(_cur) < 0.3) {
                 const _cnt = {}; _ws.forEach(a => [...new Set(a)].forEach(z => { _cnt[z] = (_cnt[z] || 0) + 1; }));
                 const _best = Object.keys(_cnt).sort((a, b) => _cnt[b] - _cnt[a] || parseFloat(a) - parseFloat(b))[0];
