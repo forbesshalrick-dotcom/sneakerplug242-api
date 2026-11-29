@@ -1676,6 +1676,8 @@ function noDeadEndDenial(t) {
 /* 🤐 NO TALKING ABOUT OUR OWN NOTES (11-23 Shoebox Matthew Ferguson 544-8560: "I appreciate the system note, but I'm waiting for the
  * actual customer question to answer!" went to the customer). A sentence that mentions system notes / "the customer" / instructions is cut. */
 // 11-25 TK Prince 463-7501: "Now I'll send photos of all these shoes:" went out as a text - narration of her own tool call.
+// 11-29 TK Unruly 804-0351 + TK "K TI m": "Now I'll send the ad shoes that are in their size, organized by what they asked for:" went out.
+const LEAK_RE2 = /\b(?:organi[sz]ed by what (?:they|the customer) (?:asked|wanted)|organi[sz]ed by what came back|that are in their size|now i'?ll send the (?:ad )?shoes)\b/i;
 const LEAK_RE = /^\W*(?:now |ok(?:ay)?,? )?(?:i'?ll|let me) (?:now )?(?:send|show) (?:you )?(?:the |some )?(?:photos|pictures|pics|images)\W*$|^\W*(?:now )?i'?ll (?:now )?(?:send|show) (?:you )?(?:photos|pictures|pics|images) of (?:all )?(?:these|those|the|them)\b[^.!?]*:\s*$|\b(?:let me (?:correct|update|fix|redo) (?:that|this|the (?:alert|card|order))|(?:here'?s|sending) the (?:proper|correct|corrected|updated|right) (?:alert|card)|let me get the team on (?:this|it)|(?:they|the customer) (?:sent|dropped|shared) (?:a|the|their) (?:maps? link|pin|location)|(?:the|this|that) (?:alert|card) (?:was wrong|needs)|system note|system message|the system|note says|instructions?|prompt|the actual customer|the customer'?s? (?:question|message)|customer question|as an ai|language model|i'?m an ai|what they'?re asking|once you share|waiting for (?:the|their) (?:actual|real)|(?:appreciate|thanks for) the (?:note|context|heads up)|what they send|no reply (?:is )?needed|waiting to see what|stay(?:ing)? (?:quiet|silent)|(?:quiet|silent) on (?:this|the) (?:turn|re-?delivery)|shouldn'?t (?:send|reply|say) anything|(?:won'?t|will not|not going to) (?:send|reply|respond)|this turn|re-?delivery)\b|^\W*you'?re (?:absolutely |totally |so )?right\W*$/i;
 function noLeakLines(t) {
   try {
@@ -1683,8 +1685,8 @@ function noLeakLines(t) {
     // confidence words rode into the reply. Strip the confidence words, keep the sentence.
     t = String(t || '').replace(/\b(?:[Tt]he\s+)?(?:very|fairly|pretty|quite|not)\s+sure\s+(?=[A-Z"'])/g, 'The ').replace(/[;,]?\s*\((?:very|fairly|pretty|quite|not)\s+sure\)/gi, '').replace(/\bJordan Air Jordan\b/g, 'Air Jordan');
     const parts = String(t || '').split(/(?<=[.!?\n👟🔥🙏🙌📍👇])\s*/u);
-    if (!parts.some(p => LEAK_RE.test(p))) return t;
-    const kept = parts.filter(p => !LEAK_RE.test(p)).join(' ').replace(/\s{2,}/g, ' ').trim();
+    if (!parts.some(p => LEAK_RE.test(p) || LEAK_RE2.test(p))) return t;
+    const kept = parts.filter(p => !LEAK_RE.test(p) && !LEAK_RE2.test(p)).join(' ').replace(/\s{2,}/g, ' ').trim();
     try { record(null, { endpoint: 'leak-line-cut', before: String(t).slice(0, 160) }); } catch (_) {}
     return kept || '👍';
   } catch (_) { return t; }
