@@ -11528,6 +11528,20 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     }
+    /* 🏪 SHE IS COMING TO US, NOBODY IS DRIVING TO HER (11-29 Shoebox shawnie 806-7817: got the Carmichael Rd pin, wrote "Am on my way
+     * to your shop" and "On my way! Now", and twice got "they'll call you when the driver's close"). Shop pin sent here in the last
+     * 6 h + a reply about the driver = a see-you-soon line instead. */
+    try {
+      if (turnText && !staffName && /\bdriver\b/i.test(turnText)) {
+        const _thS = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        const _shopPin = ((_thS && _thS.msgs) || []).some(m => m && m.sender !== 'customer' && Date.now() - (m.ts || 0) < 6 * 3600 * 1000 && /25\.006563|Carmichael R(?:oa)?d/i.test(String(m.text || '')));
+        const _cwS = String(customerWordsOnly(userText) || '');
+        if (_shopPin && /\b(?:on my way|omw|otw|coming|heading|leaving now|reach(?:ing)?|almost there|close|outside|here)\b/i.test(_cwS)) {
+          record(req, { endpoint: 'coming-to-shop-no-driver', sub, text: turnText.slice(0, 120) });
+          turnText = "OK 🙌 See you soon! Text us when you're close so we're ready for you 👟";
+        }
+      }
+    } catch (_) {}
     /* ❓ "YOU'RE GOOD IN YOUR 8.5" IS A QUESTION (Rodney 10-16: "Don't say you good in your 8.5. Say, do you want the 8.5?"). */
     if (turnText && !staffName) {
       const _yg = /\s*[—–-]?\s*\byou(?:'re|’re| are)?\s+(?:good|set|straight|covered)\s+(?:in|with|for)\s+(?:your|ur|a|an|the)?\s*(?:size\s+)?(\d{1,2}(?:\.5)?)\b[^.!?\n]*[.!]?/i;
