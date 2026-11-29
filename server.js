@@ -9880,7 +9880,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
            * knew where he was. Rodney: driver questions go to him; never claim the driver's position). */
           record(req, { endpoint: 'driver-position-claim-replaced', sub, store: ctx.store || '', text: turnText.slice(0, 160) });
           turnText = "I've passed your message to the driver 🙏 he'll call you when he's close, keep your phone near you 👟";
-        } else if (!_hasPin) {
+        } else if (!_hasPin && !((_th && _th.msgs) || []).slice(-60).some(m => m && /\b(?:freeport|grand bahama|exuma|abaco|eleuthera|andros|bimini|inagua|long island|cat island|harbou?r island|san salvador|acklins|crooked island|mayaguana|ragged island|berry islands|rum cay|spanish wells)\b/i.test(String(m.text || '')))) {
+          // (11-29 TK Hilfiger, San Salvador by plane: an island order has no driver and no pin - this line told him to send his location.)
           record(req, { endpoint: 'no-pin-driver-talk-replaced', sub, store: ctx.store || '', text: turnText.slice(0, 160) });
           turnText = 'Just need your location pin so the driver knows exactly where to bring it 📍 Tap 📎 (or ＋) → Location → Send your current location';
         }
@@ -11036,7 +11037,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _thL = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
         _haveLoc = !!(_thL && (_thL.msgs || []).some(m => m && m.sender === 'system' && /DELIVERY READY/.test(m.text || '') && Date.now() - (m.ts || 0) < 12 * 3600000));
       } catch (_) {}
-      turnText = ((_keep ? _keep + ' ' : '') + (_haveLoc ? 'See you in a minute 🚗👟' : 'Send me your location 📍 and we\'ll bring it straight to you 👟')).trim();
+      // 11-29 TK Hilfiger 810-3681 (San Salvador, paid by plane) was told "Send me your location and we'll bring it straight to you".
+      let _islandChat = false;
+      try { const _thI = inboxThreads.get(inboxSubIndex.get(String(sub)) || ''); _islandChat = ((_thI && _thI.msgs) || []).slice(-60).some(m => m && /\b(?:freeport|grand bahama|exuma|abaco|eleuthera|andros|bimini|inagua|long island|cat island|harbou?r island|san salvador|acklins|crooked island|mayaguana|ragged island|berry islands|rum cay|spanish wells)\b/i.test(String(m.text || ''))); } catch (_) {}
+      turnText = ((_keep ? _keep + ' ' : '') + (_haveLoc ? 'See you in a minute 🚗👟' : (_islandChat ? '' : 'Send me your location 📍 and we\'ll bring it straight to you 👟'))).trim() || turnText;
       record(req, { endpoint: 'come-through-replaced', sub, haveLoc: _haveLoc });
     }
     /* 📏 "A 12 WEARS LIKE A 10.5" IS NOT A THING (TK Wally +1 242 455-3362 10-17 15:04: he wears a 10.5 and was offered a 9060 in a
@@ -11451,7 +11455,14 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       /* 11-29 TK Hair Whisperer 636-8676 ("Let me search the 1000 in a 7:") and K T 431-7323 ("Let me search the white we got in your
        * 8.5") got ONLY the promise - the whole reply was narration, so nothing was cut and nothing followed. A reply that is nothing but
        * "let me search" becomes a plain question instead of a promise nobody keeps. */
-      else { record(req, { endpoint: 'narration-only-replaced', sub, text: turnText.slice(0, 120) }); turnText = "Which one you want and in what size? Send me the picture or the name and I'll show you what we have 👟"; }
+      else {
+        record(req, { endpoint: 'narration-only-replaced', sub, text: turnText.slice(0, 120) });
+        // 11-29 TK Hilfiger asked "Do u see the funds on your account?" and got a which-shoe question. Money / order questions are the team's.
+        const _cwP = String(customerWordsOnly(userText) || '');
+        turnText = /\b(?:fund|funds|money|paid|payment|transfer|deposit|receipt|account|bank|order|shipped|flight|plane|boat|tracking)\b/i.test(_cwP)
+          ? "I've passed that to the team to check 🙏 they'll confirm with you as soon as they see it 👟"
+          : "Which one you want and in what size? Send me the picture or the name and I'll show you what we have 👟";
+      }
     }
     // "No rush at all! We close at 10 tonight, so just hit me anytime before then and I've got you 🙏" -> Rodney 10-19: "make this a short
     // message: ok, anytime you ready just hit us up".
