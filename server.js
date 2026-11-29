@@ -11337,6 +11337,28 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         turnText = 'That ad is ours 🔥 ' + (_k || 'What size you wear? 👟');
       }
     } catch (_) {}
+    /* 💲 ONE PRICE CLAIMED FOR A WHOLE LIST (11-29 Shoe Lacky Chacha 431-3361 said the $200 CDG was too much; Kiki: "The Jordans in a 10
+     * are $200 each - the 4 Lightning, 4 Wet Cement, 4 SB Navy, 5 Wolf Grey..." - all of those are $150). A sentence that puts one
+     * price on several named shoes is checked against the shelf; if any is wrong, it becomes the real price of each one. */
+    try {
+      if (turnText && !staffName && /\$\s?\d{2,3}/.test(turnText)) {
+        const _lmP = liveShoeMap(); const _shoesP = Object.values(_lmP).filter(x => x && x.nickname && String(x.nickname).trim().length >= 4);
+        const _parts = turnText.split(/(?<=[.!?\n])\s+/);
+        let _chg = false;
+        const _out = _parts.map(sen => {
+          const m = sen.match(/\$\s?(\d{2,3})\s*each\b|\bare\s+\$\s?(\d{2,3})\b|\ball\s+(?:for\s+)?\$\s?(\d{2,3})\b|\bat\s+\$\s?(\d{2,3})\s*$/i);
+          if (!m) return sen;
+          const claimed = Number(m[1] || m[2] || m[3] || m[4]);
+          const low = sen.toLowerCase(); const seen = new Map();
+          for (const x of _shoesP) { const nk = String(x.nickname).trim(); if (low.includes(nk.toLowerCase()) && !seen.has(nk.toLowerCase())) seen.set(nk.toLowerCase(), { nk, price: Number(x.price) }); }
+          const hits = [...seen.values()].filter(h => h.price > 0);
+          if (hits.length < 2 || hits.every(h => h.price === claimed)) return sen;
+          _chg = true;
+          return 'Here are the prices: ' + hits.slice(0, 10).map(h => h.nk + ' $' + h.price).join(', ') + ' 👟';
+        });
+        if (_chg) { record(req, { endpoint: 'list-price-fixed', sub, text: turnText.slice(0, 160) }); turnText = _out.join(' '); }
+      }
+    } catch (_) {}
     /* 🎨 THEY ASKED FOR ONE COLOUR, THE REPLY OFFERS ANOTHER WITHOUT SAYING SO (11-28 Shoebox Amon 395-2189, size 12.5: "Black Air
      * Force's" got "Nike Air Force 1 — White is $100 — comes in a 12 and a 13. Want that one?" - the black only runs to 11, and he was
      * never told). One colour named by the customer, a different colour named in the reply, the asked colour nowhere in it = say first
