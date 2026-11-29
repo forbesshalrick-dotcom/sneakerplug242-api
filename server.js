@@ -1884,7 +1884,13 @@ function namedSizeDeniedWrongly(turnText, shoes) {
     if (/\b(women'?s|womens|ladies|kids?)\b/.test(sl)) continue;
     const byNick = all.filter(x => x.nickname && String(x.nickname).length >= 5 && sl.includes(String(x.nickname).toLowerCase()));
     const byNameCol = all.filter(x => String(x.name).length >= 6 && sl.includes(String(x.name).toLowerCase()) && x.color && String(x.color).length >= 4 && sl.includes(String(x.color).toLowerCase()));
-    const hit = [...new Set([...byNick, ...byNameCol])];
+    let hit = [...new Set([...byNick, ...byNameCol])];
+    /* 11-29 TK Blackberri 455-0704 sent the 9060 Pink/Purple card and got "We don't have the Pink/Purple in an 8" - it has an 8. A
+     * colour named alone (no model) counts when exactly one live shoe carries that colour word for word. */
+    if (!hit.length) {
+      const byColOnly = all.filter(x => x.color && String(x.color).length >= 6 && /[\/ ]/.test(String(x.color)) && sl.includes(String(x.color).toLowerCase()));
+      if (byColOnly.length === 1) hit = byColOnly;
+    }
     if (!hit.length || hit.length > 3) continue;
     const has = hit.filter(x => (x.sizesRaw || []).some(z => parseFloat(z) === n));
     if (has.length) return { shoe: has[0], size: n };
