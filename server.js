@@ -1861,7 +1861,10 @@ function namedSizeWrong(turnText, shoes) {
     let pool = all.filter(x => _sameModelName(x.name, nm));
     const byNick = pool.filter(x => x.nickname && String(x.nickname).length >= 4 && sl.includes(String(x.nickname).toLowerCase()));
     const byCol = pool.filter(x => x.color && String(x.color).length >= 4 && sl.includes(String(x.color).toLowerCase()));
-    if (byNick.length) pool = byNick; else if (byCol.length) pool = byCol;
+    /* 11-29 TK Angel 421-0432: "Wolf Grey" is the NICKNAME of the All Grey AJ5 (has a 10) and the COLOUR of a second, empty AJ5 row -
+     * picking only one row told her "doesn't come in a 10". Every row the words point at counts. */
+    const _nc = [...new Set([...byNick, ...byCol])];
+    if (_nc.length) pool = _nc;
     const has = n => pool.some(x => (x.sizesRaw || []).some(z => parseFloat(z) === n));
     const bad = want.filter(n => !has(n));
     if (bad.length) return { name: nm, bad, pool: pool.slice(0, 5) };
@@ -1881,10 +1884,10 @@ function namedSizeDeniedWrongly(turnText, shoes) {
     if (/\b(women'?s|womens|ladies|kids?)\b/.test(sl)) continue;
     const byNick = all.filter(x => x.nickname && String(x.nickname).length >= 5 && sl.includes(String(x.nickname).toLowerCase()));
     const byNameCol = all.filter(x => String(x.name).length >= 6 && sl.includes(String(x.name).toLowerCase()) && x.color && String(x.color).length >= 4 && sl.includes(String(x.color).toLowerCase()));
-    const hit = byNick.length ? byNick : byNameCol;
-    if (!hit.length || hit.length > 2) continue;
+    const hit = [...new Set([...byNick, ...byNameCol])];
+    if (!hit.length || hit.length > 3) continue;
     const has = hit.filter(x => (x.sizesRaw || []).some(z => parseFloat(z) === n));
-    if (has.length === hit.length) return { shoe: has[0], size: n };
+    if (has.length) return { shoe: has[0], size: n };
   }
   return null;
 }
