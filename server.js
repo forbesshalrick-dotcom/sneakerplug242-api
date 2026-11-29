@@ -8673,6 +8673,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // 11-29 TK bobo 454-8919: "ill text u and let u know" became "the driver will meet you at ill text u and let u know" + a
           // DELIVERY READY card. A promise to tell us later is never a place.
           && !/\b(?:i'?ll|ill|i will|gonna|going to)\s+(?:text|message|msg|call|hit|tell|let|send|update|get back|inbox|dm)|\blet (?:u|you|ya|y'?all) know\b|\b(?:text|message|hit|call) (?:u|you|ya) (?:back|up|later)\b|\bget back to (?:u|you|ya)\b/i.test(_ans)
+          // 11-29 Shoebox Monae 471-6135: "Tomorroq" (tomorrow) became "the driver will meet you at Tomorroq" + a card. A day is not a place.
+          && !/^\s*(?:tmr+w?|tmrw|2moro+w?|2morrow|tom+or+o+[a-z]?|tomm?or+ow|today|tonight|tonite|later|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thurs?|fri|sat|sun)(?:\s+(?:morning|mornin|afternoon|evening|night|pls|please))?[\s!.,🙏]*$/i.test(_ans)
           // 11-28 Shoebox Lano 467-4224: "Good day" became "the driver will meet you at Good day" + a card reading 📍 Good day. A greeting is not a place.
           && !/^\s*(?:good\s*(?:day|morning|mornin|afternoon|evening|night)|morning|mornin|afternoon|evening|hi+|hey+|hello+|yo+|wassup|what'?s up|sup|bless(?:ed)?(?:\s+(?:up|morning|day))?|greetings)[\s!.,🙏👋]*$/i.test(_ans)
           // 11-17: "Morning sorry yes I want them" (NW Alfonzo 817-4558) and "Nothing else" (Shoebox Virgo 815-0363) both became
