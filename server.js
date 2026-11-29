@@ -11324,7 +11324,17 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
      * customer). Talk about "they/the customer" or a note to whoever reads it = the whole reply is replaced with a plain ask. */
     if (turnText && !staffName && /\b(?:what'?s their question|once you tell me|they'?re asking about|the customer (?:is|wants|said|asked|tagged)|in the pic they tagged|they tagged|I'?ll reply in one|reply to them|tell me what they|whenever they reply|when they reply|ready to help \S+ whenever|if they (?:reply|respond|come back)|I'?m ready to search|once you let me know what you'?re looking for)\b/i.test(turnText)) {
       record(req, { endpoint: 'owner-meta-reply-replaced', sub, store: ctx.store || '', text: turnText.slice(0, 200) });
-      turnText = "That picture didn't come through clear on my side 🙈 Tell me the shoe name (or send a screenshot) and I'll check it in your size 👟";
+      /* 11-29 TK Matty 822-9842 typed "What all shoes yall have" and got "That picture didn't come through" - no picture was sent.
+       * The picture line only when this turn really carries one. */
+      let _picIn = /\b(?:image|photo|picture|tagged)\b/i.test(String(userText || ''));
+      try {
+        const _thM = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        const _lin = ((_thM && _thM.msgs) || []).filter(m => m && m.sender === 'customer').slice(-1)[0];
+        if (_lin && Date.now() - (_lin.ts || 0) < 5 * 60 * 1000 && (_lin.img || /Tagged a picture/i.test(_lin.text || ''))) _picIn = true;
+      } catch (_) {}
+      turnText = _picIn
+        ? "That picture didn't come through clear on my side 🙈 Tell me the shoe name (or send a screenshot) and I'll check it in your size 👟"
+        : "We got Jordans, Air Max, Dunks, New Balance, ASICS and more 🔥 Which shoe you looking for, and what size you wear? 👟";
     }
     /* 11-28 Shoe Lacky "X" 434-2787: after "understood" Kiki wrote "When they ask for any shoe next, I'll search and send photos in size 11
      * straight away — no re-asking." - a note to herself about "they". Any sentence that talks about the customer as "they" in the
