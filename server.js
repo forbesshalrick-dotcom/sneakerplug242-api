@@ -11957,6 +11957,13 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           turnSizeSearchBrands.push(bs.length ? bs.map(b => b.toLowerCase()).sort().join('+') : '');
         }
       }
+      /* 🙏 "OKAY THANK U" IS NOT A PICTURE ASK (11-29 TK The Hair Whisperer 636-8676: got 12 New Balance pictures in her 7.5, said
+       * "Okay thank u", and 14 more pictures went out under "This is what we have in size 7.5"). A bare ok/thanks never sends an album. */
+      else if (tu.name === 'send_photos' && !staffName && !image
+               && /^\W*(?:ok(?:ay|ey)?|k+|kk|alright|aight|cool|bet|got (?:it|you)|noted|thanks?|thank (?:you|u|yu)|thx|ty|tyvm|appreciate (?:it|you|u))(?:[\s,!.]+(?:ok(?:ay)?|thanks?|thank (?:you|u|yu)|ty|so much|very much|bro|sis|hun|love|boo))*[\s!.🙏👍❤️😊🙂]*$/i.test(String(customerWordsOnly(userText) || '').trim())) {
+        record(req, { endpoint: 'thanks-album-blocked', sub, store: ctx.store || '' });
+        result = { ok: false, sent: 0, not_sent: 'They only said ok/thanks - that is NOT a request for pictures and nothing was sent. Reply with ONE short friendly line (e.g. "Anytime 🙏 Just send me the picture of the one you like 👟") and nothing else.' };
+      }
       /* 🎲 AN ID SHE NEVER SAW IS A GUESS (Rodney 10-25, TK Shady 465-9642: "And the Vomero5" got "Here's the Nike Zoom Vomero 5
        * we have in a 11 👇" over five Jordans - ids 35-39, typed from nowhere; the Vomeros are 371-375 and no search ran that turn).
        * send_photos only sends ids a search (or an earlier album) in this chat handed her. Unknown ids are dropped; if that leaves
