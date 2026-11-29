@@ -12714,6 +12714,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         if (sentToCustomer) orderRefusedAfterText = true;
         result = { ok: false, not_filed: 'They only gave their size (or sent a picture) — that is NOT an order, so nothing was filed. Do not ask for their location yet. If you already told them we have it in their size, send nothing more; otherwise say so in one line. File order_confirmed only when they say they want it (I\'ll take it, yes, bring it, how do I pay, send me the location ask, etc.).' };
       }
+      /* 📤 "SEND IT" TO "WANT ME TO SEND THEM?" IS A YES TO PICTURES, NOT AN ORDER (11-29 TK 817-6420: no all-black 95 in 10/11, Kiki
+       * offered "other styles in your size - want me to send them?", he said "Send it please" and got "You want the Air Max 95
+       * Yellow/Black in a 10 - where should the driver come?" plus an order card). */
+      else if (tu.name === 'notify_manager' && !staffName && (tu.input || {}).stage === 'order_confirmed'
+               && /^\W*(?:yes|yea|yeah|ya|ok(?:ay)?|sure|pls|please)?[\s,]*(?:send(?: it| them| me| those| em|'?em)?|show me|let me see)(?:\s+(?:please|pls|plz|bro|sis))?\W*$/i.test(String(customerWordsOnly(userText) || '').trim())
+               && (() => { const _txt = m => typeof m.content === 'string' ? m.content : (Array.isArray(m.content) ? m.content.filter(b => b && b.type === 'text').map(b => b.text).join(' ') : ''); const _pa = [...history].reverse().find(m => m && m.role === 'assistant' && _txt(m).trim()); return !!_pa && /\b(?:want me to send|should i send|send (?:you|them|those)|other styles|more styles|want to see)\b/i.test(_txt(_pa)); })()) {
+        record(req, { endpoint: 'order-refused-send-is-pictures', sub, store: ctx.store || '' });
+        if (sentToCustomer) orderRefusedAfterText = true;
+        result = { ok: false, not_filed: 'They said "send it" to YOUR offer to send more styles - that is a yes to PICTURES, not an order. Nothing was filed. Search their size (and the colour/style they asked for) and send_photos of the options now; do not ask for a location.' };
+      }
       /* 🗓️ AN OLD ORDER IS NOT TONIGHT'S ORDER (11-25 Shoebox Amos 804-8640: dropped a pin at 22:04 before naming a shoe; the card
        * re-filed his Nov 20 order "AF1 + AM97 - $200 (paid)" - he wanted one AM97, $100, the next day). If the only order card on
        * this chat is older than 48 h and the shoe is the same, nothing is filed: ask what they want this time. */
