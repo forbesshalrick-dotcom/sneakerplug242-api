@@ -11383,6 +11383,15 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         turnText = "Yes, we're in Nassau 🇧🇸 free delivery anywhere in Nassau, or we meet up 🙌 What size you wear? 👟";
       }
     } catch (_) {}
+    /* 🎰 "ISLAND LUCK?" ANSWERED WITH A SHOE (11-29 Shoe Lacky Roland 827-5389: "Yes do u have a island luck so I could send the money"
+     * got "We don't have navy in a 7.5"). The prompt rule (2026-07-24) is not enough: if they asked about Island Luck and the reply
+     * never mentions it, the reply is replaced with the payment answer. */
+    try {
+      if (turnText && !staffName && /\bisland\s*luck\b/i.test(String(customerWordsOnly(userText) || '')) && !/island\s*luck/i.test(turnText)) {
+        record(req, { endpoint: 'island-luck-fixed', sub, text: turnText.slice(0, 120) });
+        turnText = "We don't take Island Luck 🙏 You can pay cash, card or bank transfer when we hand it over, nothing up front. Which shoe and size you want? 👟";
+      }
+    } catch (_) {}
     /* 🎨 THEY ASKED FOR ONE COLOUR, THE REPLY OFFERS ANOTHER WITHOUT SAYING SO (11-28 Shoebox Amon 395-2189, size 12.5: "Black Air
      * Force's" got "Nike Air Force 1 — White is $100 — comes in a 12 and a 13. Want that one?" - the black only runs to 11, and he was
      * never told). One colour named by the customer, a different colour named in the reply, the asked colour nowhere in it = say first
