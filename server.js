@@ -1756,8 +1756,26 @@ function noDriverWithoutPin(sub, t) {
   try {
     const s = String(t || '');
     const DRV = /\b(?:the\s+)?driver\s+(?:will|'ll|can|is|gonna|going to)\s+(?:be\s+)?(?:come|coming|head(?:ing)?|on (?:the|his) way|right (?:with you|over|there)|there|over|leav(?:e|ing)|pull(?:ing)? up)[^.!?\n]*|\b(?:we(?:'re| are)|driver(?:'s| is))\s+(?:on (?:the|our|his) way|heading (?:over|to you|your way)|coming (?:now|right now|to you))[^.!?\n]*/gi;
-    if (!DRV.test(s)) return t;
+    /* 🚗 "HEADING TO KEMP ROAD NOW" WITH NO SUBJECT (11-30 Shoebox Mr.Nobody 437-2942: no pin, Rodney across town at another drop -
+     * the guard only knew "the driver/we are heading", so the subject-less claim stayed in front of the pin ask). */
+    const HEAD = /(^|[.!?🔥👟🙏]\s+)(?:we(?:'re| are)\s+|(?:i'?m|am)\s+)?(?:heading|on (?:the|my|our) way|coming)\s+(?:to|over|your way|there|now)\b[^.!?\n—]*(?:\s*[—-]\s*)?/gi;
+    const _hd = HEAD.test(s); HEAD.lastIndex = 0;
+    if (!DRV.test(s) && !_hd) return t;
     DRV.lastIndex = 0;
+    if (_hd) {
+      const _th0 = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+      const _pin0 = _th0 && (_th0.msgs || []).some(m => m && (m.ts || 0) > Date.now() - 24 * 3600 * 1000 && m.sender === 'customer'
+        && (m.loc || /maps\.google|goo\.gl\/maps|maps\.app\.goo|LOCATION PIN|Shared a location|Sent a pin/i.test(m.text || '')));
+      const _ds0 = typeof driverState !== 'undefined' && driverState.get(String(sub));
+      if (!_pin0 && !(_ds0 && _ds0.step && _ds0.step !== 'done' && Date.now() - (_ds0.at || 0) < 12 * 3600 * 1000)) {
+        let o0 = s.replace(HEAD, (m0, p0) => p0).replace(/\s{2,}/g, ' ').trim();
+        if (!/\b(?:pin|location)\b/i.test(o0)) o0 = (o0 + ' Send your pin 📍 and we\'ll set up the delivery 👟').trim();
+        o0 = o0.replace(/(^|[.!?]\s+)please send/g, (a0, p1) => p1 + 'Please send');
+        try { recent.unshift({ at: new Date().toISOString(), endpoint: 'heading-without-pin-cut', sub, was: s.slice(0, 160) }); } catch (_) {}
+        DRV.lastIndex = 0;
+        return DRV.test(o0) ? noDriverWithoutPin(sub, o0) : o0;   // the rest goes through the normal driver-line check once
+      }
+    }
     // Rodney's own ask ("Please send me your location 📍 the driver can come right now") already asks for the pin - leave it.
     if (/\bsend\b[^.!?\n]{0,20}\b(?:location|pin|address)\b/i.test(s)) return t;
     const ds = typeof driverState !== 'undefined' && driverState.get(String(sub));
