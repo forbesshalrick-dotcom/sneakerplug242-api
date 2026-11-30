@@ -5940,7 +5940,7 @@ function scheduleNudge(sub, token, text, ms, next, isCloser) {
 // nudge read like the chat was STARTING OVER; Kiki should never sound like a restart.
 // The later follow-up is "let me know if you need a delivery" (Rodney 2026-10-14), replacing the "Still here whenever
 // you're ready… (If you already replied and I missed it…)" closer. END_OF_PHOTOS_T carries that line in every language.
-function scheduleFollowUp(sub, token) { scheduleNudge(sub, token, L(FOLLOWUP_T, sub), FOLLOWUP_MS, { text: LV(END_OF_PHOTOS_T, sub, 'end'), ms: CLOSER_MS, isCloser: true }); }
+function scheduleFollowUp(sub, token) { scheduleNudge(sub, token, L(FOLLOWUP_T, sub), FOLLOWUP_MS, { text: (t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t)(LV(END_OF_PHOTOS_T, sub, 'end')), ms: CLOSER_MS, isCloser: true }); }
 // 5-min "how can we help? want pictures?" after the welcome if they go quiet.
 function scheduleWelcomeNudge(sub, token, wholesale) {
   if (isComposeSub(sub)) return;
