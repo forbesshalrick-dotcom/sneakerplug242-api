@@ -2020,6 +2020,8 @@ async function sendChunk(subscriberId, messages, token, logOpts) {
     for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text) mm.text = custQuoteFix(subscriberId, mm.text);
     // **bold** is chat-app markdown; WhatsApp bolds *one* star and shows the second as a stray (11-30 Shoebox Adam 812-1474: "**Air Max 97** - $100").
     for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text && mm.text.includes('**')) mm.text = mm.text.replace(/\*\*([^*\n]+?)\*\*/g, '*$1*').replace(/\*{2,}/g, '');
+    // A lead-in that ends in a lone quote mark - the model closing a quote it never opened (11-30 TK 908-469479: "Ready to Order!\"").
+    for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text && /["\u201d]\s*$/.test(mm.text) && ((mm.text.match(/["\u201c\u201d]/g) || []).length % 2 === 1)) mm.text = mm.text.replace(/\s*["\u201d]\s*$/, '');
     messages = (messages || []).filter(mm => !(mm && mm.type === 'text' && !String(mm.text || '').trim()));
   }
   /* ✋ A PAUSED CHAT GETS NO KIKI TEXT (11-26 12:12 TK Big Abe 827-1684, refund in progress, Kiki paused 4h: his "ok" hit the
