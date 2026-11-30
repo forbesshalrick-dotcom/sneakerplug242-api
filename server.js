@@ -1554,7 +1554,9 @@ function islandOf(sub) { if (Date.now() - (nassauProxy.get(String(sub)) || 0) < 
 const islandShipSaidAt = new Map();
 function shipLine(isl) {
   const where = /free\s?port|lucaya|grand bahama|g\.?b\.?i|eight mile|west end|holmes/i.test(isl) ? 'Freeport' : (isl === 'your island' ? 'your island' : isl.replace(/\b\w/g, c => c.toUpperCase()));
-  return `We're in Nassau 🇧🇸 and we ship to ${where} ✈️ plane $35 (goes out today if paid before 3 PM) or boat $10 on the weekly sail day. Payment first, then we ship 👟`;
+  // After 3 PM the plane is tomorrow's (11-30 Official Sneaker Crew 124-240701 at 16:24 got both "past 3 PM, tomorrow's flight" and "goes out today").
+  let _h = 12; try { _h = parseInt(new Date().toLocaleString('en-US', { timeZone: 'America/Nassau', hour: 'numeric', hour12: false }), 10) % 24; } catch (_) {}
+  return `We're in Nassau 🇧🇸 and we ship to ${where} ✈️ plane $35 (${_h >= 15 ? "past 3 PM now, so it goes on tomorrow's flight" : 'goes out today if paid before 3 PM'}) or boat $10 on the weekly sail day. Payment first, then we ship 👟`;
 }
 // 11-29 TK 439-4184 (Freeport): 'Are you available now?' after the J5 Olive - an island buyer is never asked that.
 const ISLAND_BAD_RE = /\b(cash on delivery|pay (?:the driver|on arrival|on delivery|when (?:it|we|he) (?:arrive|get)s?)|are you (?:available|home|free) (?:now|rite now|right now)|driver|minutes? away|min away|on (?:the|his|our) way|we(?:'re| are) (?:here|outside|close|pulling up)|bring it (?:straight )?(?:to you|over)|we(?:'ll| will) bring|free delivery|meet you|see you (?:in a|soon|shortly)|pull(?:ing)? up)\b/i;
@@ -1587,7 +1589,9 @@ function islandGuard(sub, text) {
   if (keep.length === parts.length) return text;
   let out = keep.join(' ').trim();
   const last = islandShipSaidAt.get(String(sub)) || 0;
-  if (Date.now() - last > 20 * 60 * 1000 || !out) { out = (out ? out + '\n' : '') + shipLine(r.island); islandShipSaidAt.set(String(sub), Date.now()); }
+  // Her reply already gave the plane + boat terms -> never stack a second copy under it.
+  const _hasTerms = /\bplane\b[^\n]{0,80}\$35/i.test(out) && /\bboat\b[^\n]{0,60}\$10/i.test(out);
+  if (!_hasTerms && (Date.now() - last > 20 * 60 * 1000 || !out)) { out = (out ? out + '\n' : '') + shipLine(r.island); islandShipSaidAt.set(String(sub), Date.now()); }
   return out;
 }
 // 🚫 Kiki never claims the shoes are authentic/real/original (Rodney 11-16, Shoe Lacky "Yes bro, 100% authentic"). Any such
