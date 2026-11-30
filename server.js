@@ -7887,6 +7887,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 🍒 "CHERRY RED 11s" IS THE JORDAN 11 (11-30 TK John Wick 574-327293: got "Here's what we have in a 11" - a Jordan 3 and a Jordan 4).
+     * sizeFromCustomerWords already refuses it as a size; the brain still read it as one. When a Jordan number with an s is in the
+     * message and the size reader found NO size, say so before she searches. */
+    try {
+      const _jn = String(_b || '').match(/\b(1|3|4|5|6|11|12|13|14)s\b/i);
+      if (!image && _jn && !sizeFromCustomerWords(_b)) {
+        userText = '(SYSTEM: "' + _jn[0] + '" here means the JORDAN ' + _jn[1] + ' model, NOT a size. Search Jordan ' + _jn[1] + ' in the colour they said and send those cards, then ask their size if you do not know it.) ' + userText;
+        record(req, { endpoint: 'jordan-number-not-size', sub, n: _jn[1] });
+      }
+    } catch (_) {}
     /* 📢 THE SIZE AFTER AN AD TAP ANSWERS THAT AD (11-25 Shoe Lacky ✨ 468-4034: tapped the IN STOCK NOW Jordans ad, sent "10", got
      * all 56 shoes in a 10. Same with Mar, Louis, Shoebox 818-0541). Within 30 min of a known-ad tap, a size reply gets the ad's
      * shoes in that size only. */
