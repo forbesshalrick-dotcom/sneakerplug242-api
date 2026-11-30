@@ -7909,6 +7909,14 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 🍒 "CHERRY" ALONE IS THE JORDAN 11 WHITE/RED (11-30 TK ty Lord 413-828385: "cherry red and white Air Jordans in a 12" got four
+     * Jordan 4s; the customer had to say "he wants the cherry red Jordan 11s"). id jordan11red001. */
+    try {
+      if (!image && /\bcherr(?:y|ies)\b/i.test(String(_b || '')) && /\b(?:jordans?|j ?11|aj ?11|11s?|retro)\b/i.test(String(_b || ''))) {
+        userText = '(SYSTEM: "Cherry" Jordans = the Air Jordan 11 White/Red "Cherry", id jordan11red001. Search Jordan 11 red/white and send THAT card first; say plainly which sizes it comes in. Only then offer other Jordan 11s in their size.) ' + userText;
+        record(req, { endpoint: 'cherry-is-j11', sub });
+      }
+    } catch (_) {}
     /* 🍒 "CHERRY RED 11s" IS THE JORDAN 11 (11-30 TK John Wick 574-327293: got "Here's what we have in a 11" - a Jordan 3 and a Jordan 4).
      * sizeFromCustomerWords already refuses it as a size; the brain still read it as one. When a Jordan number with an s is in the
      * message and the size reader found NO size, say so before she searches. */
