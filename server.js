@@ -12461,7 +12461,12 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // already picked"). When this turn has a pinned pick, every other shoe is dropped, and the pick itself is not
         // may be sent again (Rodney: "I don't mind, I'll still send the photo if she has it").
         let droppedForPick = [];
-        if (pinnedPickIds.size) {
+        /* 🎨 "ANY BLACK IN THESE?" ON A TAGGED CARD IS ASKING FOR OTHERS, NOT A PICK (11-30 Shoe Lacky Bad Ppl 805-1468: tagged the Blue/Orange
+         * VaporMax, asked "Any black in these", the black VaporMax album was dropped as "already picked" and she got only "👍"). */
+        let _wantsOthers = false;
+        try { _wantsOthers = /\b(?:any|other|another|different|more|got|have|in)\b[^.?!]{0,15}\b(?:colou?rs?|black|white|red|blue|green|gr[ae]y|pink|purple|yellow|orange|brown|tan|cream|navy|silver|gold)\b|\bother (?:colou?rs?|ones|styles)\b/i.test(customerWordsOnly(userText)); } catch (_) {}
+        if (pinnedPickIds.size && _wantsOthers) record(req, { endpoint: 'pick-kept-open-for-colour-ask', sub });
+        if (pinnedPickIds.size && !_wantsOthers) {
           try {
             const liveP = liveShoeMap();
             const keepPick = (id) => { const sh = liveP[id]; const real = sh && sh.id != null ? String(sh.id) : String(id); if (pinnedPickIds.has(real) || pinnedPickIds.has(String(id))) return true; droppedForPick.push(sh ? displayName(sh) : String(id)); return false; };
