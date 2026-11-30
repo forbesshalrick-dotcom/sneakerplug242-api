@@ -13652,6 +13652,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // "Tell me the shoe (and your size)". With an order on file, the fallback names the order and asks only where they are.
         : (() => { try { const _oc = orderCheckins.get(String(sub)); if (_oc && _oc.shoe && Date.now() - (_oc.at || 0) < 3 * 24 * 3600000)
             return 'Got it 👍 your ' + _oc.shoe + (_oc.size ? ' in ' + _oc.size : '') + ' is set. If that was your location, perfect - if you moved, just type where you are now 🙏'; } catch (_) {} return null; })()
+        // 11-30 TK Made For Life 557-2755: "send you have the black and white air forces" - the guards emptied the reply and he got
+        // "Sorry, that didn't come through right". A message that clearly names a shoe came through fine: say we don't have it.
+        || (() => { try {
+            const _cwN = customerWordsOnly(String(userText || '')).toLowerCase();
+            if (!/\b(?:air ?force|af1|forces?|jordans?|aj ?\d+|j\d{1,2}|retro|dunks?|air ?max|max|95s?|97s?|90s?|tns?|plus|new balance|nb|9060|550|2000|1906|asics|kayano|gel|yeezys?|foam|slides?|crocs?|vomero|shox|shocks|huarache|blazers?|cortez|vapou?r ?max|adidas|puma|samba|campus)\b/.test(_cwN)) return null;
+            const _csN = custSize.get(String(sub));
+            const _szN = (_csN && _csN.size && Date.now() - (_csN.ts || 0) < 12 * 3600 * 1000) ? String(_csN.size) : '';
+            return _szN ? "We don't have that one in your " + _szN + " right now 🙏 Want to see what else we got in a " + _szN + "? 👟"
+                        : "What size you wear? 👟 I'll check it for you";
+          } catch (_) { return null; } })()
         || "Sorry, that didn't come through right 🙈 Tell me the shoe (and your size if you have one) and I'll pull it right up 👟");
       await sendChunk(sub, [{ type: 'text', text: fb }], token).catch(() => {});
     }
