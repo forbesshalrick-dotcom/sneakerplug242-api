@@ -1682,6 +1682,13 @@ const LEAK_RE2 = /\b(?:organi[sz]ed by what (?:they|the customer) (?:asked|wante
 const LEAK_RE = /^\W*(?:now |ok(?:ay)?,? )?(?:i'?ll|let me) (?:now )?(?:send|show) (?:you )?(?:the |some )?(?:photos|pictures|pics|images)\W*$|^\W*(?:now )?i'?ll (?:now )?(?:send|show) (?:you )?(?:photos|pictures|pics|images) of (?:all )?(?:these|those|the|them)\b[^.!?]*:\s*$|\b(?:let me (?:correct|update|fix|redo) (?:that|this|the (?:alert|card|order))|(?:here'?s|sending) the (?:proper|correct|corrected|updated|right) (?:alert|card)|let me get the team on (?:this|it)|(?:they|the customer) (?:sent|dropped|shared) (?:a|the|their) (?:maps? link|pin|location)|(?:the|this|that) (?:alert|card) (?:was wrong|needs)|system note|system message|the system|note says|instructions?|prompt|the actual customer|the customer'?s? (?:question|message)|customer question|as an ai|language model|i'?m an ai|what they'?re asking|once you share|waiting for (?:the|their) (?:actual|real)|(?:appreciate|thanks for) the (?:note|context|heads up)|what they send|no reply (?:is )?needed|waiting to see what|stay(?:ing)? (?:quiet|silent)|(?:quiet|silent) on (?:this|the) (?:turn|re-?delivery)|shouldn'?t (?:send|reply|say) anything|(?:won'?t|will not|not going to) (?:send|reply|respond)|this turn|re-?delivery)\b|^\W*you'?re (?:absolutely |totally |so )?right\W*$/i;
 function noLeakLines(t) {
   try {
+    // 11-29 TK Yellow 808-6536 sent "8.5" and got "I need more context to help you! ... Are you looking for: - **Pictures..." - a
+    // robot menu with markdown. A bare size gets one plain question instead.
+    if (/^\s*I need (?:a bit )?more (?:context|info(?:rmation)?) to help/i.test(String(t || ''))) {
+      const _sz = (String(t).match(/size (\d{1,2}(?:\.5)?)/i) || [])[1];
+      try { record(null, { endpoint: 'robot-menu-replaced', before: String(t).slice(0, 120) }); } catch (_) {}
+      return 'Got you' + (_sz ? ' in a ' + _sz : '') + ' 👟 What you looking for - Jordans, Air Max, Dunks, New Balance? Or want to see everything we have in your size? 🔥';
+    }
     // 11-24 TK chef 437-1149: "The very sure Jordan Air Jordan 4 Retro SB \"Navy\" and ..." - the photo reader's "SEEN: ...; very sure"
     // confidence words rode into the reply. Strip the confidence words, keep the sentence.
     t = String(t || '').replace(/\b(?:[Tt]he\s+)?(?:very|fairly|pretty|quite|not)\s+sure\s+(?=[A-Z"'])/g, 'The ').replace(/[;,]?\s*\((?:very|fairly|pretty|quite|not)\s+sure\)/gi, '').replace(/\bJordan Air Jordan\b/g, 'Air Jordan');
