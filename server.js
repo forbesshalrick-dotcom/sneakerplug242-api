@@ -13155,7 +13155,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // the chat to see it" — nobody could). A pin that reached us as coordinates (YCloud, Graph) rides on the card as a maps link.
           (() => { try {
             const _hist = [String(userText || '')].concat(history.filter(h => h && h.role === 'user' && typeof h.content === 'string').slice(-12).map(h => h.content).reverse());
-            for (const t of _hist) { const m = t.match(/https?:\/\/maps\.google\.com\/\?q=-?[\d.]+,-?[\d.]+/); if (m && !String(inp.location || '').includes(m[0])) return '🗺️ ' + m[0]; }
+            // 11-30 OSC Sassy 468-7020: the scan found OUR SHOP pin (25.006563,-77.414422, quoted in a system note) and the exchange card
+            // sent Rodney to Carmichael Rd under her real pin. The shop's own coordinates are never the customer's.
+            for (const t of _hist) { const m = t.match(/https?:\/\/maps\.google\.com\/\?q=-?[\d.]+,-?[\d.]+/); if (m && !/25\.00656\d*,\s*-77\.41442/.test(m[0]) && !String(inp.location || '').includes(m[0])) return '🗺️ ' + m[0]; }
             const _pr = pinReceived.get(String(sub)); if (_pr && _pr.maps && !String(inp.location || '').includes(_pr.maps)) return '🗺️ ' + _pr.maps;
             // A TYPED PLACE GETS A GOOGLE MAPS LINK (Rodney 10-18: "forward the location ... to whatsapp using google maps"). "Kemp Road,
             // green house #11" opens in Maps for the driver instead of being read off a card.
