@@ -1556,7 +1556,8 @@ function shipLine(isl) {
   const where = /free\s?port|lucaya|grand bahama|g\.?b\.?i|eight mile|west end|holmes/i.test(isl) ? 'Freeport' : (isl === 'your island' ? 'your island' : isl.replace(/\b\w/g, c => c.toUpperCase()));
   return `We're in Nassau 🇧🇸 and we ship to ${where} ✈️ plane $35 (goes out today if paid before 3 PM) or boat $10 on the weekly sail day. Payment first, then we ship 👟`;
 }
-const ISLAND_BAD_RE = /\b(driver|minutes? away|min away|on (?:the|his|our) way|we(?:'re| are) (?:here|outside|close|pulling up)|bring it (?:straight )?(?:to you|over)|we(?:'ll| will) bring|free delivery|meet you|see you (?:in a|soon|shortly)|pull(?:ing)? up)\b/i;
+// 11-29 TK 439-4184 (Freeport): 'Are you available now?' after the J5 Olive - an island buyer is never asked that.
+const ISLAND_BAD_RE = /\b(are you (?:available|home|free) (?:now|rite now|right now)|driver|minutes? away|min away|on (?:the|his|our) way|we(?:'re| are) (?:here|outside|close|pulling up)|bring it (?:straight )?(?:to you|over)|we(?:'ll| will) bring|free delivery|meet you|see you (?:in a|soon|shortly)|pull(?:ing)? up)\b/i;
 /* 🇧🇸 SAY WE'RE IN NASSAU (Rodney 11-26 11:25, TK waytooshort242 asked "Is this freeport" and got the Freeport terms with no word of
  * where we are: "you have to let them know we're in Nassau. That's the way they feel more safe, because Nassau is the capital.
  * Sometimes they might think this is the U.S. because ... we have U.S. numbers as well"). Any reply that offers shipping to an
