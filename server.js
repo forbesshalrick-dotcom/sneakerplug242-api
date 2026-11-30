@@ -5045,7 +5045,11 @@ function sizeFromCustomerWords(text) {
   /* "...other Jordans besides the 4s" (FF 813-1428, 10-23 00:35) got "all our Jordans in a 4": the model word came AFTER the number,
    * and "jordans" (plural) never matched MODELISH. A Jordan number with an s anywhere in a message that says Jordan is the model. */
   const _jordanCtx = _plurals.length >= 1 && /\b(?:jordans?|aj\d*|retros?)\b/.test(s);
-  const plainNumS = !MODELISH.test(s) && !_twoJordans && !_jordanCtx;
+  /* "YOU DON'T HAVE THE 11s" IS THE JORDAN 11 (11-30 Shoebox Adam 812-1474: had just said size 12 and been shown the ad's Jordan 11
+   * All White; "You don't have the 11s" got the whole size-11 album, 40 pictures). "have/got/carry THE <Jordan number>s" points at a
+   * model; a size is asked as "any 11s" / "send the 11s", and "send/shoot/gimme" keeps its own cue below. */
+  const _haveTheModel = _plurals.length >= 1 && /\b(?:have|got|carry|get|selling|sell)\s+the\s+(?:1|3|4|5|6|11|12|13|14)s\b/.test(s);
+  const plainNumS = !MODELISH.test(s) && !_twoJordans && !_jordanCtx && !_haveTheModel;
   // A RANGE first — "14/15", "14 or 15", "14-15". Two sizes in one breath is a big-foot
   // customer telling you he sits between them; keep BOTH so nobody quietly rounds him down.
   const r = s.match(new RegExp(NUM + '\\s*(?:/|-|\\bor\\b|\\bto\\b)\\s*' + NUM));
