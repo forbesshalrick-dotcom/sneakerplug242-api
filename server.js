@@ -2018,6 +2018,8 @@ async function sendChunk(subscriberId, messages, token, logOpts) {
     if (isThiefSub(subscriberId)) for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text) mm.text = otherVoice(mm.text);
     if (isAf120Sub(subscriberId)) for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text) mm.text = af120Price(mm.text);
     for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text) mm.text = custQuoteFix(subscriberId, mm.text);
+    // **bold** is chat-app markdown; WhatsApp bolds *one* star and shows the second as a stray (11-30 Shoebox Adam 812-1474: "**Air Max 97** - $100").
+    for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text && mm.text.includes('**')) mm.text = mm.text.replace(/\*\*([^*\n]+?)\*\*/g, '*$1*').replace(/\*{2,}/g, '');
     messages = (messages || []).filter(mm => !(mm && mm.type === 'text' && !String(mm.text || '').trim()));
   }
   /* ✋ A PAUSED CHAT GETS NO KIKI TEXT (11-26 12:12 TK Big Abe 827-1684, refund in progress, Kiki paused 4h: his "ok" hit the
@@ -17229,7 +17231,11 @@ app.post('/ycloud/webhook', async (req, res) => {
           '120252621846590542': 'The IN STOCK NOW ad shows exactly 5 Jordans: Air Jordan 4 Taupe = id jordan4taupe001, Air Jordan 4 Red/Black = id co630, Air Jordan 11 Black patent = id jordan11black001, Air Jordan 11 CDG Triple Black = id jordan11cdg001, Air Jordan 4 White/Black = id jordan4military001. Only these - never the whole size album.',
           '120255772809460581': 'The JUST LANDED ad shows exactly 4 shoes: Air Max 95 Sketch $100 = id airmax95bkwht001, Nike Zoom Vomero 5 Triple White $100 = id vomero5white001, Air Jordan 11 All White $200 = id jordan11cdgwhite001, Air Max Plus Napoli Blue $120 = id airmaxplusnapoli001. Use THESE names - no Jordan 1, no Air Max Plus 3.',
         };
-        const _known = KNOWN_ADS[String(rf.source_id || rf.sourceId || '')] || '';
+        /* Same creative, new ad id (11-30 Shoebox Adam 812-1474: the JUST LANDED ad came under another source_id, no match, and she
+         * named "Air Max 97" and two "Air Max Plus" for the 95 Sketch, Vomero 5 and Plus Napoli). Fall back to the headline/text. */
+        const _known = KNOWN_ADS[String(rf.source_id || rf.sourceId || '')]
+          || (/just\s*landed/i.test(hl + ' ' + bd) ? KNOWN_ADS['120255772809460581'] : '')
+          || (/in\s*stock\s*now/i.test(hl + ' ' + bd) ? KNOWN_ADS['120252621846590542'] : '') || '';
         if (_known) record(req, { endpoint: 'known-ad', sub: from, ad: String(rf.source_id || rf.sourceId || '') });
         try { adTapNote.set(String(from), { at: Date.now(), text: _known || '' }); } catch (_) {}
         text = '(SYSTEM: this customer opened the chat by tapping one of OUR ADS' + (_known ? ' - ' + _known : '')
