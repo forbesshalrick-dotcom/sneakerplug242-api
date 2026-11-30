@@ -10429,6 +10429,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         forcePhotosNext = true;
         continue;
       }
+      /* 🚢 A SHIPPING / LOGISTICS QUESTION IS NOT "SEND MORE" (Rodney 11-30, TK 815-1260 "."): he had picked the
+       * Grey/Black Gloss 9060 in a 10, then asked "Yes do you ship to the family islands". Her draft answered the island
+       * terms and tacked on a "want to see more?" - this guard forced an album, the island line was cut as narration, and
+       * he got ONE Jordan 1 card and no answer. A question about shipping/delivery/paying/where-we-are naming no shoe
+       * gets its answer; the offer is just dropped, never turned into pictures. */
+      const _logisticsQ = /\b(ship|shipping|island|islands|freeport|abaco|eleuthera|exuma|andros|bimini|inagua|long island|cat island|mail|boat|plane|fly|deliver|delivery|pick ?up|location|located|where (?:are|r|is) (?:you|u|ya|the shop)|pay|payment|bank|transfer|card|cash|open|close|hours)\b/i.test(String(userText || ''))
+        && !/\b(jordan|dunk|force|af1|air max|yeezy|9060|550|530|asics|nike|adidas|puma|vomero|shox|tn|crocs|slides?|size|pics?|pictures?|photos?|see|send|show|colou?rs?|other)\b/i.test(String(userText || ''));
+      if (turnText && !staffName && !photosSentRun && askedPermission < 1 && _logisticsQ && ASK_TO_SEND.test(turnText)) {
+        record(req, { endpoint: 'logistics-q-no-album', sub, said: turnText.slice(0, 90) });
+      } else
       if (turnText && !staffName && !photosSentRun && askedPermission < 1
           && ASK_TO_SEND.test(turnText) && (!_sizeGapHonest || _otherModelOffer)) {
         const _haveIds = Array.isArray(lastSearchIds) && lastSearchIds.length;
