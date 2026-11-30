@@ -7909,6 +7909,19 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 📍 "I JUST SENT YOU THE LOCATION" IS ABOUT THEIR PIN, NOT OURS (11-30 TK ty Lord 413-828385: his pin never arrived through ManyChat;
+     * Kiki answered with OUR shop on Carmichael Rd and "What size you wear?", then asked for the pin again). When they say they sent it and
+     * none is in the thread, say it did not come through and ask them to type the area or a landmark - never send the shop location. */
+    try {
+      if (!image && /\b(?:i(?:'?ve| have| just| already)?|just|already)\b[^.?!]{0,15}\b(?:sen[dt]|sended|shared|drop(?:ped)?|gave)\b[^.?!]{0,20}\b(?:location|pin|address|addy)\b/i.test(String(_b || ''))) {
+        const _thL = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        const _gotPin = _thL && (_thL.msgs || []).some(m => m && m.dir === 'in' && Date.now() - (m.ts || 0) < 30 * 60 * 1000 && (m.loc || /maps\.google\.com\/\?q=|Shared a location/i.test(m.text || '')));
+        if (!_gotPin) {
+          userText = '(SYSTEM: they say they SENT their location but it did NOT come through on our side. Say sorry, it did not come through, and ask them to type the area / street or a landmark near them. Do NOT send our shop location and do NOT ask their size again.) ' + userText;
+          record(req, { endpoint: 'pin-said-sent-not-received', sub });
+        }
+      }
+    } catch (_) {}
     /* 🍒 "CHERRY" ALONE IS THE JORDAN 11 WHITE/RED (11-30 TK ty Lord 413-828385: "cherry red and white Air Jordans in a 12" got four
      * Jordan 4s; the customer had to say "he wants the cherry red Jordan 11s"). id jordan11red001. */
     try {
