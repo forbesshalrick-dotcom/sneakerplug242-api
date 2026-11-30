@@ -17023,7 +17023,16 @@ app.post('/ycloud/webhook', async (req, res) => {
         let _hp = 0;
         try {
           const _to = String(_wm.to || '').replace(/\D/g, '');
-          if (_to && _to.length >= 10) { _hp = /8454031330$/.test(String(_wm.from || '').replace(/\D/g, '')) ? 24 * 60 : 45; setHumanPause(_to, _hp * 60 * 1000); }
+          if (_to && _to.length >= 10) { _hp = /8454031330$/.test(String(_wm.from || '').replace(/\D/g, '')) ? 24 * 60 : 45;
+            /* 🧊 HIS OWN OUTREACH (Rodney 11-30, selling an LG fridge $250 from a shop line: the buyer answered "good evening" 9 h later and
+             * got Kiki's sneaker greeting - "I'm trying to message a few people for the fridge"). A chat HE started - nobody on that number
+             * ever wrote the shop - stays his for 48 h; anything about a fridge/appliance stays his for 72 h, so Kiki never pitches shoes. */
+            const _echoTxt = String((_wm.text && _wm.text.body) || (_wm.image && _wm.image.caption) || '');
+            const _isNew = !inboxSubIndex.has(_to) && !convos.has(_to) && !ycloudStore.has(_to);
+            const _appliance = /\b(fridge|frig|refrigerator|freezer|stove|oven|washer|dryer|washing machine|microwave|appliance|a\/?c unit|deep freeze|lg|samsung|whirlpool|frigidaire)\b/i.test(_echoTxt);
+            if (_appliance) { _hp = Math.max(_hp, 72 * 60); }
+            else if (_isNew) { _hp = Math.max(_hp, 48 * 60); }
+            setHumanPause(_to, _hp * 60 * 1000); }
         } catch (_) {}
         record(req, { endpoint: 'ycloud-echo', msgType: _wm.type || '', to: String(_wm.to || '').slice(-7), pausedMin: _hp });
         return;
