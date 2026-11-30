@@ -17030,8 +17030,8 @@ app.post('/ycloud/webhook', async (req, res) => {
             const _echoTxt = String((_wm.text && _wm.text.body) || (_wm.image && _wm.image.caption) || '');
             const _isNew = !inboxSubIndex.has(_to) && !convos.has(_to) && !ycloudStore.has(_to);
             const _appliance = /\b(fridge|frig|refrigerator|freezer|stove|oven|washer|dryer|washing machine|microwave|appliance|a\/?c unit|deep freeze|lg|samsung|whirlpool|frigidaire)\b/i.test(_echoTxt);
-            if (_appliance) { _hp = Math.max(_hp, 72 * 60); }
-            else if (_isNew) { _hp = Math.max(_hp, 48 * 60); }
+            // Rodney 11-30 "block the chats. I message first": a chat he opens himself is HIS - blocked like the ✋ button (30 days).
+            if (_appliance || _isNew) _hp = Math.max(_hp, MANUAL_PAUSE_MS / 60000);
             setHumanPause(_to, _hp * 60 * 1000); }
         } catch (_) {}
         record(req, { endpoint: 'ycloud-echo', msgType: _wm.type || '', to: String(_wm.to || '').slice(-7), pausedMin: _hp });
