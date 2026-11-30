@@ -13098,6 +13098,14 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             const _locMsg = _thPn && (_thPn.msgs || []).some(m => m && m.dir === 'in' && Date.now() - (m.ts || 0) < 6 * 3600 * 1000 && (m.loc || /maps\.google\.com\/\?q=|maps\.apple\.com\S*coordinate=|Shared a location/i.test(m.text || '')));
             if (!_locMsg) { inp.location = 'not sent yet'; inp.stage = 'order_confirmed'; earlyStage = true; record(req, { endpoint: 'pin-claim-without-pin', sub }); }
           }
+          /* 🗺️ "OPEN THE CHAT TO SEE IT" WHEN THE LINK IS RIGHT THERE (11-30 Shoebox Mr.Nobody 437-2942: the pin was in the thread as a
+           * maps link, the card told Rodney - on the road - to go open the chat). Put the newest pin's link on the card. */
+          if (!earlyStage && /dropped a whatsapp location pin|location pin in the chat|open the chat to see/i.test(String(inp.location || '')) && !/maps\.google|maps\.apple|-?\d{1,2}\.\d{3,},\s*-?\d{1,3}\.\d{3,}/.test(String(inp.location || ''))) {
+            const _thPl = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+            const _pm = _thPl && (_thPl.msgs || []).slice().reverse().find(m => m && m.dir === 'in' && Date.now() - (m.ts || 0) < 6 * 3600 * 1000 && (m.loc || /maps\.google\.com\/\?q=/.test(m.text || '')));
+            const _url = _pm && (String(_pm.loc || '').match(/https?:\/\/\S+/) || String(_pm.text || '').match(/https?:\/\/maps\.google\.com\/\?q=[-\d.,]+/) || [String(_pm.loc || '')])[0];
+            if (_url && /maps|\d+\.\d+/.test(_url)) { inp.location = 'Customer pin: ' + (/^https?:/.test(_url) ? _url : 'https://maps.google.com/?q=' + _url); record(req, { endpoint: 'pin-link-on-card', sub }); }
+          }
         } catch (_) {}
         const forLater = Number(inp.remind_in_hours) > 0 && !(_pinIn && !earlyStage);
         // 🧾 Every receipt this customer sent in the last 12 h, checked against our accounts (waits for a read still running).
