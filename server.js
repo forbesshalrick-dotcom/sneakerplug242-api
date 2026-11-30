@@ -7982,6 +7982,20 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _thB = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
         const _albumB = _thB && (_thB.msgs || []).some(m => m && m.dir === 'out' && Date.now() - (m.ts || 0) < 30 * 60 * 1000 && /This is what we have in (?:a |size )?\d/i.test(m.text || ''));
         // 11-24 TK Cassano: "1" / "2" after an 8.5 album were searched as sizes 1 and 2 ("we stop at a 14"). Only a real shoe size counts.
+        /* "NO 9?" UNDER ONE CARD IS ABOUT THAT SHOE (11-30 TK 🧟‍♂️ 188-4234999: sent a NB 1000 photo, got the Silver/Black in an 8.5,
+         * asked "No 9?" and got a 17-picture size-9 album of Air Max and Vomeros). When the last thing we sent since their previous
+         * message was ONE card, the size is asked of that card's shoe. */
+        const _msB = (_thB && _thB.msgs) || [];
+        let _lastInIdx = -1, _skippedNow = false;   // the message being answered may already be in the thread - skip it once
+        for (let i = _msB.length - 1; i >= 0; i--) { const mm = _msB[i]; if (!mm || mm.dir !== 'in' || mm.sender === 'system') continue;
+          if (!_skippedNow && String(mm.text || '').trim() === String(_b).trim()) { _skippedNow = true; continue; } _lastInIdx = i; break; }
+        const _sinceB = _msB.slice(_lastInIdx + 1).filter(m => m && m.dir === 'out');
+        const _oneCard = _sinceB.filter(m => m.img).length === 1 && Date.now() - ((_sinceB.find(m => m.img) || {}).ts || 0) < 20 * 60 * 1000;
+        if (_oneCard) {
+          const _cid = String((_sinceB.find(m => m.img) || {}).img || '').split('/').pop().replace(/-card(?:-sb)?\.jpg.*$/, '');
+          userText = '(SYSTEM: they are asking about the ONE shoe we just showed them - id ' + _cid + ' - in size ' + _bs[1] + (/(1\/2|½|and a half|\.5)/i.test(_b) ? '.5' : '') + '. Check THAT model in that size. If we have it, send that card. If not, say plainly that one is not in a ' + _bs[1] + ' right now and send only the same model in other colours that come in their size, or nothing. Never send a whole size album.)\n' + userText;
+          record(req, { endpoint: 'size-after-one-card', sub, store: ctx.store || '', id: _cid });
+        } else
         if (_albumB && parseInt(_bs[1], 10) >= 4) {
           const _szB = _bs[1] + (/(1\/2|½|and a half|\.5)/i.test(_b) ? '.5' : '');
           userText = '(SYSTEM: they just got a full album and now gave a NEW size, ' + _szB + '. Search ALL brands in size ' + _szB + ' and send_photos the whole album. Do not ask which shoe or brand.)\n' + userText;
