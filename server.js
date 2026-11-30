@@ -7765,6 +7765,20 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       return;
     }
   } catch (_) {}
+  /* 🧊 FRIDGE / APPLIANCE TALK IS RODNEY'S, NOT A SHOE SALE (11-30: he is selling an LG fridge from the shop lines. TK JJE Appliances
+   * 829-1495 asked "What size fridge you loking for" and Kiki said "Haha, we got sneakers bro, not fridges!"; Ellis Bradley 426-0006 got
+   * the sneaker greeting). Kiki says nothing, the chat is handed to him like the hand button, and the message still lands in the inbox. */
+  try {
+    const _fz = String(userText || '');
+    if (!image && /\b(fridge|frig|frige|refrigerator|freezer|deep ?freeze|stove|washer|dryer|washing machine|microwave|appliances?|applaiance)\b/i.test(_fz)
+        && !/\b(shoes?|sneakers?|kicks|size \d|jordans?|nike|air ?max|dunks?)\b/i.test(_fz)) {
+      try { inboxRecord(ctx.store, sub, { dir: 'in', sender: 'customer', text: _fz.slice(0, 500), name: ctx.name }); } catch (_) {}
+      try { clearFollowUp(sub); } catch (_) {}
+      setHumanPause(sub, MANUAL_PAUSE_MS);
+      record(req, { endpoint: 'appliance-chat-handed-to-rodney', sub, store: ctx.store || '', q: _fz.slice(0, 60) });
+      return;
+    }
+  } catch (_) {}
   // 11-17 NW 509-3349-6749: "Let me see pictures please" got "Take your time" - asking for pics is never browsing.
   // 👀 "JUST LOOKING" GETS RODNEY'S LINE, WORD FOR WORD (2026-10-14: "I just looking at the shoes atm" got
   // "👍 Take your time! Let me know when something catches your eye 👟" — "the message should have read, take
