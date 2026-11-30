@@ -8602,6 +8602,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         let _w = inTxt; while (/^\(SYSTEM[^\n]*\)\s*(?:\n|$)/.test(_w)) _w = _w.replace(/^\(SYSTEM[^\n]*\)\s*(?:\n|$)/, '').trim();
         if (_w && !/^\(/.test(_w)) inTxt = (_quotedTxt ? '↩️ ' : '') + _w;
       }
+      /* 11-30 Shoebox Mr.Nobody 437-2942: a voice note ("Hey yo fam... I'll take all three") came in behind a SYSTEM note on the SAME
+       * line, the strip above only cuts notes that end a line, and the whole message was blanked - the inbox never showed what he said
+       * while Kiki filed a $300 order from it. Try the balanced-paren reader before giving up on their words. */
+      if (!_tagLbl && /^\(/.test(inTxt)) { try { const _cw2 = customerWordsOnly(inTxt); if (_cw2 && !/^\(/.test(_cw2.trim())) inTxt = _cw2.trim(); } catch (_) {} }
       if (!_tagLbl && /^\(/.test(inTxt) && /\bsystem\b|customer (just )?sent|can'?t open|re-?delivery/i.test(inTxt)) inTxt = '';
       const inImg = ctx.inPhotoUrl || (image && typeof image === 'string' ? image : '');
       if (!inTxt && !inImg && image) inTxt = '📷 photo';
