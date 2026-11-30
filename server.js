@@ -12175,7 +12175,19 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         return _ids.length > 2;
       })()) {
         record(req, { endpoint: 'pointer-album-held', sub, q: customerWordsOnly(String(userText || '')).slice(0, 60) });
-        result = { sent: 0, skipped: 'NOT SENT - they said "these/this/that" but never named the shoe, and you cannot see what they are pointing at (an ad, a post or a picture you did not get). Ask in ONE short line which shoe they mean, e.g. "Which shoe you mean? 👟 Send me a pic of it or tell me the name and colour, and I\'ll check your 11". Send nothing else.' };
+        // 11-30 Shoebox Njxyy 812-4148: Kiki named her tag "ASICS Gel-1130 Black/Silver" and sent that ONE card; she wrote "I wan this"
+        // and got "Which shoe you mean?". When the last thing we sent (after her previous message) is a single shoe card, "this" IS it.
+        let _oneShown = false;
+        try {
+          const _thP = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          const _ms = ((_thP && _thP.msgs) || []).slice(-30);
+          let i = _ms.length - 1; while (i >= 0 && _ms[i] && _ms[i].dir === 'in') i--;
+          const _outs = []; while (i >= 0 && _ms[i] && _ms[i].dir === 'out') { _outs.push(_ms[i]); i--; }
+          const _imgs = _outs.filter(m => m.img);
+          _oneShown = _imgs.length === 1 && Date.now() - (_imgs[0].ts || 0) < 15 * 60 * 1000;
+        } catch (_) {}
+        if (_oneShown) result = { sent: 0, skipped: 'NOT SENT - "this/that" means the ONE shoe card you sent just before their message (you named it in your last reply). They are picking it. Confirm that exact shoe, its price and their size in one short line and ask for their location pin. Send NO other photos and do NOT ask which shoe.' };
+        else result = { sent: 0, skipped: 'NOT SENT - they said "these/this/that" but never named the shoe, and you cannot see what they are pointing at (an ad, a post or a picture you did not get). Ask in ONE short line which shoe they mean, e.g. "Which shoe you mean? 👟 Send me a pic of it or tell me the name and colour, and I\'ll check your 11". Send nothing else.' };
       }
       /* 📏 NO SIZE YET = NO ALBUM (Rodney 11-06, TK Strachanboy 2134176263: "why send so many pics thats not in his size?" - "In all black"
        * with no size known got five dark 95s in 7s and 8s; he wears a 10). More than two shoes without their size is replaced by the
