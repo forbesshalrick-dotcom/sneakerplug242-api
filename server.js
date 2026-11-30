@@ -1705,6 +1705,8 @@ function earlyHoursGuard(t) {
   t = noMetaParens(t);
   t = noHoldPromise(t);
   t = noSaleEndDate(t);
+  /* 🚢 THE BOAT IS WEEKLY (11-30 TK Shadow 808-6573: "we'll ship it out on the next boat to Eleuthera - you'll have it in the morning"). */
+  try { t = String(t || '').replace(/(\bboat\b[^.!?\n]{0,80}?)\s*[—-]\s*you'?ll have it (?:in the morning|tomorrow(?: morning)?|by tomorrow)/gi, '$1 (the boat sails once a week)'); } catch (_) {}
   /* ✈️ AFTER 3 PM THE PLANE IS TOMORROW'S (11-29 TK 😃 439-4184 at 18:57: "Plane it is - ships today if you pay before 3 PM"). */
   try {
     const _h3 = parseInt(new Date().toLocaleString('en-US', { timeZone: 'America/Nassau', hour: 'numeric', hour12: false }), 10) % 24;
@@ -8704,6 +8706,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           && !/^\s*(?:tmr+w?|tmrw|2moro+w?|2morrow|tom+or+o+[a-z]?|tomm?or+ow|today|tonight|tonite|later|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thurs?|fri|sat|sun)(?:\s+(?:morning|mornin|afternoon|evening|night|pls|please))?[\s!.,🙏]*$/i.test(_ans)
           // 11-29 TK Mally 438-0005: "It to late" became "the driver will meet you at It to late" + a DELIVERY READY card.
           && !/\b(?:too?|2)\s+late\b|\bnot (?:now|tonight|today)\b|\bcan'?t (?:now|tonight|today)\b/i.test(_ans)
+          // 11-30 TK Shadow 808-6573: "N these" (and these = a 2nd shoe) became "the driver will meet you at N these" + a card.
+          && !/^\s*(?:n|an|and|&|plus|also|\+)?\s*(?:th[ei]se?|this|that|them|dem|dis|dat|those|this one|that one|these too|those too)\s*(?:one|ones|too|2|also|as well)?[\s!.,👟🔥]*$/i.test(_ans)
+          && !/^\s*(?:the\s+)?bahamas[\s!.,]*$/i.test(_ans)
           // 11-28 Shoebox Lano 467-4224: "Good day" became "the driver will meet you at Good day" + a card reading 📍 Good day. A greeting is not a place.
           && !/^\s*(?:good\s*(?:day|morning|mornin|afternoon|evening|night)|morning|mornin|afternoon|evening|hi+|hey+|hello+|yo+|wassup|what'?s up|sup|bless(?:ed)?(?:\s+(?:up|morning|day))?|greetings)[\s!.,🙏👋]*$/i.test(_ans)
           // 11-17: "Morning sorry yes I want them" (NW Alfonzo 817-4558) and "Nothing else" (Shoebox Virgo 815-0363) both became
