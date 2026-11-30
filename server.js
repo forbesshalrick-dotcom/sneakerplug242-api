@@ -7913,7 +7913,11 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
      * Jordan 4s; the customer had to say "he wants the cherry red Jordan 11s"). id jordan11red001. */
     try {
       if (!image && /\bcherr(?:y|ies)\b/i.test(String(_b || '')) && /\b(?:jordans?|j ?11|aj ?11|11s?|retro)\b/i.test(String(_b || ''))) {
-        userText = '(SYSTEM: "Cherry" Jordans = the Air Jordan 11 White/Red "Cherry", id jordan11red001. Search Jordan 11 red/white and send THAT card first; say plainly which sizes it comes in. Only then offer other Jordan 11s in their size.) ' + userText;
+        // 11-30 same chat, a minute later: "Red and white Cherry 1s" - a "Cherry" can be a Jordan 1 too. The number they say wins.
+        const _j1 = /\b(?:j ?1|aj ?1|jordan ?1|1s)\b(?!\d)/i.test(String(_b || '')) && !/\b(?:11s?|j ?11|jordan ?11)\b/i.test(String(_b || ''));
+        userText = (_j1
+          ? '(SYSTEM: "Cherry 1s" = the red and white Air Jordan 1. Search Jordan 1 red/white and send THOSE cards; say plainly which sizes we have. Do NOT send Jordan 4s or 11s.) '
+          : '(SYSTEM: "Cherry" Jordans = the Air Jordan 11 White/Red "Cherry", id jordan11red001. Search Jordan 11 red/white and send THAT card first; say plainly which sizes it comes in. Only then offer other Jordan 11s in their size.) ') + userText;
         record(req, { endpoint: 'cherry-is-j11', sub });
       }
     } catch (_) {}
