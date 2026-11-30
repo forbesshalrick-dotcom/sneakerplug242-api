@@ -10884,7 +10884,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _sents = String(turnText).split(/(?<=[.!?\n])\s+/);
         const _WQ = /\b(what|which)\s+(?:shoe|shoes|brand|brands|model|one|kicks|style|sneaker)s?\b|name and (?:the )?size|give me the name|two different brands/i;
         const _rest = _sents.filter(x => !_WQ.test(x)).join(' ').trim();
-        const _now = (_rest && _rest.length > 8 ? _rest + ' ' : '') + _q;
+        // 11-30 TK "." 720-420955: her rest already asked the size -> "And what size you wear? 👟 What size you wear? 👟" - never twice.
+        const _now = (_rest && _rest.length > 8 && /\bwhat size\b|\bsize (?:you|u) (?:wear|need|looking)\b/i.test(_rest)) ? _rest
+          : (_rest && _rest.length > 8 ? _rest + ' ' : '') + _q;
         record(req, { endpoint: 'which-shoe-q-replaced', sub, store: ctx.store || '', was: turnText.slice(0, 120), now: _now.slice(0, 120) });
         turnText = _now;
       }
