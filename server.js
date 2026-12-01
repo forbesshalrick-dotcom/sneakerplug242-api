@@ -13557,6 +13557,21 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
         record(req, { endpoint: 'staff-restock', sub, by: staffName, params: tu.input, out: result && (result.ok ? 'ok' : result.error) });
       }
+      /* 📷 PHOTOS THAT WON'T OPEN ARE NOT A REASON FOR A HUMAN (12-01 TK "X" 434-2787: asked "are they real", sent the same picture
+       * three times as unreadable attachments, got "Which one? Send me that picture again" x2 and then "A real person will be right
+       * with you" - Rodney: "that sounds sketchy as fuck"). When the customer's recent messages are unreadable attachments, the
+       * handoff is refused and she asks for the name / colour instead. */
+      else if (tu.name === 'get_agent' && !staffName && (() => {
+        try {
+          const _thU = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          const _ins = ((_thU && _thU.msgs) || []).filter(m => m && m.dir === 'in' && m.sender !== 'system').slice(-4);
+          return _ins.filter(m => /Sent a pin or photo|could not read/i.test(m.text || '') || (m.img && !m.text)).length >= 2
+            && !/\b(?:refund|return|exchange|broke|burst|damaged|ripped|complain|manager|owner|real person|human|call me)\b/i.test(String(userText || ''));
+        } catch (_) { return false; }
+      })()) {
+        record(req, { endpoint: 'agent-refused-unreadable-photos', sub });
+        result = { ok: false, not_sent: 'Do NOT hand this off. Their pictures just are not opening on our side. Reply with ONE line: "The picture isn\'t opening on my side 🙈 tell me the shoe name or colour and your size and I\'ll check it right now 👟". If they asked whether the shoes are real, add first: "Brand new in the box, and you can look them over before you pay 👟".' };
+      }
       else if (tu.name === 'get_agent') {
         const inp = tu.input || {};
         // Grab the customer's WhatsApp number so the team member can reach them fast.
