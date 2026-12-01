@@ -5018,6 +5018,11 @@ function sizeFromCustomerWords(text) {
     .replace(/\b(\d{1,2})\s*(?:-|\s|&|and|n)?\s*(?:1\/2|½)/g, '$1.5')
     .replace(/\b(\d{1,2}(?:\.5)?)\s*-\s*(\d{1,2}\.5)\b/g, '$1 or $2')
     .replace(/\$\s*\d+(?:\.\d+)?/g, ' ')
+    // 👟 A MODEL NUMBER IS NOT A SIZE (12-01 Shoebox Danny 820-7832: "12 mostly interested in the 95s and Jordan 11 or 12s" became
+    // size "11/12"; he was shown a J12 "in your 11" and told the J12 he could have in a 12 was out). "Jordan 11 or 12s", "AJ4",
+    // "air max 95s", "95s", "12s" (a plural number is a model) are cut before sizes are read.
+    .replace(/\b(?:air\s+)?(?:jordan|jordans|j|aj|retro|air max|airmax|am|foamposite|vomero|dunk)\s*\d{1,2}s?(?:\s*(?:or|and|\/|&|,)\s*\d{1,2}s?)*\b/g, ' ')
+    .replace(/\b(?:1[3-9]|[2-9]\d)s\b/g, ' ')
     .replace(/\b\d+\s*(?:dollars?|bucks|pairs?|pair|pcs?|%)\b/g, ' ')
     // "Send me 3 color with that" / "4 color with that" is the 3rd/4th colourway, not a size 3 (Rodney 11-01, TK 807-xxxx, a size 8.5:
     // got "We don't have a size 3", then "smallest is a 5.5", then everything in 5.5).
