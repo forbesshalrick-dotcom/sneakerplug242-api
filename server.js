@@ -12227,7 +12227,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
        * If the customer named a model this turn, ids of other models are dropped from the album. If nothing is left, nothing goes and
        * she is told to give that shoe's real sizes and offer the two nearest to try on. */
       else if (tu.name === 'send_photos' && !staffName && (() => {
-        const _cw = customerWordsOnly(String(userText || '')).toLowerCase();
+        // A bare size answering "what size?" keeps the shoe they named the turn before (11-30 Shoebox Spinn 437-6449: "Could I
+        // see your air max 95's" -> "10.5"; no 95 in 10.5, and 8 other shoes went out as "what we have in a 10.5").
+        const _cw = (customerWordsOnly(String(userText || '')) + ' ' + (namedModel || '')).toLowerCase();
         const FAM = [[/\b(?:air ?force|forces?|af-?1s?)\b/, /air force/i], [/\bdunks?\b/, /dunk/i], [/\b(?:air ?max )?95s?\b/, /air max 95/i],
           [/\b(?:air ?max )?97s?\b/, /air max 97/i], [/\b(?:air ?max )?90s?\b/, /air max 90/i], [/\b(?:tns?|air ?max plus|plus)\b/, /air max plus/i],
           [/\bvapou?r ?max\b/, /vapou?rmax/i], [/\bvomero/, /vomero/i], [/\bshox\b/, /shox/i], [/\bcrocs?\b/, /crocs/i], [/\bscorpion/, /scorpion/i],
