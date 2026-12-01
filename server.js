@@ -8022,7 +8022,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
      * from their pictures in the last 30 min and a plural pick word, Kiki is told it is ALL of them. */
     try {
       const _pp = (photoPicksRecent.get(String(sub)) || []).filter(x => Date.now() - x.at < 30 * 60 * 1000);
-      if (_pp.length >= 2 && /\b(?:these|both|them|dem|all of them|all|the two|2 of them|this 2|those|each)\b/i.test(_b)) {
+      // 12-01 Shoebox . 815-1260: "Yes" (quote-replying "...Want me to send them?") matched "them" from OUR quoted line and was read as
+      // "both tagged shoes" - he got "Want that instead, or just the New Balance?" and no pictures. Only the customer's own words count.
+      let _ownB = _b; try { _ownB = String(customerWordsOnly(userText) || _b); } catch (_) {}
+      if (_pp.length >= 2 && /\b(?:these|both|them|dem|all of them|all|the two|2 of them|this 2|those|each)\b/i.test(_ownB)) {
         userText = '(SYSTEM: in the last few minutes they sent ' + _pp.length + ' pictures we read as: ' + _pp.map(x => x.name).join(' + ') + '. "these/both" means ALL ' + _pp.length + ' shoes. Confirm every one by name with its price and the total, in their size, and when you file the order with notify_manager put EVERY shoe in it - never just one.) ' + userText;
         record(req, { endpoint: 'multi-photo-pick', sub, n: _pp.length });
       }
