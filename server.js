@@ -1581,9 +1581,25 @@ function sayWereInNassau(text) {
     return "We're in Nassau 🇧🇸 " + t;
   } catch (_) { return text; }
 }
+/* 🏝 AN UNPAID ISLAND ORDER IS NOT "ALL SET" (12-01 TK T.J, Eleuthera, never paid: "You're all set for today with the New Balance 1906
+ * ... on the boat"). Until a receipt / payment shows in the chat, an "all set" sentence is swapped for the pay-first line. */
+function islandUnpaidAllSet(sub, text) {
+  try {
+    if (!/\b(?:you'?re|you are|you'?ve been|we'?re) all set\b/i.test(text)) return text;
+    const th = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+    const paid = ((th && th.msgs) || []).some(m => m && /\b(?:got (?:your|the) (?:receipt|payment)|payment (?:received|confirmed)|PAID\b|RECEIPT\b)/.test(m.text || ''));
+    if (paid) return text;
+    const parts = String(text).split(/(?<=[.!?👟🚣🔥🙏])\s+/);
+    const keep = parts.filter(x => !/\b(?:you'?re|you are|you'?ve been|we'?re) all set\b/i.test(x));
+    const pay = 'Once you pay, send the receipt and it goes out on the next boat 🚣';
+    try { recent.unshift({ at: new Date().toISOString(), endpoint: 'island-unpaid-allset-cut', sub }); } catch (_) {}
+    return (keep.some(x => /receipt/i.test(x)) ? keep : keep.concat(pay)).join(' ').trim();
+  } catch (_) { return text; }
+}
 function islandGuard(sub, text) {
   text = sayWereInNassau(text);
   const r = islandOf(sub); if (!r) return text;
+  text = islandUnpaidAllSet(sub, text);
   const parts = String(text).split(/(?<=[.!?👟🚗🔥🙏])\s+|\n+/);
   const keep = parts.filter(x => !ISLAND_BAD_RE.test(x));
   if (keep.length === parts.length) return text;
