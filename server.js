@@ -7388,6 +7388,13 @@ const shiftTick = setInterval(async () => {
   // sheet is stale. So at the same moment the reminders go out, he's told who ISN'T working,
   // and each of them gets a warm message rather than nothing at all.
   try {
+    // 12-01 Rodney: "Every day you send the same message - no shift for her tomorrow. Why?" The rota in the shop app was last
+    // filled in on 2026-10-10, so every evening since, Deashinique was told she is off and Rodney got the "off tomorrow" line.
+    // When nobody has entered a shift for the last 7 days, the rota is not being kept - say nothing about who is off.
+    let _latestShift = '';
+    try { _latestShift = (require('./shop').getShifts() || []).map(x => x && x.date).filter(Boolean).sort().pop() || ''; } catch (_) {}
+    const _rotaKept = _latestShift && _latestShift >= new Date(local.getTime() - 7 * 86400000).toISOString().slice(0, 10);
+    if (!_rotaKept) throw new Error('rota not kept - no off-day messages');
     const working = new Set(scheduled.map(([nm]) => nm));
     const everyone = Object.keys(require('./shop').getEmployees() || {})
       .filter(nm => nm !== 'Manager' && nm !== 'Owner');
