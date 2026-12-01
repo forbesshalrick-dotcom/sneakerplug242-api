@@ -2700,7 +2700,10 @@ async function learnLang(sub, text) {
 /* Put a canned English message into the customer's language. Cached, and falls
    back to the English on any failure — a nudge must never fail to send. */
 async function say(englishText, sub) {
-  const lang = otherLang.get(sub);
+  // 12-01 TK Marin 417-4322 wrote "¡Hola! Quiero más información" / "Fotos de las new balance" and the album closed in English:
+  // a big-four language (subLang es/fr/ht/pt) never reached otherLang, so say() returned the English line untouched.
+  const _BIG = { es: 'Spanish', fr: 'French', ht: 'Haitian Creole', pt: 'Portuguese' };
+  const lang = otherLang.get(sub) && otherLang.get(sub) !== 'en' ? otherLang.get(sub) : _BIG[subLang.get(sub)];
   if (!lang || lang === 'en' || !englishText) return englishText;
   const k = lang + '|' + englishText;
   if (nudgeCache.has(k)) return nudgeCache.get(k);
