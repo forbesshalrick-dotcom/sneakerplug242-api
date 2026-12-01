@@ -1813,7 +1813,7 @@ function noDriverWithoutPin(sub, t) {
   } catch (_) { return t; }
 }
 /* 🎁 GIFT WRAP IS NOT KIKI'S TO PROMISE (12-01 TK ..... 456-4230 asked "Do you give rap?" / "if yous gift wrap" and got "Yep!"
- * with no one ever saying we do). A yes to a wrap question becomes "I'll check on that". */
+ * with no one ever saying we do). Rodney 12-01: NO gift wrapping - a yes to a wrap question becomes "we don't do gift wrapping". */
 function giftWrapGuard(t, sub) {
   try {
     const th = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
@@ -1821,7 +1821,7 @@ function giftWrapGuard(t, sub) {
     if (!lastIn || !/\b(?:gift\s*-?\s*wrap\w*|wrap(?:ping|ped)?|give rap|rap it|gift box)\b/i.test(lastIn.text || '')) return t;
     if (!/^\s*(?:yep|yes|yeah|sure|of course|absolutely|we do)\b/i.test(String(t)) && !/\bwe (?:can )?(?:gift )?wrap\b/i.test(String(t))) return t;
     try { recent.unshift({ at: new Date().toISOString(), endpoint: 'gift-wrap-yes-cut', sub }); } catch (_) {}
-    return 'Gift wrap 🎁 let me check on that for you and I\'ll let you know 🙏';
+    return 'Sorry, we don\'t do gift wrapping 🙏 but the shoes come in the box 👟';
   } catch (_) { return t; }
 }
 function noAuthClaim(t, sub) {
