@@ -11247,7 +11247,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     }
     /* 👟 A REPLY CUT DOWN TO NOTHING (12-01 TK Shakeva 205-6170 asked "This one are they air force1" and got a lone "👟" - the size and
      * fit guards removed every sentence). A reply with no words left asks a plain question instead of sending an emoji. */
-    if (turnText && !staffName && !/[a-z]{2,}/i.test(turnText)) {
+    // ...but a 👍 to "ok" / "will do" / "thanks" is the right answer (12-01 TK Rashad "Will do" got "Which one do you mean?").
+    // Only a QUESTION left with a bare emoji gets the plain question.
+    if (turnText && !staffName && !/[a-z]{2,}/i.test(turnText)
+        && /\?|\b(?:are|is|do|does|you have|u have|got|which|what|how)\b/i.test(String(customerWordsOnly(String(userText || '')) || ''))) {
       turnText = 'Which one do you mean? 🙏 Tell me the colour or send the picture again and I\'ll check it in your size 👟';
       record(req, { endpoint: 'empty-after-cuts', sub });
     }
