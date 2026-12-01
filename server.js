@@ -7909,6 +7909,14 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       userText = '(SYSTEM: they are asking where THEY can pick up - give our pick-up spot: Carmichael Rd in the WEST/south-west of Nassau - never call it east - by the car rental on the corner and the wash house, https://maps.google.com/?q=25.006563,-77.414422 (8 AM - 10 PM). Do NOT ask for their location pin.)\n' + userText;
       record(req, { endpoint: 'pickup-spot-note', sub });
     }
+    /* 👶 NO TODDLER / BABY SIZES (12-01 Shoebox Mika 819-9939: "Do y'all carry toddler shoes as well" got "We carry some smaller sizes
+     * yeah" - we don't; the smallest pairs are a 4 / 5.5, big-kid sizes). */
+    try {
+      if (!image && /\b(?:toddler|toddlers|baby|babies|infant|infants|crib|newborn|td|\d{1,2}\s?c)\b/i.test(String(customerWordsOnly(userText) || '')) && /\b(?:toddler|baby|infant|crib|newborn|carry|have|got|size|sizes|\d{1,2}\s?c)\b/i.test(String(customerWordsOnly(userText) || ''))) {
+        userText = '(SYSTEM: they are asking for TODDLER / BABY sizes. We do NOT carry toddler or baby sizes - say so plainly in one line, then say our smallest are a 4 and 5.5 (big-kid sizes) and ask if one of those works. Never say "we carry some smaller sizes".)\n' + userText;
+        record(req, { endpoint: 'toddler-sizes-note', sub });
+      }
+    } catch (_) {}
     /* 📸 "YES PLEASE SEND THE PICTURES" AFTER "MORE STYLES IN YOUR SIZE IF YOU WANT TO SEE THEM" (11-24 Shoe Lacky 431-3253 got only
      * "Which one you like?"). They said yes to more pictures - send the rest of their size, not another question. */
     try {
