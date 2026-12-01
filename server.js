@@ -4785,7 +4785,9 @@ function fixShopNumbers(t) {
 function sayOkNotPerfect(t) {
   // 11-17 New Wave 451-6649 got "🙌 Perfect!" - an emoji in front hid it from the old start-of-sentence check.
   // 11-28 TK K T: "...my phone went dead 🙏 Perfect! 🙌" - after an emoji is a new sentence too.
-  return String(t).replace(/(^|[.!?\n]\s*|\p{Extended_Pictographic}\uFE0F?\s+)((?:\p{Extended_Pictographic}|\uFE0F|\u200D|\s)*)Perfect\b/giu, '$1$2OK');
+  return String(t).replace(/(^|[.!?\n]\s*|\p{Extended_Pictographic}\uFE0F?\s+)((?:\p{Extended_Pictographic}|\uFE0F|\u200D|\s)*)Perfect\b/giu, '$1$2OK')
+    // 12-01 Shoebox shawnie 806-7817: "I already told you we don't have the Yellow Thunder in a 6" - never scold a customer.
+    .replace(/\b(?:I|we)(?:'ve| have)? already (?:told|said to) you(?: that)?,?\s*/gi, 'Just to be clear, ');
 }
 async function speakToVoiceNote(text, opt = {}) {
   if (!process.env.OPENAI_API_KEY) return null;
