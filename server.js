@@ -11126,7 +11126,11 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _shoeLine = _ord && ((String(_ord.text).match(/👟\s*([^\n]+)/) || [])[1] || '').trim();
         // A PRICE QUESTION IS NOT A RE-ASK (FF Make It Happen 10-20 13:04: "how much would that be" on a 6-pair order got the order
         // repeated with no price). Only a reply that asks which shoe/size AGAIN, to a customer who did not ask for a total, is swapped.
-        if (_shoeLine && !/\b(another|different|other|new|also|too|second|extra|add|plus)\b/i.test(String(userText || ''))
+        // 12-01 TK Brent 426-5712: "Do you have 11 and 11.5 in these" got the old pink Jordan 3 (5.5/6.5) order read back to him with a
+        // pin ask. A customer naming a size the filed order is not in is shopping for something else - never swap.
+        const _uSz = String(sizeFromCustomerWords(customerWordsOnly(String(userText || ''))) || '').split('/').filter(Boolean);
+        const _otherSize = _uSz.length && !_uSz.some(z => new RegExp('\\b' + z.replace('.', '\\.') + '\\b').test(_shoeLine));
+        if (_shoeLine && !_otherSize && !/\b(another|different|other|new|also|too|second|extra|add|plus)\b/i.test(String(userText || ''))
             && !/\b(how much|price|total|cost|amount|pay|owe)\b|\$/i.test(String(userText || ''))) {
           const _pr = ((String(_ord.text).match(/💰\s*([^\n]+)/) || [])[1] || '').trim();
           /* 11-27 TK Mob K 432-4572: order card had "📍 not sent yet", he wrote "Golden isles" and got "Your order is set... The driver
