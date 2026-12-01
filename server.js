@@ -13845,9 +13845,12 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     /* 👆 THEY POINTED AT A PICTURE THEY ALREADY HAVE (Rodney 10-17, TK 466-2609: "why ask the same question again? send the dam
      * pic"; FF Gina 556-0187 14:31: "What about this" after a size-13 album got "what size you looking for"). The re-send was
      * dropped, so name that shoe, its price and their size instead of asking again. */
-    let _ptr = '';
+    let _ptr = '', _ptrOver = false;
     try {
-      const _sh = !lastText && resendDroppedShoes[0];
+      // 12-01 Shoebox Teka 452-0606 tagged the Lightning J4 from her album; the re-send was dropped and her text "Let me grab those
+      // for you 👟" went out over nothing. A bare promise line counts as no text - name the shoe, price and size instead.
+      const _bareLt = !lastText || /^\s*(?:ok(?:ay)?[,!]?\s*)?(?:let me (?:grab|get|pull|send|find)|grabbing|getting|sending|one sec)\b[^.!?]{0,40}[.!?]?\s*(?:👟|🔥|🙏)?\s*$/i.test(String(lastText));
+      const _sh = _bareLt && resendDroppedShoes[0];
       if (_sh) {
         const _cs = custSize.get(String(sub));
         const _sz = (_cs && _cs.size && Date.now() - (_cs.ts || 0) < 12 * 3600 * 1000) ? String(_cs.size) : '';
@@ -13860,6 +13863,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           : _sz ? 'We don\'t have the ' + _say + ' in that one right now 🙏 That\'s the ' + displayName(_sh) + ', it\'s $' + adPrice(_sh, ctx.store, sub) + (_wom ? '' : ' — it comes in ' + (sizesOf(_sh) || '') + '.')
           : 'That\'s the ' + displayName(_sh) + ' 🔥 it\'s $' + adPrice(_sh, ctx.store, sub) + ' — it comes in ' + (sizesOf(_sh) || '') + '. What size you need? 👟';
         record(req, { endpoint: 'fallback-named-pointed-shoe', sub, shoe: String(_sh.id), size: _say, has: !!_has });
+        if (lastText) _ptrOver = true;
       }
     } catch (_) {}
     // 👇 pointing at pictures that never went (FF Bribri 462-3415 10-18: "here's the closest we got 👇" and nothing under it - they
@@ -13927,7 +13931,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       }
     } catch (e) { record(req, { endpoint: 'guard-emptied-fallback-error', sub, error: String(e).slice(0, 120) }); }
     if (!sentToCustomer) {
-      const fb = _lt || _ptr || (image
+      const fb = (_ptrOver && _ptr) || _lt || _ptr || (image
         ? "That's a clean pair 👀 — what size you looking for and I'll pull up what we've got 👟"
         : _okOnly ? '👍'
         // 11-24 TK chef 437-1149: an order was already on file (2 pairs, $250, Guyto's Bakery) when an attachment came in, and he got
