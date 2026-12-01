@@ -11394,8 +11394,13 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         && !/\b(?:driver|order|location|deliver|pin|on the way|booked)\b/i.test(turnText)) {
       const _parts = turnText.split(/(?<=[.!?\n])\s+|\s+[—–-]\s+/);
       const _keep = _parts.filter(x => !/\b(?:sorted|taken care of|handled)\b/i.test(x)).join(' ').trim();
-      turnText = (_keep.length > 30 ? _keep + ' ' : 'Sorry for the wait 🙏 ') + 'What can I get for you? 👟';
-      record(req, { endpoint: 'sorted-claim-cut', sub });
+      /* 12-01 TK ..... 456-4230: two pairs ordered ($250), "As soon as I get home, I will message you" -> "Sorry for the wait 🙏 What can
+       * I get for you?" as if she had never ordered. With an order card on file in the last day, the cut says OK instead. */
+      let _hasOrder = false;
+      try { const _thO = inboxThreads.get(inboxSubIndex.get(String(sub)) || ''); _hasOrder = ((_thO && _thO.msgs) || []).some(m => m && m.sender === 'system' && Date.now() - (m.ts || 0) < 86400000 && /NEW ORDER|DELIVERY READY/.test(m.text || '')); } catch (_) {}
+      turnText = _hasOrder ? (_keep.length > 30 ? _keep : 'OK 👍 just message us when you\'re ready 👟')
+        : (_keep.length > 30 ? _keep + ' ' : 'Sorry for the wait 🙏 ') + 'What can I get for you? 👟';
+      record(req, { endpoint: 'sorted-claim-cut', sub, hasOrder: _hasOrder });
     }
     /* 📸 "Pic" AFTER "Do you want some pictures?" IS THE ANSWER, NOT A PHOTO COMING (Rodney 11-04, Shoe Lacky Keith 437-6791: the welcome
      * asked "something specific OR pictures?", he wrote "Pic", and got "Send it through! 👀" as if he were about to send one). */
