@@ -6720,6 +6720,12 @@ const reminderTick = setInterval(async () => {
               const sh = _map[id]; const hay = [sh.brand, sh.name, sh.color, sh.nickname].join(' ').toLowerCase();
               if (_toks.length && _toks.every(t => hay.includes(t))) { _matched++; if ((sh.sizesRaw || []).some(x => parseFloat(x) === _size)) _has = true; }
             }
+            // 12-01 TK k 558-3474: her Jordan 5 Wolf Grey 9.5 sold out completely, and a sold-out shoe is not in liveShoeMap at all -
+            // _matched stayed 0 and she got "still want your pair for the day you said?" for a pair that is gone. A card shoe found
+            // only in the full catalog (no live sizes) counts as sold.
+            if (!_matched && _toks.length >= 2) {
+              try { catalog.forEach(sh => { const hay = [sh.brand, sh.name, sh.color, sh.nickname].join(' ').toLowerCase(); if (_toks.every(t => hay.includes(t))) _matched++; }); } catch (_) {}
+            }
             if (_matched && !_has) {
               reminders = reminders.filter(x => !(String(x.sub || '') === String(r.sub) && x.kind === 'keep-warm'));
               saveReminders();
