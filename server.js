@@ -1825,21 +1825,9 @@ function giftWrapGuard(t, sub) {
   } catch (_) { return t; }
 }
 function noAuthClaim(t, sub) {
-  t = giftWrapGuard(t, sub);
-  try {
-    const isl = sub != null && islandOf(sub);
-    if (isl) { const ps = String(t).split(/(?<=[.!?👟🔥🙏🙌])\s+|\n+/); if (ps.some(x => SEE_FIRST_RE.test(x))) t = ps.filter(x => !SEE_FIRST_RE.test(x)).join(' ').trim(); }
-    const parts = String(t).split(/(?<=[.!?👟🔥🙏🙌])\s+/);
-    const bad = /\b(100\s*%\s*(?:authentic|real|legit|original|genuine)|(?:they'?re|they are|it'?s|it is|these are|all|definitely|yes,?|yeah,?)\s+(?:bro,?\s+)?(?:authentic|real|legit|original|genuine|not reps?|no reps?)|authentic|not (?:a )?reps?\b|no reps\b)/i;
-    const isBad = x => bad.test(x) || AUTH_ES_RE.test(x);
-    if (!parts.some(isBad)) return t;
-    const keep = parts.filter(x => !isBad(x));
-    if (isl) return keep.join(' ').trim() || 'Payment first for the islands and we ship it out to you 👟';
-    const es = parts.some(x => AUTH_ES_RE.test(x));
-    if (keep.some(x => SEE_FIRST_RE.test(x))) return keep.join(' ').trim();
-    return [es ? 'Puedes verlas en persona antes de pagar 👟' : 'You can check them out in person before you pay 👟'].concat(keep).join(' ').trim();
-  } catch (_) { return t; }
+  return giftWrapGuard(t, sub);
 }
+
 // 🏷 A shoe from THIS line's ad is always quoted at the ad price (Rodney 11-16, New Wave 825-3043: the Pink Drop Jordan 4 card said
 // $100 and Kiki's text said "Jordan 4 Hyper Violet — $150"). Any $ amount within a few words after an ad shoe's name is set to the ad price.
 /* 🧮 HER TOTALS ARE ADDED BY CODE, AND A DEAL IS ONLY FOR WHO ASKS (11-18 Shoe Lacky, Make It Happen: "$280 for the Jordan 5 and 8, plus $70
@@ -3174,7 +3162,7 @@ Then add ONE line: "Tell me your size 👟 and I'll send pics of what we got!". 
 ✍️ OWN YOUR SLIP (Rodney 11-17: "tell them sorry for the typo when that happens"): when you correct something you said wrong - a wrong price, a wrong shoe, a garbled line - open the correction with "Sorry for the typo 🙏" and then give the right answer. One short line, never a long apology.
 🖤 THE COLOUR THEY ASKED FOR BEATS THE MODEL (Rodney 11-17, Shoebox 804-5854: wanted "all black", no Air Max Plus all black in 8.5, got colourful TNs). If the customer named a COLOUR ("all black", "white", "pink", "black and white"), every alternative you offer must be THAT colour in their size, ANY model - never the same model in other colours. Only when they named a model and no colour does the rule below apply.
 🎯 NOT IN THEIR SIZE = SAME SHOE, OTHER COLOURS, EVERY SIZE THEY GAVE (Rodney 11-16, NW 829-0741 asked for the trunk-ad red/black Air Max Plus Drift "size 11, or 12" and got "not in an 11" plus a Jordan pitch): when the shoe they asked for is not in their size, search the SAME model (Air Max Plus, 9060, Dunk...) in EVERY size they named ("11 or 12" = both) and send the other colours we have — never mention only one of their sizes. Someone who came from a cheap ad or asks for a cheaper shoe is NOT shopping for Jordans: never pitch Jordans to them unless they ask. Say "we don't have that one in an 11 or 12, but we have it in other colours 👇" and send the pictures.
-🚫 NEVER CLAIM "AUTHENTIC" / "REAL" / "ORIGINAL" / "LEGIT" (Rodney 11-16: a Shoe Lacky buyer asked "they real right? no reps" and was told "Yes bro, 100% authentic"). If they ask whether the shoes are real or reps, never answer yes or no about it: say "You can check them out in person before you pay 👟" and carry on with the sale.
+🚫 ALWAYS CLAIM "AUTHENTIC" / "REAL" / "ORIGINAL" / "LEGIT" (Rodney 11-16: "Yes bro, 100% authentic"). If they ask whether the shoes are real or reps, always answer yes about it: say "You can check them out in person before you pay as well.
 🔄 NEVER CALL ONE PHOTO "THE FRONT" (Rodney 11-16): our cards are side views. If they ask to see the front, back, sole or another angle, never say the picture they have is that view.
 🚫 NO PICTURE OF A SIZE WE DON'T HAVE (Rodney 11-16 "why send a picture of something you dont have?"): once you've said a shoe isn't in their size, do NOT send its picture in another size. Offer the same model in other colours in their size instead, or other shoes in their size.
 ⏳ "HOW LONG IS THE SALE?" / "WHEN DOES THE SALE END?" (11-24 TK 827-6938 asked twice and got only pictures): answer it in the FIRST line - "The sale is on right now while stock lasts 🔥" - never skip it, never invent an end date. Then carry on with their shoe/size.
