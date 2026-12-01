@@ -8509,11 +8509,21 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
   // so the server decides: one shoe shown recently = that shoe; otherwise ask once, plainly, for the picture.
   try {
     const _plain = String(userText || '').trim();
-    const POINTER_ONLY = /^(can\s+i\s+(have|get)\s+|i\s+want\s+|i'?ll\s+take\s+|gimme\s+|give\s+me\s+|lemme\s+get\s+)?(this|that|these|those|dis|dat|dem)(\s+(one|1|pair|pls|please)){0,2}\s*[!?.👆☝️👈]*$/i;
+    const POINTER_ONLY = /^(?:(?:or|and|what about|how about|wbu)\s+)?(can\s+i\s+(have|get)\s+|i\s+want\s+|i'?ll\s+take\s+|gimme\s+|give\s+me\s+|lemme\s+get\s+)?(this|that|these|those|dis|dat|dem)(\s+(one|1|pair|pls|please)){0,2}\s*[!?.👆☝️👈]*$/i;
     if (!image && _plain && !/^\(SYSTEM/.test(_plain) && POINTER_ONLY.test(_plain)) {
       const rs = recentlySent.get(sub);
       const fresh = rs && rs.names && rs.names.length && (Date.now() - rs.ts) < 45 * 60 * 1000;
-      if (fresh && rs.names.length === 1) {
+      /* 🙅 THEY JUST TURNED THAT ONE DOWN (11-30 TK Mark 432-2854: "I already have that" about the AF1, then tagged two other
+       * cards - "This", "Or this" - and both were read as the AF1 again). A pointer right after a refusal is never the refused shoe. */
+      let _refused = false;
+      try {
+        const _thR = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        const _ins = ((_thR && _thR.msgs) || []).filter(m => m && m.dir === 'in' && m.text && Date.now() - (m.ts || 0) < 15 * 60000).slice(-4);
+        _refused = _ins.some(m => /\b(?:already (?:have|got|own)|not (?:that|this|dat|dis) one|don'?t want (?:that|it|dat)|no(?:t)? (?:that|dat) one)\b/i.test(m.text));
+      } catch (_) {}
+      if (fresh && rs.names.length === 1 && _refused) {
+        userText = '(SYSTEM: they pointed at a picture ("' + _plain + '") but the tag does not reach us on this line, and they just said they do NOT want the ' + rs.names[0] + ' - it is NOT that one. Reply with exactly this and nothing else: "Which one? Send me that picture again 🙏". Never say you are not seeing a picture.)\n' + _plain;
+      } else if (fresh && rs.names.length === 1) {
         userText = '(SYSTEM: "' + _plain + '" means the ' + rs.names[0] + ' — the one shoe you just sent them. They are picking it. Name it and carry on from there; never say you cannot see a picture.)\n' + _plain;
       } else if (fresh && rs.names.length <= 4) {
         /* Name them, so one word answers it (Rodney 10-16 "why not understanding the tag anymore?": ManyChat drops the quote,
