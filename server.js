@@ -13219,6 +13219,19 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           (/receipt|transfer|scotia|cibc|fcib|firstcaribbean|suncash|bank|paid/i.test(String(inp.payment || '') + ' ' + String(inp.price || '')))
             ? '🏦 PAID BY TRANSFER — check the money is IN the account before handing over the shoes (a receipt picture is not money).' : null,
           ..._rcptLines,
+          /* 📱 SAME PHONE, OTHER LINE (12-01 Brent 426-5712: pink J3 6.5 asked on Trendy Kicks, J4 Lightning + pin on Official Sneaker
+           * Crew - the card listed only the J4 and Rodney drove twice). Any order card or shoe ask from this number on ANOTHER account
+           * in the last 48 h rides on this card. */
+          (() => { try {
+            const _also = [];
+            for (const [k, t] of inboxThreads) {
+              if (!t || String(t.sub) !== String(sub) || t.account === ctx.store) continue;
+              const _c = (t.msgs || []).slice().reverse().find(m => m && m.sender === 'system' && /NEW ORDER|DELIVERY READY/.test(m.text || '') && Date.now() - (m.ts || 0) < 48 * 3600 * 1000);
+              const _sl = _c && ((String(_c.text).match(/👟\s*([^\n]+)/) || [])[1] || '').trim();
+              if (_sl && !String(inp.shoe || '').toLowerCase().includes(_sl.toLowerCase().slice(0, 18))) _also.push(_sl + ' (asked on ' + t.account + ')');
+            }
+            if (_also.length) { record(req, { endpoint: 'card-other-line-items', sub, n: _also.length }); return '⚠️ ALSO BRING - same customer, other line: ' + _also.join(' | '); }
+          } catch (_) {} return null; })(),
           `📍 ${inp.location || '(no location given)'}`,
           // 🗺️ THE PIN ITSELF, when we have its coordinates (Rodney 10-16: the Foot Fetish phone died and the card only said "open
           // the chat to see it" — nobody could). A pin that reached us as coordinates (YCloud, Graph) rides on the card as a maps link.
