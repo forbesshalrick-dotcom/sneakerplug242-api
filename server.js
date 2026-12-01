@@ -11268,6 +11268,22 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           _ft = 'You try them on before you pay 👟 if they don\'t fit, no charge. ' + _ft;
         turnText = _ft; record(req, { endpoint: 'fit-claim-cut', sub }); }
     }
+    /* 📏 "WE DON'T CARRY SIZE 14" WHEN WE DO (12-01 TK Jason Brown 166-1267321: "14 in black and white" got "We don't carry size 14 ...
+     * we stock sizes up to 13" - two Jordan 4 Brown/White 14s were on the shelf). A claim that a whole SIZE isn't carried is checked
+     * against live stock; if any pair has it, the sentence names those pairs instead. */
+    try {
+      const _nc = turnText && !staffName && /\b(?:do ?n['\u2019]?t|do not|we no)\s+(?:carry|stock|have)\b[^.!?]{0,12}?\bsize\s*(\d{1,2}(?:\.5)?)\b/i.exec(turnText);
+      if (_nc) {
+        const _szN = parseFloat(_nc[1]); const _mapN = liveShoeMap(); const _hasN = [];
+        for (const id in _mapN) { const sh = _mapN[id]; if ((sh.sizesRaw || []).some(z => parseFloat(z) === _szN)) _hasN.push(sh); }
+        if (_hasN.length) {
+          const _list = _hasN.slice(0, 3).map(sh => displayName(sh) + ' $' + (parseFloat(sh.price) || '')).join(', ');
+          turnText = turnText.split(/(?<=[.!?\u{1F64F}\u{1F45F}])\s+/u).filter(x => !/\b(?:carry|stock|have)\b[^.!?]{0,12}?\bsize\s*\d|\bup to (?:a |size )?1[0-9]\b/i.test(x)).join(' ').trim();
+          turnText = ('In a ' + _nc[1] + ' we have: ' + _list + ' 👟 ' + turnText).trim();
+          record(req, { endpoint: 'size-not-carried-cut', sub, size: _nc[1], n: _hasN.length });
+        }
+      }
+    } catch (_) {}
     /* 👟 A REPLY CUT DOWN TO NOTHING (12-01 TK Shakeva 205-6170 asked "This one are they air force1" and got a lone "👟" - the size and
      * fit guards removed every sentence). A reply with no words left asks a plain question instead of sending an emoji. */
     // ...but a 👍 to "ok" / "will do" / "thanks" is the right answer (12-01 TK Rashad "Will do" got "Which one do you mean?").
