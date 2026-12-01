@@ -7952,6 +7952,14 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       const _at = adTapNote.get(String(sub));
       // + 11-25 Shoe Lacky 455-5287: "price on size" after the same ad got "I need a bit more info!" - a price/size question lists the ad shoes.
       const _askPS = !sizeFromCustomerWords(_b) && /\b(?:price|prices|how much|cost|sizes?|wat size|what size)\b/i.test(_b) && _b.split(/\s+/).length <= 10;
+      /* 11-30 TK 1707054388: ad tap -> "Any white in 12" -> 8 white pairs -> "How much" got the ad list (J4 Taupe, 1906s...) instead
+       * of the prices of the 8 shoes on screen. Once pictures went out after the tap, a price question is about THOSE pictures. */
+      const _rsP = recentlySent.get(sub);
+      const _albumAfterTap = !!(_at && _rsP && Array.isArray(_rsP.names) && _rsP.names.length && (_rsP.ts || 0) > (_at.at || 0));
+      if (!image && _albumAfterTap && _askPS && /\b(?:price|prices|how much|cost)\b/i.test(_b)) {
+        userText = '(SYSTEM: they are asking the price of the pictures you JUST sent: ' + _rsP.names.slice(-14).join('; ') + '. Give ONE short list of those shoes with their live prices (group same prices), then ask which one they like. Do NOT list the ads.) ' + userText;
+        record(req, { endpoint: 'price-of-album-not-ads', sub });
+      } else
       if (!image && _at && _at.text && Date.now() - _at.at < 3 * 3600000 && _askPS) {
         userText = '(SYSTEM: this customer came from our ad and asks about price/sizes. ' + _at.text + ' Reply with ONE list: each ad shoe, its price and the sizes we have in live stock, then ask their size. No album.) ' + userText;
         record(req, { endpoint: 'ad-price-size-reply', sub });
