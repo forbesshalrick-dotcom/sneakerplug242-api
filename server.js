@@ -1812,7 +1812,20 @@ function noDriverWithoutPin(sub, t) {
     return o;
   } catch (_) { return t; }
 }
+/* 🎁 GIFT WRAP IS NOT KIKI'S TO PROMISE (12-01 TK ..... 456-4230 asked "Do you give rap?" / "if yous gift wrap" and got "Yep!"
+ * with no one ever saying we do). A yes to a wrap question becomes "I'll check on that". */
+function giftWrapGuard(t, sub) {
+  try {
+    const th = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+    const lastIn = ((th && th.msgs) || []).filter(m => m && m.dir === 'in' && m.sender !== 'system').slice(-1)[0];
+    if (!lastIn || !/\b(?:gift\s*-?\s*wrap\w*|wrap(?:ping|ped)?|give rap|rap it|gift box)\b/i.test(lastIn.text || '')) return t;
+    if (!/^\s*(?:yep|yes|yeah|sure|of course|absolutely|we do)\b/i.test(String(t)) && !/\bwe (?:can )?(?:gift )?wrap\b/i.test(String(t))) return t;
+    try { recent.unshift({ at: new Date().toISOString(), endpoint: 'gift-wrap-yes-cut', sub }); } catch (_) {}
+    return 'Gift wrap 🎁 let me check on that for you and I\'ll let you know 🙏';
+  } catch (_) { return t; }
+}
 function noAuthClaim(t, sub) {
+  t = giftWrapGuard(t, sub);
   try {
     const isl = sub != null && islandOf(sub);
     if (isl) { const ps = String(t).split(/(?<=[.!?👟🔥🙏🙌])\s+|\n+/); if (ps.some(x => SEE_FIRST_RE.test(x))) t = ps.filter(x => !SEE_FIRST_RE.test(x)).join(' ').trim(); }
