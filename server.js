@@ -13177,6 +13177,21 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             if (_url && /maps|\d+\.\d+/.test(_url)) { inp.location = 'Customer pin: ' + (/^https?:/.test(_url) ? _url : 'https://maps.google.com/?q=' + _url); record(req, { endpoint: 'pin-link-on-card', sub }); }
           }
         } catch (_) {}
+        /* 👟 ONE SHOE IN TWO SIZES = A TRY-ON (12-01 TK Brent 426-5712: "Bring the 12 and 11" of the Jordan 4 Lightning - the card said
+         * $300; he keeps ONE pair, $150). Unless the customer said both / two pairs, the card shows one pair's price and says so. */
+        try {
+          const _szs = String(inp.size || '').match(/\d{1,2}(?:\.5)?/g) || [];
+          const _oneShoe = inp.shoe && !/\s(?:and|&|\+|plus)\s|,|\bx\s?2\b/i.test(String(inp.shoe));
+          const _thT = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          const _custT = ((_thT && _thT.msgs) || []).filter(m => m && m.dir === 'in' && Date.now() - (m.ts || 0) < 6 * 3600 * 1000).map(m => m.text || '').join(' ');
+          const _both = /\b(?:both|two pairs|2 pairs|2 pair|two pair|one of each|1 of each|each)\b/i.test(_custT + ' ' + String(userText || ''));
+          const _pn = parseFloat(String(inp.price || '').replace(/[^\d.]/g, ''));
+          if (_oneShoe && new Set(_szs).size >= 2 && !_both && _pn && _pn % _szs.length === 0) {
+            inp.price = '$' + (_pn / new Set(_szs).size);
+            inp.size = String(inp.size) + ' (bring BOTH to try - he keeps ONE pair)';
+            record(req, { endpoint: 'try-on-card-one-price', sub, was: _pn, now: inp.price });
+          }
+        } catch (_) {}
         const forLater = Number(inp.remind_in_hours) > 0 && !(_pinIn && !earlyStage);
         // 🧾 Every receipt this customer sent in the last 12 h, checked against our accounts (waits for a read still running).
         let _rcptLines = []; try { _rcptLines = await receiptLinesSettled(sub); } catch (_) {}
