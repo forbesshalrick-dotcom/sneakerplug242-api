@@ -10474,8 +10474,12 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // Every shoe that was only LOOKED AT lands on the table too, so a 6-shoe browse became pay?amount=1020 (Rodney 11-06, TK
         // Worldbo$$ 2127512502, Eleuthera: asked "how is the form of payment?" after looking at several pairs, got a $1,078.55 checkout).
         // One pair on the table = its link; more than one = ask which pairs first.
+        /* 🏝️ AN ISLAND ORDER PAYS SHOE + SHIPPING, UP FRONT (11-30 TK Shalese, Harbour Island boat: got pay?amount=100 "(or just pay
+         * when we arrive)" while the total was $110 and nobody arrives). The shipping in the reply is added, the "when we arrive" dropped. */
+        const _isl = /\b(?:boat|plane|ship(?:ping)?)\b[^.!?\n]{0,60}\$\s?(10|35)\b|\$\s?(10|35)\s*(?:for )?(?:shipping|boat|plane)\b/i.exec(turnText);
+        const _ship = _isl ? parseInt(_isl[1] || _isl[2], 10) : 0;
         const _payLine = _tot > 0 && _items.length === 1
-          ? '💳 If you want to pay by card, here\'s the online payment link: https://' + WEBSITE + '/pay?amount=' + Math.round(_tot) + ' (or just pay when we arrive)'
+          ? '💳 If you want to pay by card, here\'s the online payment link: https://' + WEBSITE + '/pay?amount=' + Math.round(_tot + _ship) + (_ship ? '' : ' (or just pay when we arrive)')
           : '💳 If you want to pay by card, just tell me which pair you want and I\'ll send you the online payment link with the exact total';
         const _parts = turnText.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
         if (_parts.length > 1 && /\?\s*\S*\s*$/.test(_parts[_parts.length - 1])) _parts.splice(_parts.length - 1, 0, _payLine);
