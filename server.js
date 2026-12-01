@@ -11245,6 +11245,12 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           _ft = 'You try them on before you pay 👟 if they don\'t fit, no charge. ' + _ft;
         turnText = _ft; record(req, { endpoint: 'fit-claim-cut', sub }); }
     }
+    /* 👟 A REPLY CUT DOWN TO NOTHING (12-01 TK Shakeva 205-6170 asked "This one are they air force1" and got a lone "👟" - the size and
+     * fit guards removed every sentence). A reply with no words left asks a plain question instead of sending an emoji. */
+    if (turnText && !staffName && !/[a-z]{2,}/i.test(turnText)) {
+      turnText = 'Which one do you mean? 🙏 Tell me the colour or send the picture again and I\'ll check it in your size 👟';
+      record(req, { endpoint: 'empty-after-cuts', sub });
+    }
     /* 🙅 NO "ALRIGHT, I SEE YOU 👀" (Rodney 10-16: "is not good, you can move it"). The phrase is cut; the rest of the reply stays. */
     if (turnText && !staffName && /\bi\s+see\s+you\b/i.test(turnText)) {
       // TK Wendy 11-22: "I see you're interested in…" was cut to "'re interested in…". "I see (that) you're/you've" -> "You're/You've".
