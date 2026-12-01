@@ -1716,10 +1716,10 @@ function earlyHoursGuard(t) {
     const _h3 = parseInt(new Date().toLocaleString('en-US', { timeZone: 'America/Nassau', hour: 'numeric', hour12: false }), 10) % 24;
     if (_h3 >= 15) {
       t = String(t || '')
-        .replace(/\b(?:ships|goes(?: out)?|it goes(?: out)?|out) (?:the )?(?:same day|today) if (?:you )?pa(?:y|id) before 3 ?PM\b/gi, "goes on tomorrow's flight (it's past 3 PM today)")
+        .replace(/\b(?:ships|goes(?: out)?|it goes(?: out)?|out) (?:the )?(?:same day|today) if (?:you )?pa(?:y|id) before 3 ?PM\b/gi, "goes on tomorrow's flight (it's past 3 PM now)")
         .replace(/\((?:goes )?out today if paid before 3 PM\)/gi, "(past 3 PM now, so it goes on tomorrow's flight)")
         .replace(/\((?:same day|today) if paid before 3 PM\)/gi, "(past 3 PM now, so tomorrow's flight)")
-        .replace(/goes out the same day if paid before 3 PM/gi, "goes on tomorrow's flight (it's past 3 PM today)");
+        .replace(/goes out the same day if paid before 3 PM/gi, "goes on tomorrow's flight (it's past 3 PM now)");
     }
   } catch (_) {}
   /* ⏰ A TIME THAT HAS PASSED IS TOMORROW (11-24 Shoebox A380 636-3863 at 19:05: "ready for the 4 PM delivery today" - he works
