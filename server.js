@@ -12582,7 +12582,11 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             // Her size per Rodney's table (a women's 8 is a men's 7), else the old minus 1.5.
             const _herT = (sizesToSend(wantN, true) || [String(wantN - 1.5)]).map(parseFloat);
             const tier = (id) => _herT.some(n => hasMens(id, n)) ? 0 : hasMens(id, wantN - 1) ? 1 : 2;
-            const herFirst = (list) => [...list].sort((a, b) => tier(a) - tier(b));
+            // 12-01 TK Clarence Higgs: "all white woman 5.5/6" (men's 4/4.5) got 6 all-white pairs in men's 5.5 - every one 1.5
+            // sizes too big - under "Here's what we have in women's 5.5/6". Pairs that are neither her size nor half up don't go.
+            const herFirst = (list) => [...list].filter(id => tier(id) < 2).sort((a, b) => tier(a) - tier(b));
+            try { const _allW = (Array.isArray(inp.groups) && inp.groups.length) ? inp.groups.flatMap(g => g.ids || []) : (inp.ids || []);
+              const _big = _allW.filter(id => tier(id) === 2).length; if (_big) record(req, { endpoint: 'womens-too-big-dropped', sub, dropped: _big, kept: _allW.length - _big }); } catch (_) {}
             if (Array.isArray(inp.ids)) inp.ids = herFirst(inp.ids);
             if (Array.isArray(inp.groups)) for (const g of inp.groups) {
               if (Array.isArray(g.ids)) g.ids = herFirst(g.ids);
