@@ -5036,6 +5036,9 @@ function sizeFromCustomerWords(text) {
     // ⏰ WORK HOURS ARE NOT A SIZE (11-24 Shoebox A380 636-3863: "i have work from 7-3 so ... delivered for 4" made his order card
     // "size 7/3"). An hour range after work/from/between/shift, or with am/pm, is cut before sizes are read.
     .replace(/\b(?:work(?:ing)?|from|between|shift|off|busy|school|class)\b[^\d\n]{0,12}\d{1,2}(?::\d\d)?\s*(?:am|pm)?\s*(?:-|–|to|til+|until|and)\s*\d{1,2}(?::\d\d)?\s*(?:am|pm)?/gi, ' ')
+    // ⏰ "AFTER 4 OR 5" IS A TIME (12-01 OSC Sassy 468-7020: "sometime after 4 or 5" put "size 4/5" on her exchange card for a 6.5 -
+    // nobody came). A number after after / before / around / by / at / til is a clock time, not a size.
+    .replace(/\b(?:after|before|around|bout|by|at|til+|until|till|from)\s+\d{1,2}(?::\d\d)?(?:\s*(?:or|-|to|\/)\s*\d{1,2}(?::\d\d)?)?\b/gi, ' ')
     .replace(/\b\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.|o'?clock)\b/gi, ' ')
     .replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/g, ' ')
     // 🇪🇺 AN EU SIZE IS A US SIZE IN DISGUISE (11-18 04:02 New Wave +51 918-079082: "37 para mujer", "talla 40 para hombre" got "we stop at
