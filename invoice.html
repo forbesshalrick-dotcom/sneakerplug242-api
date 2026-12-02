@@ -1565,6 +1565,13 @@ function wire() {
     commit(el);
     if (isPaidDatePath(el.dataset.bind) && el.textContent.trim() !== String(el._before || '').trim()) {
       syncPaidDate(el.dataset.bind); dirty = true;
+      /* Show the new dates NOW. The receipt does not redraw while the caret sits in the next field he tapped
+       * (12-02: he changed the top date, tapped Customer name, and every other date looked unchanged). */
+      [].forEach.call(pv.querySelectorAll('[data-bind="date"],[data-bind="payment.date"],[data-bind$=".date"]'), function (d) {
+        if (d === document.activeElement) return;
+        var p = d.dataset.bind;
+        d.textContent = p === 'payment.date' ? paidOn() : prettyDate(getPath(inv, p));
+      });
     }
     typing = false;
     if (pressing) { redrawLater = true; return; }
