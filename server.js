@@ -1572,7 +1572,9 @@ function sayWereInNassau(text) {
     /* 11-27 TK Woman Over Board 818-5783: "For shipping to Freeport, we've got two options" became "For We're in Nassau 🇧🇸 and we ship
      * to Freeport". When the shipping words sit inside a phrase ("For shipping to", "about shipping to"), the Nassau line goes at the
      * start of that sentence instead of being spliced into it. */
-    if (m && /\b(?:for|about|on|of|re|regarding)\s+$/i.test(t.slice(0, m.index))) {
+    // 12-01 Shoebox nadiabartlett07 (Freeport): "For the islands it's payment first, then we ship" became "...then We're in Nassau 🇧🇸
+    // and we ship" - any words before "we ship" in the same sentence mean the Nassau line goes at the sentence start, not spliced in.
+    if (m && /\S/.test(t.slice(0, m.index).split(/[.!?\n]|\p{Extended_Pictographic}/u).pop())) {
       const _pm = /^([\s\S]*(?:[.!?]|\p{Extended_Pictographic})\s+)/u.exec(t.slice(0, m.index));
       const _at = _pm ? _pm[1].length : 0;
       return t.slice(0, _at) + "We're in Nassau \u{1F1E7}\u{1F1F8} " + t.slice(_at);
