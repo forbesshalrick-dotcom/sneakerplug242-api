@@ -11597,7 +11597,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       if (turnText && !staffName && _ask.split(/\s+/).length <= 6 && /\b(?:number|phone|contact|digits|location|where (?:yall|y'?all|you|u) (?:at|located)|address)\b/i.test(_ask) && !/803-?3126/.test(turnText) && !/\b(?:my|mine)\b/i.test(_ask)
           // 12-01 OSC Socktakular 395-2289: "Sending the location" (HIS pin, coming) got our shop pin twice. Sending/dropping = theirs.
           // 12-01 TK Jaden 448-2947: "Here’s the location" (curly apostrophe) slipped past and got our shop pin.
-          && !/\b(?:send|sending|sent|sendin|drop|dropping|dropped|share|sharing|shared|here['’]?s|here is|coming|gonna send|will send|ill send|i['’]?ll send)\b/i.test(_ask)) {
+          && !/\b(?:send|sending|sent|sendin|drop|dropping|dropped|share|sharing|shared|here['’]?s|here is|coming|gonna send|will send|ill send|i['’]?ll send|did (?:u|you|yall|y'?all) (?:get|got|receive|see)|you got (?:it|my)|got my)\b/i.test(_ask)) {
         const _wantsNum = /\b(?:number|phone|contact|digits)\b/i.test(_ask), _wantsLoc = /\b(?:location|where|address)\b/i.test(_ask);
         turnText = (_wantsNum ? 'Our number is 242-803-3126 📞 ' : '') + (_wantsLoc ? "We're on Carmichael Rd by the car rental on the corner and the wash house 📍 https://maps.google.com/?q=25.006563,-77.414422 " : '') + 'We also deliver free anywhere in Nassau 🚗 What size you wear? 👟';
         record(req, { endpoint: 'number-location-answered', sub, ask: _ask.slice(0, 40) });
