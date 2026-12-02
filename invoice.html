@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Invoices — Sneaker Inventory</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Space+Mono:wght@400;700&family=Poppins:wght@400;600;800&display=swap">
 <!-- Add to Home screen: gives it an icon and its own window, so it opens like an app. -->
 <meta name="theme-color" content="#111827">
 <meta name="mobile-web-app-capable" content="yes">
@@ -176,10 +176,141 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .sizes{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .sz{border:1px solid var(--line);background:var(--wash);border-radius:7px;padding:5px 10px;
   cursor:pointer;font-size:13px}
+/* ── DESIGN SWITCH (5 looks, same editable blocks) ───────────────── */
+.designs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.designs .dlab{font-size:12px;color:var(--soft);margin-right:2px}
+.pv{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pv:not(.d1){display:grid;grid-template-columns:1fr}
+.pv:not(.d1) .pvtop{display:contents}
+.pv:not(.d1) .pvhead{grid-area:head}  .pv:not(.d1) .pvdel{grid-area:del}
+.pv:not(.d1) .pvtitle{grid-area:title} .pv:not(.d1) .pvmeta{grid-area:meta}
+.pv:not(.d1) .pvto{grid-area:to}      .pv:not(.d1) .pvitems{grid-area:items}
+.pv:not(.d1) .tot{grid-area:tot}      .pv:not(.d1) .pvtrk{grid-area:trk}
+.pv:not(.d1) .pvpay{grid-area:pay}    .pv:not(.d1) .pvins{grid-area:ins}
+.pv:not(.d1) .pvfoot{grid-area:foot}  .pv:not(.d1) .pvaddr{grid-area:addr}
+
+/* 2 · MIDNIGHT — black sheet, gold band, items left / money right */
+.pv.d2{--paper:#0e1015;--wash:#171a22;--line:#2a2f3a;--soft:#9aa3b2;--blue:#c8912f;
+  background:#0e1015;color:#f4f5f7;border:0;padding:0;overflow:hidden;column-gap:22px;
+  grid-template-columns:1.35fr 1fr;
+  grid-template-areas:"head head" "title title" "meta meta" "items to" "items tot" "items pay" "del trk" "ins ins" "foot foot" "addr addr"}
+.pv.d2 .pvhead{background:linear-gradient(135deg,#d9a441,#7a5410);padding:26px 22px 18px;color:#fff}
+.pv.d2 .pvhead .thanks{font-size:46px;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.pv.d2 .pvtitle{margin:0;padding:16px 22px 0;color:#d9a441;font-size:30px;letter-spacing:.2em}
+.pv.d2 .pvmeta{padding:0 22px}
+.pv.d2 .pvitems,.pv.d2 .pvdel{padding-left:22px}
+.pv.d2 .pvto,.pv.d2 .tot,.pv.d2 .pvpay,.pv.d2 .pvtrk{padding-right:22px}
+.pv.d2 .pvto{grid-template-columns:1fr;background:#171a22;border-radius:12px;padding:14px;margin-right:22px;width:auto}
+.pv.d2 .pvins,.pv.d2 .pvfoot,.pv.d2 .pvaddr{padding:0 22px}
+.pv.d2 .pvfoot{padding-bottom:20px}
+.pv.d2 .oc{background:#171a22;border:0;border-left:3px solid #d9a441;border-radius:10px}
+.pv.d2 .tl.big{color:#d9a441;font-size:24px;border-top-color:#d9a441}
+.pv.d2 .pill{background:transparent!important}
+.pv.d2 [contenteditable]:hover{background:#1f2530}
+.pv.d2 [contenteditable]:focus{background:#263247;box-shadow:0 0 0 2px #3b4a66}
+.pv.d2 .dstep .ddot{background:#0e1015;border-color:#3a3f4b}
+.pv.d2 .dstep.on .ddot{background:#d9a441;border-color:#d9a441}
+.pv.d2 .dline{background:#3a3f4b}.pv.d2 .dstep.on .dline{background:#d9a441}
+.pv.d2 .trkbtn{border-color:#d9a441;color:#d9a441}
+.pv.d2 .addrow{color:#9aa3b2;border-color:#2a2f3a}
+
+/* 3 · TILL SLIP — narrow thermal-printer receipt, monospace, dashed rules, all centred */
+.pv.d3{--soft:#555;--line:#bbb;max-width:390px;margin:0 auto;background:#fffef7;border:0;border-radius:4px;
+  box-shadow:0 6px 22px rgba(0,0,0,.12);padding:26px 22px 30px;text-align:center;
+  font-family:"Space Mono",ui-monospace,Menlo,monospace;font-size:13.5px;
+  grid-template-areas:"head" "title" "meta" "to" "items" "tot" "pay" "trk" "del" "ins" "foot" "addr"}
+.pv.d3 .thanks{font-family:"Space Mono",monospace;font-size:24px;text-transform:uppercase;letter-spacing:.06em}
+.pv.d3 .pvtitle{font-size:18px;margin:10px 0 0;padding:6px 0;border-top:2px dashed #111;border-bottom:2px dashed #111}
+.pv.d3 .pvmeta{justify-content:center;margin:8px 0 12px}
+.pv.d3 .pill{border-radius:0;background:none!important;border-color:#111;color:#111!important}
+.pv.d3 .pvto{grid-template-columns:1fr;gap:8px;border-bottom:1px dashed #999;padding-bottom:10px}
+.pv.d3 h4.lbl{letter-spacing:.14em;color:#111}
+.pv.d3 .oc{border:0;border-bottom:1px dashed #999;border-radius:0;padding:9px 0;margin:0;text-align:left}
+.pv.d3 .ocimg{width:42px;height:42px;flex-basis:42px;filter:grayscale(1);border-radius:0}
+.pv.d3 .tot{border-top:2px dashed #111}
+.pv.d3 .tl.big{border-top:3px double #111;font-size:18px}
+.pv.d3 .dl{border-top:1px dashed #999}
+.pv.d3 .payrow,.pv.d3 .trk{text-align:left}
+.pv.d3 .ddot,.pv.d3 .trkbtn{border-radius:0}
+.pv.d3 .dstep.on .ddot{background:#111;border-color:#111}.pv.d3 .dstep.on .dline{background:#111}
+.pv.d3 .trkbtn{border-color:#111;color:#111}
+.pv.d3 .pvfoot{text-transform:uppercase;letter-spacing:.08em;color:#111}
+.pv.d3 .pvdel{margin-top:12px;border-top:1px dashed #999;padding-top:12px}
+.pv.d4 .pvdel{margin-top:14px}
+
+/* 4 · LUXE — cream paper, gold double frame, serif, centred title, table-style lines */
+.pv.d4{--soft:#7c6a4f;--line:#e4d6bb;background:#fbf6ec;color:#2b2418;border:4px double #c8912f;border-radius:6px;
+  padding:34px 30px;font-family:Georgia,"Times New Roman",serif;column-gap:28px;
+  grid-template-columns:1fr 1fr;
+  grid-template-areas:"head head" "title title" "meta meta" "to to" "items items" "pay tot" "trk trk" "del del" "ins ins" "foot foot" "addr addr"}
+.pv.d4 .pvhead{text-align:center}
+.pv.d4 .thanks{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:500;font-size:38px;color:#8a6420}
+.pv.d4 .pvtitle{text-align:center;font-family:"Playfair Display",Georgia,serif;font-weight:800;font-size:34px;letter-spacing:.28em;
+  margin:14px 0 4px;padding-bottom:10px;border-bottom:1px solid #c8912f}
+.pv.d4 .pvmeta{justify-content:center;font-style:italic}
+.pv.d4 .pvto{text-align:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:6px 0 16px}
+.pv.d4 .pvto>div+div{border-left:1px solid var(--line)}
+.pv.d4 h4.lbl{color:#8a6420;letter-spacing:.2em}
+.pv.d4 .oc{border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:12px 2px}
+.pv.d4 .ocimg{border-radius:50%;border:2px solid #c8912f}
+.pv.d4 .ocmid .nm{font-family:"Playfair Display",Georgia,serif;font-size:16px}
+.pv.d4 .tot{border:1px solid #c8912f;border-radius:4px;padding:10px 14px;margin-top:16px;background:#fffaf0}
+.pv.d4 .tl.big{font-family:"Playfair Display",Georgia,serif;color:#8a6420;font-size:22px}
+.pv.d4 .pvpay{margin-top:16px}
+.pv.d4 .dstep.on .ddot{background:#c8912f;border-color:#c8912f}.pv.d4 .dstep.on .dline{background:#c8912f}
+.pv.d4 .trkbtn{border-color:#c8912f;color:#8a6420}
+.pv.d4 .pvfoot{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:16px;color:#8a6420}
+@media(max-width:560px){.pv.d4{padding:24px 16px;grid-template-columns:1fr;
+  grid-template-areas:"head" "title" "meta" "to" "items" "tot" "pay" "trk" "del" "ins" "foot" "addr"}
+  .pv.d4 .pvto>div+div{border-left:0}}
+
+/* 5 · POP — bold colour band, progress card on top, photo cards in a grid, big total card */
+.pv.d5{--blue:#4f46e5;background:#f5f3ff;border:0;padding:0;overflow:hidden;font-family:Poppins,system-ui,sans-serif;
+  row-gap:0;grid-template-columns:1fr 1fr;
+  grid-template-areas:"head head" "title meta" "del del" "to to" "items items" "tot tot" "pay trk" "ins ins" "foot foot" "addr addr"}
+.pv.d5 .pvhead,.pv.d5 .pvtitle,.pv.d5 .pvmeta{background:linear-gradient(120deg,#4f46e5,#db2777);color:#fff}
+.pv.d5 .pvhead{padding:24px 20px 4px}
+.pv.d5 .thanks{font-size:44px}
+.pv.d5 .pvtitle{margin:0;padding:6px 20px 20px;font-weight:800;font-size:28px}
+.pv.d5 .pvmeta{margin:0;padding:12px 20px 20px;justify-content:flex-end;color:#fde7f3}
+.pv.d5 .pvmeta .pill{background:#fff!important}
+.pv.d5 .pvdel{background:#fff;margin:16px 16px 0;width:auto!important;border-radius:16px;padding:14px;box-shadow:0 4px 14px rgba(79,70,229,.12)}
+.pv.d5 .pvto{margin:14px 16px 0;gap:12px}
+.pv.d5 .pvto>div{background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 14px rgba(79,70,229,.1)}
+.pv.d5 .pvitems{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 16px 0}
+.pv.d5 .pvitems .addrow{grid-column:1/-1;margin-top:0}
+.pv.d5 .oc{background:#fff;border:0;border-radius:16px;margin:0;box-shadow:0 4px 14px rgba(79,70,229,.1)}
+.pv.d5 .octop{flex-direction:column}
+.pv.d5 .ocimg{width:100%;height:150px;flex:0 0 auto;border-radius:12px;border:0}
+.pv.d5 .ocright{text-align:left}
+.pv.d5 .ocright .amt{font-size:20px;color:#4f46e5}
+.pv.d5 .tot{margin:14px 16px 0;border:0;border-radius:18px;padding:14px 18px;color:#fff;
+  background:linear-gradient(120deg,#4f46e5,#db2777)}
+.pv.d5 .tot .tl.big{border-top-color:rgba(255,255,255,.4);font-size:26px}
+.pv.d5 .tot [contenteditable]:hover{background:rgba(255,255,255,.15)}
+.pv.d5 .pvpay,.pv.d5 .pvtrk{background:#fff;border:0;border-radius:16px;padding:14px;margin:14px 16px 0;box-shadow:0 4px 14px rgba(79,70,229,.1)}
+.pv.d5 .pvtrk{margin-left:0}
+.pv.d5 .pvins{margin:14px 16px 0}
+.pv.d5 .pvfoot{padding:16px 16px 22px;font-weight:600;color:#4f46e5}
+.pv.d5 .trkbtn{border-color:#4f46e5;color:#4f46e5}
+@media(max-width:560px){.pv.d5{grid-template-columns:1fr;
+  grid-template-areas:"head" "title" "meta" "del" "to" "items" "tot" "pay" "trk" "ins" "foot" "addr"}
+  .pv.d5 .pvmeta{justify-content:flex-start;padding-top:0}
+  .pv.d5 .pvtrk{margin-left:16px}}
+@media(max-width:420px){.pv.d5 .pvitems{grid-template-columns:1fr}}
+
+/* the two-column designs fold to one column on a phone */
+@media(max-width:560px){.pv.d2{grid-template-columns:1fr;
+  grid-template-areas:"head" "title" "meta" "to" "items" "tot" "pay" "trk" "del" "ins" "foot" "addr"}
+  .pv.d2 .pvitems,.pv.d2 .pvdel{padding:0 22px}
+  .pv.d2 .pvto{margin:0 22px 14px}
+  .pv.d2 .tot,.pv.d2 .pvpay,.pv.d2 .pvtrk{padding-left:22px}}
+
 @media print{
   header.top,.bar,.sres,.hint,.saveline{display:none!important}
   body{background:#fff}.wrap{padding:0;max-width:none}
-  .pv{border:0;padding:0}
+  .pv.d1{border:0;padding:0}
+  .designs{display:none!important}
   [contenteditable]:hover{background:none}
   .del{display:none!important}
   .addrow{display:none!important}
@@ -232,7 +363,8 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
       </div>
       <div class="sres" id="sres"></div>
       <p class="hint" id="stockhint"></p>
-      <div id="preview" class="pv"></div>
+      <div class="designs" id="designs"></div>
+      <div id="preview" class="pv d1"></div>
       <div class="saveline" id="saveline"></div>
     </section>
 
@@ -570,9 +702,29 @@ function ed(path, val, cls, ph) {
 }
 
 function off(k) { return lbl(k) ? '' : ' off'; }
+/* FIVE LOOKS, ONE RECEIPT (Rodney 12-01: "a toggle ... between 5 receipt designs, a total different look
+ * and layout between them all, but same info on each sheet with all parts editable"). The receipt is drawn
+ * once; each design only re-skins and re-arranges the same editable blocks with CSS, so every word stays
+ * tappable in every design. The choice is saved on the invoice (inv.design) and remembered for new ones. */
+var DESIGNS = ['Classic', 'Midnight', 'Till Slip', 'Luxe', 'Pop'];
+function designNo() {
+  var n = Number(inv && inv.design) || 0;
+  if (!n) { try { n = Number(localStorage.getItem('sp_inv_design')) || 1; } catch (e) { n = 1; } }
+  return Math.min(DESIGNS.length, Math.max(1, n));
+}
+function paintDesigns() {
+  var box = $('designs'); if (!box) return;
+  var n = designNo();
+  box.innerHTML = '<span class="dlab">Design</span>' + DESIGNS.map(function (nm, i) {
+    return '<button type="button" class="tab" data-design="' + (i + 1) + '" aria-selected="' + (n === i + 1) + '">' + nm + '</button>';
+  }).join('');
+}
+
 function render() {
   if (typing) return;          // never redraw under a live caret
   var s = settings || DEFAULT_SETTINGS;
+  $('preview').className = 'pv d' + designNo();
+  paintDesigns();
 
   var steps = inv.steps.map(function (st, i) {
     return '<div class="dstep' + (st.done ? ' on' : '') + '" data-step="' + i + '">' +
@@ -609,8 +761,8 @@ function render() {
     : '<div class="thanks" data-blk="1">' + ed('thanks', inv.thanks, 'lw', 'Thank you') + '</div>';
 
   $('preview').innerHTML =
-    '<div class="pvtop"><div>' + head + '</div>' +
-      '<div style="width:100%" data-blk="1"><h4 class="lbl">' + edl('delivery') + '</h4>' +
+    '<div class="pvtop"><div class="pvhead">' + head + '</div>' +
+      '<div class="pvdel" style="width:100%" data-blk="1"><h4 class="lbl">' + edl('delivery') + '</h4>' +
         '<div class="dbar">' + steps + '</div></div></div>' +
 
     '<div class="pvtitle" data-blk="1">' + edl('title') + '</div>' +
@@ -627,8 +779,8 @@ function render() {
         '<div class="ml">' + ed('shipAddress', inv.shipAddress, '', 'Delivery address') + '</div></div>' +
     '</div>' +
 
-    cards +
-    '<button class="addrow' + (inv.items.length ? '' : ' show') + '" data-additem="1">+ Add another item</button>' +
+    '<div class="pvitems">' + cards +
+    '<button class="addrow' + (inv.items.length ? '' : ' show') + '" data-additem="1">+ Add another item</button></div>' +
 
     '<div class="tot" data-blk="1">' +
       '<div class="tl' + off('items') + '"><span>' + edl('items') + '</span>' +
@@ -640,25 +792,25 @@ function render() {
       '<div class="tl big' + off('total') + '"><span>' + edl('total') + '</span><span id="t-total">' + money(total()) + '</span></div>' +
     '</div>' +
 
-    '<div class="dl" data-blk="1"><h4 class="lbl">' + edl('tracking') + '</h4>' +
+    '<div class="dl pvtrk" data-blk="1"><h4 class="lbl">' + edl('tracking') + '</h4>' +
       '<div class="trk"><span>' + edl('number') + '</span><span class="num">' +
         ed('tracking', inv.tracking, '', 'tracking number') + '</span></div>' +
       (trackLink() ? '<a class="trkbtn' + (lbl('trackbtn') ? '' : ' restoff') + '" href="' + esc(trackLink()) +
         '" target="_blank" rel="noopener">' + edl('trackbtn') + '</a>' : '') +
       '<div class="muted" style="margin-top:6px">' + ed('carrier', inv.carrier, '', 'carrier') + '</div></div>' +
 
-    '<div class="dl" data-blk="1"><h4 class="lbl">' + edl('payment') + '</h4><div class="payrow">' +
+    '<div class="dl pvpay" data-blk="1"><h4 class="lbl">' + edl('payment') + '</h4><div class="payrow">' +
       '<div><b>' + ed('payment.brand', inv.payment.brand, 'lw', 'Visa') + ' ' + edl('ending') + ' ' +
         ed('payment.last4', inv.payment.last4, 'num lw', '0000') + '</b>' +
         '<small>' + ed('payment.holder', holder(), 'lw', 'name on card') + '</small></div>' +
       '<div class="ocright"><span class="amt" id="t-paid">' + money(total()) + '</span>' +
         '<small>' + ed('payment.date', paidOn(), 'lw', 'date') + '</small></div></div></div>' +
 
-    (s.payment ? '<div class="dl" data-blk="1"><h4 class="lbl">' + edl('instructions') + '</h4><div class="ml">' +
+    (s.payment ? '<div class="dl pvins" data-blk="1"><h4 class="lbl">' + edl('instructions') + '</h4><div class="ml">' +
       esc(s.payment) + '</div></div>' : '') +
 
-    '<div class="foot" data-blk="1">' + ed('footer', footerText(), 'lw', 'Thank you for shopping with us') + '</div>' +
-    (s.address ? '<div class="foot pvstore" style="text-align:center">' + esc(s.address) + '</div>' : '');
+    '<div class="foot pvfoot" data-blk="1">' + ed('footer', footerText(), 'lw', 'Thank you for shopping with us') + '</div>' +
+    (s.address ? '<div class="foot pvstore pvaddr" style="text-align:center">' + esc(s.address) + '</div>' : '');
 }
 
 function refreshTotals() {
@@ -1164,6 +1316,12 @@ function wire() {
   });
 
   $('b-custom').addEventListener('click', function () { addItem({}); });
+  $('designs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-design]'); if (!b || !inv) return;
+    inv.design = Number(b.dataset.design); dirty = true;
+    try { localStorage.setItem('sp_inv_design', String(inv.design)); } catch (e2) {}
+    render();
+  });
   $('b-save').addEventListener('click', function () { saveInvoice(false); });
   $('b-print').addEventListener('click', function () { window.print(); });
   var fmt = $('fmt');
