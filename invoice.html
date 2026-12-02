@@ -664,7 +664,7 @@ function today() {
 /* ONE PAID DATE, AND A BELIEVABLE TRAIL AFTER IT (Rodney 12-02: "every time I change the date for paid, it should be
  * changed everywhere for paid. And the track order should be like a week to 2 weeks after, and arrived like a day after,
  * or 2 hours, or a day or 5 days after"). Changing any paid date (the date at the top, the Paid step, the payment date)
- * sets all of them, then picks Tracking = paid + 7..14 days and Delivered = tracking + 0..5 days, at random. It only
+ * sets all of them, then picks Tracking = paid + 5..14 days and Delivered = tracking + 0..5 days, at random. It only
  * re-rolls when the paid date really changes; typing over Tracking or Delivered by hand still sticks. */
 var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 function isoOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -702,7 +702,7 @@ function syncPaidDate(path) {
   if (inv.paidIso === iso) return true;               // same paid date - keep the trail he already has
   inv.paidIso = iso;
   var ti = stepIdx(/track|ship|sent/i, 1), di = stepIdx(/deliver|arriv|receiv/i, inv.steps.length - 1);
-  var trk = addDays(d, rnd(7, 14));
+  var trk = addDays(d, rnd(5, 14));
   if (inv.steps[ti] && ti !== pi) inv.steps[ti].date = isoOf(trk);
   if (inv.steps[di] && di !== pi && di !== ti) inv.steps[di].date = isoOf(addDays(trk, rnd(0, 5)));
   return true;
