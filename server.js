@@ -3433,6 +3433,9 @@ function compareReceipt(r) {
   const dig = (x) => String(x || '').replace(/\D/g, '');
   const noLead = (x) => x.replace(/^0+/, '');
   const problems = [];
+  // 12-02 TK Shaquanya: a PayPal receipt "You paid $116.60 USD to Up1 sports" was flagged DOES NOT MATCH. Up1 sports IS our
+  // PayPal - the account 242plug.com/pay charges (see pay.html). It is ours; the money still has to be seen in PayPal.
+  if (/up\s*1\s*sports/i.test([r.payee, r.bank].join(' '))) return { ok: true, paypal: true, acct: '', tr: '', problems };
   const bank = OUR_BANKS.find(b => b.match.test(String(r.bank || '')))
     || OUR_BANKS.find(b => b.match.test([r.payee, r.account, r.transit].join(' ')));
   const acct = dig(r.account), tr = dig(r.transit);
@@ -3456,6 +3459,7 @@ function compareReceipt(r) {
 function receiptCardLine(r, c) {
   const amt = String(r.amount || '').trim(), ref = String(r.reference || '').trim();
   const what = (amt ? amt + ' ' : '') + (ref ? '(ref ' + ref + ') ' : '');
+  if (c.ok && c.paypal) return '🧾 Card payment ' + what + 'went to our PayPal (Up1 sports) - still check it landed in PayPal before handing over the shoes.';
   if (c.ok) return '🧾 Receipt ' + what + 'matches our ' + c.bank.label + ' account (…' + c.bank.account.slice(-4)
     + (c.bank.transit ? ', transit ' + c.bank.transit : '') + ') - still check the money is IN the account before handing over the shoes.';
   const ours = c.bank ? c.bank.label + (c.bank.transit ? ' transit ' + c.bank.transit : '') + ' acct …' + c.bank.account.slice(-4)
