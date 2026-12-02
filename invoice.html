@@ -299,6 +299,183 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
   .pv.d5 .pvtrk{margin-left:16px}}
 @media(max-width:420px){.pv.d5 .pvitems{grid-template-columns:1fr}}
 
+.pv .pvfoot{white-space:pre-line}
+.pv:not(.d1)>*,.pv:not(.d1) .pvtop>*{min-width:0}
+
+/* 6 · TICKET — event-ticket stub down the left (title turned on its side), perforated edge, yellow stock */
+.pv.d6{background:#fff4cf;color:#1b1406;border:0;border-radius:14px;padding:0;overflow:hidden;
+  grid-template-columns:86px 1fr;column-gap:0;font-family:Poppins,system-ui,sans-serif;
+  grid-template-areas:"title head" "title meta" "title to" "title items" "title tot" "title pay" "title trk" "title del" "title ins" "title foot" "title addr"}
+.pv.d6 .pvtitle{margin:0;background:#1b1406;color:#ffd447;writing-mode:vertical-rl;transform:rotate(180deg);
+  display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;letter-spacing:.3em;
+  border-left:3px dashed #fff4cf;padding:18px 0}
+.pv.d6 .pvhead,.pv.d6 .pvmeta,.pv.d6 .pvto,.pv.d6 .pvitems,.pv.d6 .tot,.pv.d6 .pvpay,.pv.d6 .pvtrk,.pv.d6 .pvdel,
+.pv.d6 .pvins,.pv.d6 .pvfoot,.pv.d6 .pvaddr{padding-left:20px;padding-right:20px}
+.pv.d6 .pvhead{padding-top:20px}
+.pv.d6 .thanks{font-family:Poppins,sans-serif;font-weight:800;font-size:30px;text-transform:uppercase;letter-spacing:.02em}
+.pv.d6 .pvmeta{font-family:"Space Mono",monospace;font-size:15px;color:#1b1406;border-bottom:2px dashed #1b1406;padding-bottom:12px}
+.pv.d6 .pill{background:#1b1406!important;color:#ffd447!important;border:0;border-radius:4px}
+.pv.d6 .pvto{grid-template-columns:1fr 1fr}
+.pv.d6 h4.lbl{color:#8a6a10;letter-spacing:.16em}
+.pv.d6 .oc{background:#fffbe9;border:2px solid #1b1406;border-radius:6px}
+.pv.d6 .ocimg{border-radius:4px}
+.pv.d6 .tot{border-top:2px dashed #1b1406}
+.pv.d6 .tl.big{font-family:"Space Mono",monospace;font-size:22px;border-top:0;background:#1b1406;color:#ffd447;padding:10px 12px;border-radius:6px}
+.pv.d6 .dl{border-top:2px dashed #1b1406}
+.pv.d6 .trk .num{font-family:"Space Mono",monospace;font-size:15px}
+.pv.d6 .dstep.on .ddot{background:#1b1406;border-color:#1b1406;color:#ffd447}.pv.d6 .dstep.on .dline{background:#1b1406}
+.pv.d6 .trkbtn{border-color:#1b1406;color:#1b1406;border-radius:4px}
+.pv.d6 .pvfoot{padding-bottom:22px;font-weight:600;color:#1b1406}
+@media(max-width:560px){.pv.d6{grid-template-columns:56px 1fr}.pv.d6 .pvtitle{font-size:22px}.pv.d6 .pvto{grid-template-columns:1fr}}
+
+/* 7 · BIG TOTAL — the amount is the hero at the very top, everything else small underneath, title last */
+.pv.d7{background:#fff;border:0;border-left:10px solid #0f9d58;border-radius:4px;padding:26px 24px;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  grid-template-areas:"tot" "head" "meta" "pay" "items" "to" "trk" "del" "ins" "title" "foot" "addr"}
+.pv.d7 .tot{display:flex;flex-direction:column;border:0;margin:0;padding:0 0 10px}
+.pv.d7 .tl{font-size:13px;color:#5f6b7a;justify-content:flex-start;gap:8px}
+.pv.d7 .tl.big{order:-1;flex-direction:column;align-items:flex-start;border:0;margin:0 0 8px;padding:0;color:#0b1f14;gap:0}
+.pv.d7 .tl.big>span:first-child{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:#0f9d58;font-weight:700}
+.pv.d7 .tl.big>span:last-child{font-size:54px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.pv.d7 .thanks{font-family:system-ui,sans-serif;font-size:20px;font-weight:700;color:#0f9d58}
+.pv.d7 .pvmeta{margin:2px 0 12px}
+.pv.d7 .pvpay{border:0;margin:0 0 6px;padding:12px 14px;background:#effaf3;border-radius:10px}
+.pv.d7 .oc{border:0;border-bottom:1px solid #e8ecef;border-radius:0;margin:0;padding:10px 0}
+.pv.d7 .ocimg{width:54px;height:54px;flex-basis:54px;border-radius:50%}
+.pv.d7 .pvto{margin-top:14px}
+.pv.d7 .pvtitle{margin:18px 0 0;font-size:12px;letter-spacing:.3em;color:#9aa5b1;text-align:center;font-weight:600}
+.pv.d7 .pvfoot{margin-top:4px}
+.pv.d7 .dstep.on .ddot{background:#0f9d58;border-color:#0f9d58}.pv.d7 .dstep.on .dline{background:#0f9d58}
+.pv.d7 .trkbtn{border-color:#0f9d58;color:#0f9d58}
+.pv.d7 .pill{background:#effaf3!important}
+
+/* 8 · SHIP LABEL — courier-label boxes, heavy black rules, SHIP TO first and huge, barcode over the tracking */
+.pv.d8{background:#fff;color:#000;border:3px solid #000;border-radius:0;padding:0;
+  font-family:"Arial Black",Arial,Helvetica,sans-serif;grid-template-columns:1fr 1fr;
+  grid-template-areas:"head title" "to to" "trk trk" "meta meta" "items items" "tot pay" "del del" "ins ins" "foot addr"}
+.pv.d8>*:not(.pvtop),.pv.d8 .pvhead,.pv.d8 .pvdel{border-bottom:3px solid #000;padding:12px 14px!important;margin:0!important}
+.pv.d8 .pvdel{width:auto!important}
+.pv.d8 .pvhead{border-right:3px solid #000}
+.pv.d8 .thanks{font-family:"Arial Black",Arial,sans-serif;font-size:20px;letter-spacing:.04em}
+.pv.d8 .pvtitle{background:#000;color:#fff;font-size:26px;letter-spacing:.18em;display:flex;align-items:center;justify-content:center}
+.pv.d8 .pvto{grid-template-columns:1fr}
+.pv.d8 .pvto>div:first-child{order:2;font-family:Arial,sans-serif;font-size:12px;border-top:1px solid #000;padding-top:8px}
+.pv.d8 .pvto>div:last-child{font-size:22px;line-height:1.25}
+.pv.d8 h4.lbl{color:#000;font-family:Arial,sans-serif;font-weight:700;letter-spacing:.12em}
+.pv.d8 .pvtrk{border-top:0}
+.pv.d8 .pvtrk:before{content:"";display:block;height:64px;margin-bottom:8px;
+  background:repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 4px,#000 4px 7px,transparent 7px 9px,#000 9px 10px,transparent 10px 13px,#000 13px 16px,transparent 16px 17px)}
+.pv.d8 .trk{justify-content:center}
+.pv.d8 .trk .num{font-family:"Space Mono",monospace;font-size:20px;text-align:center;letter-spacing:.08em}
+.pv.d8 .pvmeta{font-family:Arial,sans-serif;font-weight:700;color:#000}
+.pv.d8 .pill{border-radius:0;border:2px solid #000;color:#000!important;background:#fff!important}
+.pv.d8 .oc{border:0;border-bottom:1px solid #000;border-radius:0;margin:0;padding:8px 0;font-family:Arial,sans-serif}
+.pv.d8 .oc:last-of-type{border-bottom:0}
+.pv.d8 .ocimg{border-radius:0;filter:grayscale(1) contrast(1.2);width:60px;height:60px;flex-basis:60px}
+.pv.d8 .tot{border-right:3px solid #000;font-family:Arial,sans-serif}
+.pv.d8 .tl.big{border-top:2px solid #000}
+.pv.d8 .pvpay{font-family:Arial,sans-serif;border-top:0}
+.pv.d8 .dl{border-top:0}
+.pv.d8 .pvdel{font-family:Arial,sans-serif}
+.pv.d8 .dstep .ddot,.pv.d8 .trkbtn{border-radius:0}
+.pv.d8 .dstep.on .ddot{background:#000;border-color:#000}.pv.d8 .dstep.on .dline{background:#000}
+.pv.d8 .trkbtn{border:2px solid #000;color:#000}
+.pv.d8 .pvfoot{border-right:3px solid #000;text-align:left;color:#000;text-transform:uppercase;font-size:12px}
+.pv.d8 .pvaddr{font-family:Arial,sans-serif;color:#000}
+.pv.d8>*:last-child,.pv.d8 .pvfoot{border-bottom:0}
+@media(max-width:560px){.pv.d8{grid-template-columns:1fr;
+  grid-template-areas:"title" "head" "to" "trk" "meta" "items" "tot" "pay" "del" "ins" "foot" "addr"}
+  .pv.d8 .pvhead,.pv.d8 .tot,.pv.d8 .pvfoot{border-right:0}.pv.d8 .pvfoot{border-bottom:3px solid #000}}
+
+/* 9 · SPLIT — navy sidebar on the left holds who/when/how paid; the right side holds the goods and money */
+.pv.d9{background:#fff;border:0;padding:0;overflow:hidden;border-radius:14px;box-shadow:0 6px 24px rgba(16,24,40,.1);
+  grid-template-columns:38% 1fr;row-gap:0;font-family:Poppins,system-ui,sans-serif;
+  grid-template-areas:"head items" "title items" "meta items" "to items" "pay tot" "ins del" "addr trk" "addr foot"}
+.pv.d9 .pvhead,.pv.d9 .pvtitle,.pv.d9 .pvmeta,.pv.d9 .pvto,.pv.d9 .pvpay,.pv.d9 .pvins,.pv.d9 .pvaddr{
+  background:#14213d;color:#e8edf7;padding-left:20px;padding-right:18px;margin:0;border:0}
+.pv.d9 .pvhead{padding-top:24px}
+.pv.d9 .thanks{font-family:Poppins,sans-serif;font-weight:800;font-size:26px;color:#fca311}
+.pv.d9 .pvtitle{font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:#9fb0cf;padding-top:6px}
+.pv.d9 .pvmeta{gap:6px;color:#e8edf7;padding-bottom:14px}
+.pv.d9 .pill{background:#fca311!important;color:#14213d!important;border:0;font-weight:700}
+.pv.d9 .pvto{grid-template-columns:1fr;gap:14px;padding-top:14px;border-top:1px solid #2b3a5c}
+.pv.d9 h4.lbl{color:#9fb0cf}
+.pv.d9 .pvpay{padding-top:16px;padding-bottom:16px}
+.pv.d9 .pvpay .payrow{flex-direction:column}
+.pv.d9 .pvpay small,.pv.d9 .pvaddr{color:#9fb0cf}
+.pv.d9 .pvaddr{padding-bottom:22px;text-align:left}
+.pv.d9 [contenteditable]:hover{background:rgba(255,255,255,.08)}
+.pv.d9 .pvitems,.pv.d9 .tot,.pv.d9 .pvdel,.pv.d9 .pvtrk,.pv.d9 .pvfoot{padding-left:20px;padding-right:20px}
+.pv.d9 .pvitems{padding-top:22px}
+.pv.d9 .oc{border:0;background:#f4f6fb;border-radius:12px}
+.pv.d9 .tot{margin:0;border-top:2px solid #14213d}
+.pv.d9 .tl.big{color:#14213d;font-size:22px}
+.pv.d9 .dstep.on .ddot{background:#fca311;border-color:#fca311}.pv.d9 .dstep.on .dline{background:#fca311}
+.pv.d9 .trkbtn{border-color:#14213d;color:#14213d}
+.pv.d9 .pvfoot{padding-bottom:20px;color:#14213d;font-weight:600}
+@media(max-width:560px){.pv.d9{grid-template-columns:1fr;
+  grid-template-areas:"head" "title" "meta" "to" "pay" "items" "tot" "del" "trk" "ins" "foot" "addr"}}
+
+/* 10 · CLEAN — no boxes or cards, big thin title top-left, date/number top-right, items as plain rows */
+.pv.d10{background:#fff;border:0;padding:34px 28px;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#222;
+  grid-template-columns:1fr auto;column-gap:16px;
+  grid-template-areas:"title meta" "head head" "items items" "tot tot" "to to" "pay trk" "del del" "ins ins" "foot foot" "addr addr"}
+.pv.d10 .pvtitle{margin:0;font-size:44px;font-weight:200;letter-spacing:-.01em;text-transform:none}
+.pv.d10 .pvmeta{justify-content:flex-end;align-self:start;gap:6px;margin:6px 0 0;font-size:12px}
+.pv.d10 .pill{border:0;background:none!important;padding:0;text-transform:uppercase;letter-spacing:.14em;font-size:11px}
+.pv.d10 .thanks{font-family:"Helvetica Neue",Helvetica,sans-serif;font-weight:400;font-size:15px;color:#777;margin:6px 0 26px}
+.pv.d10 .oc{border:0;border-top:1px solid #eee;border-radius:0;margin:0;padding:12px 0}
+.pv.d10 .ocimg{width:40px;height:40px;flex-basis:40px;border:0;border-radius:4px}
+.pv.d10 .ocmid .nm{font-weight:500}
+.pv.d10 .tot{border-top:1px solid #222;margin-top:0;margin-left:40%}
+.pv.d10 .tl.big{border-top:0;font-weight:600;font-size:20px}
+.pv.d10 .pvto{margin-top:30px}
+.pv.d10 h4.lbl{color:#aaa;letter-spacing:.12em;font-weight:500}
+.pv.d10 .dl{border-top:0;margin-top:18px}
+.pv.d10 .pvtrk .trk{justify-content:flex-start}
+.pv.d10 .dstep .ddot{width:9px;height:9px}
+.pv.d10 .dstep.on .ddot{background:#222;border-color:#222;color:transparent}.pv.d10 .dstep.on .dline{background:#222}
+.pv.d10 .trkbtn{border:0;border-bottom:1px solid #222;border-radius:0;color:#222;display:inline-block;padding:2px 0}
+.pv.d10 .pvfoot{margin-top:30px;text-align:left;color:#aaa;font-size:12px;letter-spacing:.08em}
+.pv.d10 .pvaddr{text-align:left}
+@media(max-width:560px){.pv.d10{padding:26px 18px;grid-template-areas:"title title" "meta meta" "head head" "items items" "tot tot" "to to" "pay pay" "trk trk" "del del" "ins ins" "foot foot" "addr addr"}
+  .pv.d10 .pvmeta{justify-content:flex-start}.pv.d10 .tot{margin-left:0}}
+
+/* 11 · JERSEY — deep green, diagonal stripes, scoreboard numbers, delivery runs DOWN the right side */
+.pv.d11{background:#0b3d2e;color:#eaf6ef;border:0;padding:0;overflow:hidden;border-radius:12px;
+  font-family:Poppins,system-ui,sans-serif;grid-template-columns:1fr 150px;column-gap:0;
+  grid-template-areas:"head head" "title title" "meta meta" "items del" "tot del" "to to" "pay trk" "ins ins" "foot foot" "addr addr"}
+.pv.d11 .pvhead{padding:24px 20px 14px;background:repeating-linear-gradient(135deg,#0b3d2e 0 18px,#0f4d3a 18px 36px)}
+.pv.d11 .thanks{font-family:Poppins,sans-serif;font-weight:800;font-size:40px;font-style:italic;color:#fff;text-transform:uppercase}
+.pv.d11 .pvtitle{margin:0;padding:6px 20px;background:#f5c518;color:#0b3d2e;font-size:14px;letter-spacing:.3em;font-weight:800}
+.pv.d11 .pvmeta{padding:14px 20px;margin:0;color:#eaf6ef;font-family:"Space Mono",monospace;font-size:18px;font-weight:700}
+.pv.d11 .pill{background:#f5c518!important;color:#0b3d2e!important;border:0;font-weight:800}
+.pv.d11 .pvitems,.pv.d11 .tot,.pv.d11 .pvto,.pv.d11 .pvpay,.pv.d11 .pvins,.pv.d11 .pvfoot,.pv.d11 .pvaddr{padding-left:20px;padding-right:16px}
+.pv.d11 .oc{background:#0f4d3a;border:0;border-radius:10px}
+.pv.d11 .ocimg{border:2px solid #f5c518}
+.pv.d11 .ocright .amt{font-family:"Space Mono",monospace;color:#f5c518}
+.pv.d11 .ocopt,.pv.d11 .ocright small,.pv.d11 h4.lbl,.pv.d11 .payrow small,.pv.d11 .muted{color:#9cc9b2}
+.pv.d11 .tot{border-top:2px solid #f5c518}
+.pv.d11 .tl.big{font-family:"Space Mono",monospace;font-size:26px;color:#f5c518;border-top:0}
+.pv.d11 .pvdel{background:#08291f;margin:0;padding:16px 12px;width:auto!important}
+.pv.d11 .pvdel .dbar{flex-direction:column;min-width:0;gap:16px}
+.pv.d11 .pvdel .dstep{text-align:left;display:grid;grid-template-columns:26px 1fr;column-gap:6px;align-items:center}
+.pv.d11 .pvdel .dline{display:none}
+.pv.d11 .pvdel .ddot{grid-row:span 2;margin:0}
+.pv.d11 .pvdel .dstep .nm{margin:0}
+.pv.d11 .dstep .ddot{background:#0b3d2e;border-color:#2f6d57}
+.pv.d11 .dstep.on .ddot{background:#f5c518;border-color:#f5c518;color:#0b3d2e}
+.pv.d11 .pvto{margin-top:16px}
+.pv.d11 .pvtrk{padding-right:20px;border-top-color:#1d5c47}
+.pv.d11 .pvpay{border-top-color:#1d5c47}
+.pv.d11 .trkbtn{border-color:#f5c518;color:#f5c518}
+.pv.d11 .pvfoot{color:#f5c518;font-weight:700;font-style:italic;padding-bottom:20px}
+.pv.d11 [contenteditable]:hover{background:rgba(255,255,255,.08)}
+@media(max-width:560px){.pv.d11{grid-template-columns:1fr;
+  grid-template-areas:"head" "title" "meta" "del" "items" "tot" "to" "pay" "trk" "ins" "foot" "addr"}
+  .pv.d11 .pvdel .dbar{flex-direction:row}.pv.d11 .pvdel .dstep{grid-template-columns:1fr;text-align:center}
+  .pv.d11 .pvdel .ddot{grid-row:auto;margin:0 auto}.pv.d11 .pvtrk{padding-left:20px}}
+
 /* the two-column designs fold to one column on a phone */
 @media(max-width:560px){.pv.d2{grid-template-columns:1fr;
   grid-template-areas:"head" "title" "meta" "to" "items" "tot" "pay" "trk" "del" "ins" "foot" "addr"}
@@ -495,7 +672,7 @@ function note(id, msg, bad) {
 function blankInvoice() {
   return {
     number: '', date: today(), status: 'Paid',
-    thanks: 'Thank you',
+    thanks: null,   // null = follow the design's own headline - see thanksText()
     customer: { name: '', phone: '', email: '' },
     shipAddress: '', carrier: '', tracking: '',
     items: [], shipping: 0, discount: 0, notes: '',
@@ -669,8 +846,27 @@ function trackLink() {
 function footerText() {
   if (inv.footerOff) return '';
   if (inv.footer && inv.footer.trim()) return inv.footer;
-  var who = (settings && settings.storeName && settings.storeName.trim()) || 'us';
-  return 'Thank you for shopping with ' + who;
+  return footerDefault();
+}
+function storeWho() { return (settings && settings.storeName && settings.storeName.trim()) || ''; }
+function footerDefault() {
+  var f = (WORDS[designNo()] || WORDS[1]).footer;
+  return f(storeWho());
+}
+/* The headline at the top. Old receipts saved the stock 'Thank you'; unless he typed it himself
+ * (thanksSet) that one follows the design too, so each design greets differently. */
+function thanksText() {
+  if (inv.thanks == null || (inv.thanks === 'Thank you' && !inv.thanksSet)) return (WORDS[designNo()] || WORDS[1]).thanks;
+  return inv.thanks;
+}
+/* How the tracking number shows at rest. Tap it and the full number comes back to edit. */
+function trackShown() {
+  var t = String(inv.tracking || '').trim(), m = (WORDS[designNo()] || {}).trk || 'full';
+  if (!t || t.length < 8) return t;
+  if (m === 'last4') return '•••• ' + t.slice(-4);
+  if (m === 'last6') return '…' + t.slice(-6);
+  if (m === 'group') return t.replace(/\s+/g, '').replace(/(.{4})(?=.)/g, '$1 ');
+  return t;
 }
 
 /* ── the receipt ──────────────────────────────────────────── */
@@ -689,7 +885,7 @@ var LABELS = {
 };
 function lbl(k) {
   var v = inv.labels && inv.labels[k];
-  v = v == null ? LABELS[k] : v;
+  if (v == null) { var dw = WORDS[designNo()] || {}; v = (dw.labels && dw.labels[k] != null) ? dw.labels[k] : LABELS[k]; }
   return String(v).replace('{n}', inv.items.length);
 }
 function edl(k) { return ed('labels.' + k, lbl(k), 'lw', LABELS[k].replace('{n} ', '')); }
@@ -706,7 +902,54 @@ function off(k) { return lbl(k) ? '' : ' off'; }
  * and layout between them all, but same info on each sheet with all parts editable"). The receipt is drawn
  * once; each design only re-skins and re-arranges the same editable blocks with CSS, so every word stays
  * tappable in every design. The choice is saved on the invoice (inv.design) and remembered for new ones. */
-var DESIGNS = ['Classic', 'Midnight', 'Till Slip', 'Luxe', 'Pop'];
+var DESIGNS = ['Classic', 'Midnight', 'Till Slip', 'Luxe', 'Pop', 'Ticket', 'Big Total', 'Ship Label', 'Split', 'Clean', 'Jersey'];
+/* EACH DESIGN SPEAKS ITS OWN WAY (Rodney 12-02: "everything shouldn't even say thank you. It should be
+ * different words"). These are only the defaults: any word he types on a receipt wins and stays.
+ * trk = how the tracking number shows at rest: full / group (4s) / last6 / last4. */
+function _with(w, a, b) { return w ? a + w + (b || '') : ''; }
+var WORDS = {
+  1: { thanks: 'Thank you', trk: 'full', labels: {},
+       footer: function (w) { return 'Thank you for shopping with ' + (w || 'us'); } },
+  2: { thanks: 'Your order is in', trk: 'group',
+       labels: { delivery: 'Order progress', billto: 'Customer', shipto: 'Deliver to', tracking: 'Shipment', payment: 'Paid with' },
+       footer: function (w) { return 'Appreciate your business' + _with(w, ' — '); } },
+  3: { thanks: 'Sale complete', trk: 'last6',
+       labels: { title: 'RECEIPT', delivery: 'Status', billto: 'Customer', shipto: 'Deliver to', items: 'Subtotal',
+                 total: 'TOTAL', tracking: 'Track ref', number: 'Ref', payment: 'Tender', ending: 'xx' },
+       footer: function (w) { return (w ? '*** ' + w + ' ***\n' : '') + 'Keep this slip'; } },
+  4: { thanks: 'With gratitude', trk: 'full',
+       labels: { title: 'STATEMENT', delivery: 'Order journey', billto: 'Prepared for', shipto: 'Delivered to',
+                 items: 'Subtotal', total: 'Amount due', tracking: 'Courier details', payment: 'Settled by' },
+       footer: function (w) { return 'It was a pleasure serving you' + _with(w, ' — '); } },
+  5: { thanks: "It's yours!", trk: 'last4',
+       labels: { title: 'Order recap', delivery: 'Where it is', billto: 'You', shipto: 'Going to', total: 'You paid',
+                 tracking: 'Follow it', trackbtn: 'See where it is', payment: 'Card' },
+       footer: function (w) { return "Can't wait for you to get it" + _with(w, ' · '); } },
+  6: { thanks: 'Order confirmed', trk: 'group',
+       labels: { title: 'ORDER TICKET', delivery: 'Status', billto: 'Holder', shipto: 'Destination', items: 'Subtotal',
+                 total: 'Paid in full', tracking: 'Track it', number: 'No.', payment: 'Paid with' },
+       footer: function (w) { return 'Keep this ticket for your records' + _with(w, ' · '); } },
+  7: { thanks: 'Payment received', trk: 'last4',
+       labels: { title: 'SALES RECEIPT', delivery: 'Order status', billto: 'Paid by', shipto: 'Deliver to',
+                 items: 'Items', total: 'Amount paid', tracking: 'Shipment', number: 'Ref', payment: 'Method' },
+       footer: function (w) { return 'Questions about this order? Message ' + (w || 'us'); } },
+  8: { thanks: 'PACKING SLIP', trk: 'full',
+       labels: { title: 'PRIORITY', delivery: 'Route', billto: 'Sold to', shipto: 'SHIP TO', items: 'Goods',
+                 total: 'TOTAL VALUE', tracking: 'TRACKING #', number: '', trackbtn: 'Track', payment: 'Paid by' },
+       footer: function (w) { return 'Handle with care' + _with(w, ' · '); } },
+  9: { thanks: 'Order confirmed', trk: 'last6',
+       labels: { title: 'Order summary', delivery: 'Order status', billto: 'Customer', shipto: 'Delivery',
+                 total: 'Total paid', tracking: 'Tracking', payment: 'Payment' },
+       footer: function (w) { return 'We appreciate you' + _with(w, ' · '); } },
+  10: { thanks: "Here's your receipt.", trk: 'last4',
+       labels: { title: 'Receipt', delivery: 'Progress', billto: 'Sold to', shipto: 'Sent to', items: 'Subtotal',
+                 tracking: 'Tracking', number: 'No.', payment: 'Paid by' },
+       footer: function (w) { return w || 'Thanks.'; } },
+  11: { thanks: 'Locked in.', trk: 'group',
+       labels: { title: 'OFFICIAL RECEIPT', delivery: 'Tracker', billto: 'Player', shipto: 'Drop-off', items: 'Subtotal',
+                 total: 'Grand total', tracking: 'Tracking', payment: 'Paid by' },
+       footer: function (w) { return 'Thanks for rolling with ' + (w || 'us'); } }
+};
 function designNo() {
   var n = Number(inv && inv.design) || 0;
   if (!n) { try { n = Number(localStorage.getItem('sp_inv_design')) || 1; } catch (e) { n = 1; } }
@@ -758,7 +1001,7 @@ function render() {
 
   var head = s.logoUrl
     ? '<img src="' + esc(s.logoUrl) + '" alt="" style="max-height:56px">'
-    : '<div class="thanks" data-blk="1">' + ed('thanks', inv.thanks, 'lw', 'Thank you') + '</div>';
+    : '<div class="thanks" data-blk="1">' + ed('thanks', thanksText(), 'lw', 'Headline') + '</div>';
 
   $('preview').innerHTML =
     '<div class="pvtop"><div class="pvhead">' + head + '</div>' +
@@ -794,7 +1037,7 @@ function render() {
 
     '<div class="dl pvtrk" data-blk="1"><h4 class="lbl">' + edl('tracking') + '</h4>' +
       '<div class="trk"><span>' + edl('number') + '</span><span class="num">' +
-        ed('tracking', inv.tracking, '', 'tracking number') + '</span></div>' +
+        ed('tracking', trackShown(), '', 'tracking number') + '</span></div>' +
       (trackLink() ? '<a class="trkbtn' + (lbl('trackbtn') ? '' : ' restoff') + '" href="' + esc(trackLink()) +
         '" target="_blank" rel="noopener">' + edl('trackbtn') + '</a>' : '') +
       '<div class="muted" style="margin-top:6px">' + ed('carrier', inv.carrier, '', 'carrier') + '</div></div>' +
@@ -809,7 +1052,7 @@ function render() {
     (s.payment ? '<div class="dl pvins" data-blk="1"><h4 class="lbl">' + edl('instructions') + '</h4><div class="ml">' +
       esc(s.payment) + '</div></div>' : '') +
 
-    '<div class="foot pvfoot" data-blk="1">' + ed('footer', footerText(), 'lw', 'Thank you for shopping with us') + '</div>' +
+    '<div class="foot pvfoot" data-blk="1">' + ed('footer', footerText(), 'lw', 'Footer') + '</div>' +
     (s.address ? '<div class="foot pvstore pvaddr" style="text-align:center">' + esc(s.address) + '</div>' : '');
 }
 
@@ -943,7 +1186,7 @@ function buildInvoicePdfBlob(mode) {
 
       // thank you
       doc.setFont('times', 'bolditalic'); doc.setFontSize(mobile ? 26 : 30); ink();
-      if (inv.thanks) doc.text(String(inv.thanks), M, y);
+      if (thanksText()) doc.text(String(thanksText()), M, y);
 
       // store contact, top right - desktop only; on mobile it would crowd the line
       if (!mobile) {
@@ -1198,9 +1441,16 @@ function commit(el) {
   } else if (last === 'date') {
     setPath(inv, path, txt);      // free text; prettyDate passes it through
   } else if (path === 'footer') {
-    var who = (settings && settings.storeName && settings.storeName.trim()) || 'us';
     inv.footerOff = !txt;
-    inv.footer = (txt === 'Thank you for shopping with ' + who) ? '' : txt;
+    inv.footer = (txt === footerDefault()) ? '' : txt;
+  } else if (path === 'thanks') {
+    if (txt === thanksText() && (inv.thanks == null || (inv.thanks === 'Thank you' && !inv.thanksSet))) return;
+    inv.thanks = txt; inv.thanksSet = true;
+  } else if (path === 'tracking') {
+    if (txt === trackShown() && txt !== String(inv.tracking || '').trim()) return;   // still showing the short form
+    setPath(inv, path, txt);
+  } else if (/^labels\./.test(path) && txt === lbl(path.slice(7)) && (!inv.labels || inv.labels[path.slice(7)] == null)) {
+    return;   // untouched - keep following the design's own word
   } else if (path === 'labels.items' && txt === lbl('items') && (!inv.labels || inv.labels.items == null)) {
     // untouched "N item(s) total" - leave it following the item count
   } else {
@@ -1218,6 +1468,7 @@ function wire() {
 
   pv.addEventListener('focusin', function (e) {
     if (e.target.hasAttribute && e.target.hasAttribute('contenteditable')) typing = true;
+    if (e.target.dataset && e.target.dataset.bind === 'tracking') e.target.textContent = String(inv.tracking || '');
     /* ONE TAP TAKES THE WHOLE WORD. On a phone, getting the caret to the end of a
      * four-letter word and backspacing it out is fiddly - "Size" and "pair" stayed on his
      * receipts (2026-10-22). A tapped label or option is selected whole: one backspace
