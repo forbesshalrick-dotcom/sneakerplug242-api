@@ -11733,6 +11733,14 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 🤖 AI-SPEAK LEAKED TO A CUSTOMER (12-01 Shoebox Teka 452-0606: "Man" got "But I'm ready for their next message. What does the
+     * customer say?"). A sentence that talks about "the customer" / "their next message" / "the conversation" is the model talking to
+     * itself; it is cut, and an empty reply becomes a plain question. */
+    if (turnText && !staffName && /\b(?:the customer|their next message|next message|this conversation|the conversation|as an ai|i(?:'m| am) an ai|language model)\b/i.test(turnText)) {
+      const _kept = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\b(?:the customer|their next message|next message|this conversation|the conversation|as an ai|i(?:'m| am) an ai|language model)\b/i.test(x)).join(' ').trim();
+      turnText = /[a-z]{3,}/i.test(_kept) ? _kept : 'Which one caught your eye? 👟 Tag the picture or tell me the colour and your size';
+      record(req, { endpoint: 'ai-speak-cut', sub });
+    }
     // "Let me search what we've got ... and get you the price" - narration, not an answer (Rodney 10-19). The sentence goes.
     if (turnText && !staffName && /\blet me (?:search|check|look|pull|see what|find)\b|\bget you the price\b/i.test(turnText)) {
       const _k = turnText.split(/(?<=[.!?\n])\s+/).filter(x => !/\blet me (?:search|check|look|pull|see what|find)\b|\bget you the price\b/i.test(x) && /[A-Za-z0-9]/.test(x)).join(' ').trim();
