@@ -661,6 +661,52 @@ function today() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
          String(d.getDate()).padStart(2, '0');
 }
+/* ONE PAID DATE, AND A BELIEVABLE TRAIL AFTER IT (Rodney 12-02: "every time I change the date for paid, it should be
+ * changed everywhere for paid. And the track order should be like a week to 2 weeks after, and arrived like a day after,
+ * or 2 hours, or a day or 5 days after"). Changing any paid date (the date at the top, the Paid step, the payment date)
+ * sets all of them, then picks Tracking = paid + 7..14 days and Delivered = tracking + 0..5 days, at random. It only
+ * re-rolls when the paid date really changes; typing over Tracking or Delivered by hand still sticks. */
+var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function isoOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function parseLoose(txt) {
+  var t = String(txt || '').trim().toLowerCase(); if (!t) return null;
+  var m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  m = t.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/);              // 12/02/2026 = month/day (US style)
+  if (m) { var y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : new Date().getFullYear(); return new Date(y, +m[1] - 1, +m[2]); }
+  var mon = -1; MONTHS.forEach(function (k, i) { if (mon < 0 && t.indexOf(k) >= 0) mon = i; });
+  if (mon < 0) return null;
+  var nums = (t.match(/\d+/g) || []).map(Number);
+  var day = nums.filter(function (n) { return n >= 1 && n <= 31; })[0];
+  var yr = nums.filter(function (n) { return n > 31; })[0] || new Date().getFullYear();
+  if (!day) return null;
+  return new Date(yr < 100 ? 2000 + yr : yr, mon, day);
+}
+function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function stepIdx(re, fallback) {
+  for (var i = 0; i < inv.steps.length; i++) if (re.test(String(inv.steps[i].label || ''))) return i;
+  return fallback;
+}
+function isPaidDatePath(path) {
+  if (path === 'date' || path === 'payment.date') return true;
+  var m = path.match(/^steps\.(\d+)\.date$/);
+  return !!m && Number(m[1]) === stepIdx(/paid|payment|order/i, 0);
+}
+function syncPaidDate(path) {
+  var d = parseLoose(getPath(inv, path)); if (!d || isNaN(d)) return false;
+  var iso = isoOf(d);
+  inv.date = iso; inv.payment.date = null;            // payment date follows the top date
+  var pi = stepIdx(/paid|payment|order/i, 0);
+  if (inv.steps[pi]) inv.steps[pi].date = iso;
+  if (inv.paidIso === iso) return true;               // same paid date - keep the trail he already has
+  inv.paidIso = iso;
+  var ti = stepIdx(/track|ship|sent/i, 1), di = stepIdx(/deliver|arriv|receiv/i, inv.steps.length - 1);
+  var trk = addDays(d, rnd(7, 14));
+  if (inv.steps[ti] && ti !== pi) inv.steps[ti].date = isoOf(trk);
+  if (inv.steps[di] && di !== pi && di !== ti) inv.steps[di].date = isoOf(addDays(trk, rnd(0, 5)));
+  return true;
+}
 function prettyDate(iso) {
   if (!iso) return '';
   var p = String(iso).split('-');
@@ -1473,6 +1519,7 @@ function wire() {
   pv.addEventListener('focusin', function (e) {
     if (e.target.hasAttribute && e.target.hasAttribute('contenteditable')) typing = true;
     if (e.target.dataset && e.target.dataset.bind === 'tracking') e.target.textContent = String(inv.tracking || '');
+    if (e.target.dataset && e.target.dataset.bind) e.target._before = e.target.textContent;
     /* ONE TAP TAKES THE WHOLE WORD. On a phone, getting the caret to the end of a
      * four-letter word and backspacing it out is fiddly - "Size" and "pair" stayed on his
      * receipts (2026-10-22). A tapped label or option is selected whole: one backspace
@@ -1516,6 +1563,9 @@ function wire() {
     var el = e.target.closest('[data-bind]');
     if (!el) return;
     commit(el);
+    if (isPaidDatePath(el.dataset.bind) && el.textContent.trim() !== String(el._before || '').trim()) {
+      syncPaidDate(el.dataset.bind); dirty = true;
+    }
     typing = false;
     if (pressing) { redrawLater = true; return; }
     render();                    // now it is safe to redraw
