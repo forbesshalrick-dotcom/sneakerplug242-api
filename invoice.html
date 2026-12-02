@@ -101,6 +101,14 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .tot:not(.touched):not(:focus-within) .tl.off{display:none}
 [data-blk]:not(.touched):not(:focus-within) .trkbtn.restoff{display:none}
 @media print{.lw:empty,.tl.off,.trkbtn.restoff{display:none}}
+/* AN UNUSED CUSTOMER LINE TAKES NO ROOM (Rodney 12-02: "if I don't use it ... it stays there as a little blank space").
+ * An empty name / phone / email / address line is gone at rest; a Bill to / Ship to block with nothing in it (label
+ * cleared too) is gone whole. Tap the other customer block and the empty ones come back, greyed, to be filled. */
+.pvto:not(:focus-within):not(:has(.touched)) [data-bind^="customer."]:empty,
+.pvto:not(:focus-within):not(:has(.touched)) [data-bind="shipAddress"]:empty{display:none}
+.pvto:not(:focus-within):not(:has(.touched))>div[data-blk]:not(:has([contenteditable]:not(:empty))){display:none}
+@media print{.pvto [data-bind^="customer."]:empty,.pvto [data-bind="shipAddress"]:empty,
+  .pvto>div[data-blk]:not(:has([contenteditable]:not(:empty))){display:none!important}}
 .pvtitle:has(.lw:empty){min-height:14px}
 .ocqty{margin-top:6px;font-size:13px}
 .ocright{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -121,6 +129,9 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .oc:hover ~ .addrow,.oc:focus-within ~ .addrow,.oc.touched ~ .addrow,
 .addrow.show{opacity:1;pointer-events:auto}
 .addrow:hover{border-color:var(--ink);color:var(--ink)}
+/* ...and while hidden it takes no room either, so no blank strip under the last item in a screenshot (12-02). */
+.pvitems>.addrow:not(.show){max-height:0;margin-top:0;padding-top:0;padding-bottom:0;border-width:0;overflow:hidden}
+.pvitems>.oc:hover ~ .addrow,.pvitems>.oc:focus-within ~ .addrow,.pvitems>.oc.touched ~ .addrow{max-height:60px;margin-top:10px;padding:11px;border-width:1px}
 .del{position:absolute;top:6px;right:7px;border:0;background:none;color:#c8ccd4;cursor:pointer;font-size:15px;
  opacity:0;pointer-events:none;transition:opacity .15s}
 .oc:hover .del,.oc:focus-within .del,.oc.touched .del{opacity:1;pointer-events:auto}
