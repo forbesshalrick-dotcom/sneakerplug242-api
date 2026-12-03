@@ -11993,6 +11993,19 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             }
           }
         } catch (_) {}
+        /* 🌐 "ALL SHOES IN 7" MEANS EVERY BRAND (Rodney 12-02, TK P31 246-8477: she saw the size 7 Jordans, then wrote "Send me all
+         * shoes in 7" and Kiki searched Jordan 4 again - 3 pictures, none new; Rodney: "only a few, P31 already seen the Js"). The
+         * prompt rule existed and was ignored, so: when the customer's newest words ask for all shoes / everything and name no
+         * brand or model, the brand/model/colour filters left over from earlier turns are dropped. */
+        try {
+          const _aw = customerWordsOnly(String(userText || '').split('(SYSTEM')[0]);
+          if (!staffName && /\b(?:all|every|any)\s+(?:the\s+|ur\s+|your\s+)?(?:shoes?|sneakers?|tennis|styles?|brands?|kinds?|types?|pairs?|kicks)\b|\bevery ?thing\b|\ball (?:you|u|yall|y'?all) (?:have|got)\b|\ball (?:in|for) (?:size|a|an)?\s*\d/i.test(_aw)
+              && !/\b(?:jordans?|js|j'?s|j\d{1,2}|nike|new balance|nb|air ?max|force|af1|dunks?|yeezy|crocs|asics?|tns?|plus|9060|1906|530|2002|1000|kayano|vapou?r ?max|vomero|shox|roshe|slides?|black|white|red|blue|green|gr[ae]y|pink|purple|yellow|orange|brown|tan|cream|navy|silver)\b/i.test(_aw)
+              && (p.brand || (Array.isArray(p.brands) && p.brands.length) || p.query || p.color)) {
+            record(req, { endpoint: 'all-shoes-filters-dropped', sub, brand: p.brand || p.brands || null, query: p.query || null, color: p.color || null });
+            delete p.brand; delete p.brands; delete p.query; delete p.color;
+          }
+        } catch (_) {}
         /* 📏 THEIR SIZE, NOT A SIZE OUT OF NOWHERE (TK Sergent_JD 10-19 14:19: said "8", asked "You have these colors tho" on a picture
          * nobody could read, and got "Here's all the New Balance we got in a 5.5"). A searched size the customer never said is
          * swapped for the one they did say, unless their newest message names the new size. */
