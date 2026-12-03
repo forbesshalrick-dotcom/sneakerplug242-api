@@ -3618,16 +3618,30 @@ function liveShoeMap() {
       k++;
       if (!o || known.has(String(o.id)) || deleted[o.id] || o.sold) return;
       const sz = Array.isArray(o.sizes) ? o.sizes : (Array.isArray(o.sizesRaw) ? o.sizesRaw : []);
-      if (!o.name || !o.image || !sz.length) return;
+      /* 📸 APP-ONLY SHOE WITH NO IMAGE LINK BUT A CARD ON THE CDN (Rodney 12-02 "kiki not sending all pics": a men's 10 Jordan album
+       * left out the J12 Black/Red + J5 Black/Fire Red — 6 new Jordans were added in the app with no `image`, so they were skipped
+       * although each has <id>-card.jpg). Use the card once a HEAD check proves it exists; until then (or if it 404s) skip as before. */
+      let img = o.image;
+      if (!img && o.name && sz.length) {
+        const ck = _appCardOk[o.id];
+        if (ck === true) img = 'https://raw.githubusercontent.com/forbesshalrick-dotcom/Sp242-frames/master/' + o.id + '-card.jpg';
+        else if (ck === undefined) {
+          _appCardOk[o.id] = 'pending';
+          fetch('https://raw.githubusercontent.com/forbesshalrick-dotcom/Sp242-frames/master/' + encodeURIComponent(o.id) + '-card.jpg', { method: 'HEAD', signal: AbortSignal.timeout(15000) })
+            .then(r => { _appCardOk[o.id] = r.ok; }).catch(() => { delete _appCardOk[o.id]; });
+        }
+      }
+      if (!o.name || !img || !sz.length) return;
       const _miss = SHELF_MISSING[String(o.id)];
       const sizesRaw = _miss ? sz.filter(z => !_miss.some(m => parseFloat(m) === parseFloat(z))) : sz.slice();
       if (!sizesRaw.length) return;
-      map[k] = { id: o.id, brand: o.brand || '', name: o.name, color: o.color || '', nickname: o.nickname || '', image: o.image,
+      map[k] = { id: o.id, brand: o.brand || '', name: o.name, color: o.color || '', nickname: o.nickname || '', image: img,
         price: o.price != null ? +o.price : 100, sizes: sizesRaw.slice(), sizesRaw, advertised: !!o.advertised, sale: !!o.sale, wasPrice: o.wasPrice != null ? o.wasPrice : null };
     });
   } catch (_) {}
   return map;
 }
+const _appCardOk = {};
 function liveCatalog() {
   const m = liveShoeMap();
   return Object.keys(m).map(id => ({ s: m[id], id: +id }));
