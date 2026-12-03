@@ -6236,7 +6236,8 @@ function otherVoice(text) {
 }
 // 🚫 ORDERS WE IGNORE FOR NOW (Rodney 11-10: "we're going to ignore any orders come in from these two numbers for the time
 // being" - TK Paris 812-5254 and TK Chantae 809-8751). Their order / pin cards never reach the group; Kiki still chats.
-const IGNORE_ORDER_PHONES = ['8125254', '8098751'];
+// 12-02: + TK 823-7131 ("7131 never orders anything so stop sending cards for him").
+const IGNORE_ORDER_PHONES = ['8125254', '8098751', '8237131'];
 function isIgnoredOrderCard(text) {
   const t = String(text || '');
   if (!/ORDER|DELIVERY READY|THE PIN|LOCATION PIN|DID THIS ONE GO THROUGH|STILL NEED AN ANSWER/i.test(t)) return false;
