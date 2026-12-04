@@ -8460,11 +8460,11 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
   try {
     const _pw = customerWordsOnly(String(userText || ''));
     if (!staffName && /\b(?:pupp(?:y|ies)|pups?|puppie|dogs?|doggy|doggies|shih ?tzu)\b/i.test(_pw)) {
-      userText = '(SYSTEM: this customer is asking about the PUPPIES we have for sale, not sneakers. Facts, nothing else: 2 male SHIH TZU puppies, about 2 months old, $500 each, in Nassau, they can come see them. Do NOT promise shots/papers/delivery or anything not listed. Answer their question warmly in 1-2 short lines from these facts, then say the owner will message them to set up a time to see the puppies. No shoe talk, no sizes, no shoe pictures.) ' + userText;
+      userText = '(SYSTEM: this customer is asking about the PUPPIES we have for sale, not sneakers. Facts, nothing else: 2 male SHIH TZU puppies, about 2 months old, $500 each, in Nassau, they can come see them. Do NOT promise shots/papers/delivery or anything not listed. Answer their question warmly in 1-2 short lines from these facts and SELL them like a shoe (Rodney 12-04: just deal with it regularly): if they want to see or buy one, ask when they are available and where to meet, and get their location pin. No shoe talk, no sizes, no shoe pictures.) ' + userText;
       const _pk = 'puppy|' + sub;
       if (Date.now() - (nonTextAlertAt.get(_pk) || 0) > 30 * 60000) {
         nonTextAlertAt.set(_pk, Date.now());
-        try { queueForOwner('🐶 *PUPPY ENQUIRY*\n📞 +' + String(sub).replace(/\D/g, '') + ' (' + (() => { try { return storeOfSub(sub) || ''; } catch (_) { return ''; } })() + ')\n💬 "' + String(_pw).slice(0, 200) + '"\n👉 They want to know about the puppies - message them to set up a visit.', 'Puppy enquiry', true); } catch (_) {}
+        try { queueForOwner('🐶 *PUPPY ENQUIRY*\n📞 +' + String(sub).replace(/\D/g, '') + ' (' + (() => { try { return storeOfSub(sub) || ''; } catch (_) { return ''; } })() + ')\n💬 "' + String(_pw).slice(0, 200) + '"\n👉 Kiki is handling it like a sale - watch for their time and location.', 'Puppy enquiry', true); } catch (_) {}
         record(req, { endpoint: 'puppy-enquiry', sub });
       }
     }
