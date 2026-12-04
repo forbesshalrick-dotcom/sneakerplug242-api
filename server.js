@@ -13319,7 +13319,17 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           const _custT = ((_thT && _thT.msgs) || []).filter(m => m && m.dir === 'in' && Date.now() - (m.ts || 0) < 6 * 3600 * 1000).map(m => m.text || '').join(' ');
           const _both = /\b(?:both|two pairs|2 pairs|2 pair|two pair|one of each|1 of each|each)\b/i.test(_custT + ' ' + String(userText || ''));
           const _pn = parseFloat(String(inp.price || '').replace(/[^\d.]/g, ''));
-          if (_oneShoe && new Set(_szs).size >= 2 && !_both && _pn && _pn % _szs.length === 0) {
+          /* 12-03 TK Bando 395-1344: NB 1906 in 10 + 11, Kiki already wrote ONE pair's $100 and the card said $50. Only halve a price
+           * that is NOT already one pair's shelf price for this shoe. */
+          let _isUnit = false;
+          try {
+            const _w = String(inp.shoe || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 1 && !/^(nike|air|the|retro|size|and)$/.test(w));
+            for (const sh of Object.values(liveShoeMap())) {
+              const nm = (displayName(sh) + ' ' + (sh.color || '')).toLowerCase();
+              if (_w.length && _w.filter(w => nm.includes(w)).length >= Math.min(3, _w.length) && Number(sh.price) === _pn) { _isUnit = true; break; }
+            }
+          } catch (_) {}
+          if (_oneShoe && new Set(_szs).size >= 2 && !_both && _pn && !_isUnit && _pn % _szs.length === 0) {
             inp.price = '$' + (_pn / new Set(_szs).size);
             inp.size = String(inp.size) + ' (bring BOTH to try - he keeps ONE pair)';
             record(req, { endpoint: 'try-on-card-one-price', sub, was: _pn, now: inp.price });
