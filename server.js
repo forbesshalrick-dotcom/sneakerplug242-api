@@ -8454,6 +8454,21 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
   /* 📞 A QUESTION FOR THE DRIVER GOES TO THE DRIVER (Rodney 11-13, at Gino's paid drop: Kiki told the customer "the driver will
    * call you" and "let me call him now" and Rodney never heard a word. "Send me the question in the group chat - customer wants to
    * know how far are you - I can let you know in your personal chat, then you go back to the customer with the answer.") */
+  /* 🐶 PUPPIES FOR SALE (Rodney 12-04: "Did you tell Kiki about the puppies… we posted it on Facebook with the same number, 803-3126"
+   * - Kiki only knew sneakers and would have said "we only sell sneakers"). Facts from Rodney: 2 male puppies, about 2 months old,
+   * $500 each, in Nassau, come see them. Breed was never confirmed - never name one. Every puppy ask also alerts Rodney. */
+  try {
+    const _pw = customerWordsOnly(String(userText || ''));
+    if (!staffName && /\b(?:pupp(?:y|ies)|pups?|puppie|dogs?|doggy|doggies|shih ?tzu)\b/i.test(_pw)) {
+      userText = '(SYSTEM: this customer is asking about the PUPPIES we have for sale, not sneakers. Facts, nothing else: 2 male puppies, about 2 months old, $500 each, in Nassau, they can come see them. Do NOT name a breed, do NOT promise shots/papers/delivery or anything not listed. Answer their question warmly in 1-2 short lines from these facts, then say the owner will message them to set up a time to see the puppies. No shoe talk, no sizes, no shoe pictures.) ' + userText;
+      const _pk = 'puppy|' + sub;
+      if (Date.now() - (nonTextAlertAt.get(_pk) || 0) > 30 * 60000) {
+        nonTextAlertAt.set(_pk, Date.now());
+        try { queueForOwner('🐶 *PUPPY ENQUIRY*\n📞 +' + String(sub).replace(/\D/g, '') + ' (' + (() => { try { return storeOfSub(sub) || ''; } catch (_) { return ''; } })() + ')\n💬 "' + String(_pw).slice(0, 200) + '"\n👉 They want to know about the puppies - message them to set up a visit.', 'Puppy enquiry', true); } catch (_) {}
+        record(req, { endpoint: 'puppy-enquiry', sub });
+      }
+    }
+  } catch (_) {}
   try {
     const _dw = customerWordsOnly(String(userText || ''));
     // 11-24 TK 823-7131: "I need want 50 tru jah bui clear my rent" got "we only sell sneakers here — no cash advances". A money / personal
