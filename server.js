@@ -1924,7 +1924,11 @@ function namedSizeWrong(turnText, shoes) {
     if (!want.length) continue;
     let pool = all.filter(x => _sameModelName(x.name, nm) || String(x.name || '').toLowerCase().startsWith(nm + ' '));  // 11-29 TK Angel: 'Air Jordan 5 Wolf Grey' matched the bare 'Air Jordan 5' row only; the '... Retro' rows count too
     const byNick = pool.filter(x => x.nickname && String(x.nickname).length >= 4 && sl.includes(String(x.nickname).toLowerCase()));
-    const byCol = pool.filter(x => x.color && String(x.color).length >= 4 && sl.includes(String(x.color).toLowerCase()));
+    /* 12-05 TK 454-8736: Kiki wrote "all-black Air Force 1 in an 8.5" - the dash hid the All Black row (8.5 on the shelf), only the
+     * AF1 High "Black" (an 8) matched, and the reply became "We don't have it in an 8.5" over a picture of the right shoe. Dashes and
+     * slashes count as spaces on both sides. */
+    const _cn = t => String(t || '').toLowerCase().replace(/[-\/]+/g, ' ').replace(/\s+/g, ' ');
+    const byCol = pool.filter(x => x.color && String(x.color).length >= 4 && _cn(sl).includes(_cn(x.color)));
     /* 11-29 TK Angel 421-0432: "Wolf Grey" is the NICKNAME of the All Grey AJ5 (has a 10) and the COLOUR of a second, empty AJ5 row -
      * picking only one row told her "doesn't come in a 10". Every row the words point at counts. */
     const _nc = [...new Set([...byNick, ...byCol])];
@@ -1981,7 +1985,11 @@ function namedQtyWrong(turnText, shoes) {
     const size = parseFloat(sm[1]);
     let pool = all.filter(x => _sameModelName(x.name, nm) || String(x.name || '').toLowerCase().startsWith(nm + ' '));  // 11-29 TK Angel: 'Air Jordan 5 Wolf Grey' matched the bare 'Air Jordan 5' row only; the '... Retro' rows count too
     const byNick = pool.filter(x => x.nickname && String(x.nickname).length >= 4 && sl.includes(String(x.nickname).toLowerCase()));
-    const byCol = pool.filter(x => x.color && String(x.color).length >= 4 && sl.includes(String(x.color).toLowerCase()));
+    /* 12-05 TK 454-8736: Kiki wrote "all-black Air Force 1 in an 8.5" - the dash hid the All Black row (8.5 on the shelf), only the
+     * AF1 High "Black" (an 8) matched, and the reply became "We don't have it in an 8.5" over a picture of the right shoe. Dashes and
+     * slashes count as spaces on both sides. */
+    const _cn = t => String(t || '').toLowerCase().replace(/[-\/]+/g, ' ').replace(/\s+/g, ' ');
+    const byCol = pool.filter(x => x.color && String(x.color).length >= 4 && _cn(sl).includes(_cn(x.color)));
     if (byNick.length) pool = byNick; else if (byCol.length) pool = byCol; else continue;   // without a colour or nickname the pairs could be different shoes
     const have = Math.max(0, ...pool.map(x => (x.sizesRaw || []).filter(z => parseFloat(z) === size).length));
     if (have < want) return { shoe: pool[0], size, want, have };
@@ -11639,7 +11647,17 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // 12-01 TK Jaden 448-2947: "Here’s the location" (curly apostrophe) slipped past and got our shop pin.
           && !/\b(?:send|sending|sent|sendin|drop|dropping|dropped|share|sharing|shared|here['’]?s|here is|coming|gonna send|will send|ill send|i['’]?ll send|did (?:u|you|yall|y'?all) (?:get|got|receive|see)|you got (?:it|my)|got my)\b/i.test(_ask)) {
         const _wantsNum = /\b(?:number|phone|contact|digits)\b/i.test(_ask), _wantsLoc = /\b(?:location|where|address)\b/i.test(_ask);
-        turnText = (_wantsNum ? 'Our number is 242-803-3126 📞 ' : '') + (_wantsLoc ? "We're on Carmichael Rd by the car rental on the corner and the wash house 📍 https://maps.google.com/?q=25.006563,-77.414422 " : '') + 'We also deliver free anywhere in Nassau 🚗 What size you wear? 👟';
+        /* 📍 THE SHOP PIN ONLY FOR WHO INSISTS ON PICKING UP (Rodney 12-05, TK 454-8736: "Location" off an ad got the Carmichael Rd map -
+         * "only supposed to send that map when people persist on picking up. We do delivery"). First ask = free delivery to their door;
+         * the pin goes out only when they say pick up / come to you, or ask where we are a second time. */
+        let _givePin = false;
+        if (_wantsLoc) {
+          const _thL = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          const _prevAsk = ((_thL && _thL.msgs) || []).filter(m => m && m.sender === 'customer' && Date.now() - (m.ts || 0) < 24 * 3600 * 1000)
+            .slice(0, -1).some(m => /\b(?:location|where (?:yall|y'?all|you|u) (?:at|located)|address|pick ?up|come (?:to|by) (?:you|yall|y'?all|u|the (?:shop|store))|store|shop)\b/i.test(String(m.text || '')));
+          _givePin = _prevAsk || /\b(?:pick ?up|pickup|come (?:to|by|get)|collect|store|shop|walk ?in)\b/i.test(_ask);
+        }
+        turnText = (_wantsNum ? 'Our number is 242-803-3126 📞 ' : '') + (_wantsLoc ? (_givePin ? "We're on Carmichael Rd by the car rental on the corner and the wash house 📍 https://maps.google.com/?q=25.006563,-77.414422 " : "We deliver 🚗 free to your door anywhere in Nassau, so you don't have to come to us. ") : '') + (_wantsLoc && !_givePin ? 'What size you wear? 👟' : 'We also deliver free anywhere in Nassau 🚗 What size you wear? 👟');
         record(req, { endpoint: 'number-location-answered', sub, ask: _ask.slice(0, 40) });
       }
     } catch (_) {}
