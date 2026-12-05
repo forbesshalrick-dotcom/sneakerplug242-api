@@ -13378,8 +13378,25 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // 🧾 Every receipt this customer sent in the last 12 h, checked against our accounts (waits for a read still running).
         let _rcptLines = []; try { _rcptLines = await receiptLinesSettled(sub); } catch (_) {}
         if (Number(inp.remind_in_hours) > 0 && !forLater) record(req, { endpoint: 'later-card-made-ready', sub, hours: inp.remind_in_hours });
+        /* 📅 A PIN DOES NOT MAKE IT TODAY (Rodney 12-05: 535-5891 two Jordans for "next week ... friday 7pm" and Jayman's NB 2000 for
+         * "the 17" both posted as DELIVERY READY the moment the pin landed - "you telling me the Jordans order is not for now?"). When the
+         * customer's last half hour, or the card itself, names a later day, the card says that day and NOT TODAY at the top. */
+        let _laterDay = '';
+        try {
+          const _thD = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          const _recent = ((_thD && _thD.msgs) || []).filter(m => m && m.dir === 'in' && Date.now() - (m.ts || 0) < 30 * 60 * 1000).map(m => m.text || '').join(' ')
+            + ' ' + String(userText || '') + ' ' + String(inp.location || '');
+          const _nowDay = new Date(Date.now() - 5 * 3600 * 1000).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
+          if (!/\b(?:today|tonight|now|asap|right now|this (?:morning|afternoon|evening))\b/i.test(_recent.slice(-200))) {
+            const _m = _recent.match(/\bnext (?:week|month|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b|\btomorrow\b|\bon the \d{1,2}(?:st|nd|rd|th)?\b|\bthe \d{1,2}(?:st|nd|rd|th)\b|\b(?:dec(?:ember)?|jan(?:uary)?) \d{1,2}\b|\b(?:before|for|by) (?:the )?(?:christmas|new year)\b/i)
+              || ((_recent.match(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/i) || [])[0] && !_recent.toLowerCase().includes(_nowDay) ? _recent.match(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/i) : null);
+            if (_m) _laterDay = _m[0];
+          }
+        } catch (_) {}
+        if (_laterDay) record(req, { endpoint: 'card-later-day', sub, day: _laterDay });
         const lines = [
-          forLater ? "📅 *ORDER SET FOR LATER — NOTHING TO DO NOW* — Kiki has it booked and will chase the customer on the day"
+          _laterDay && !forLater ? "📅 *ORDER FOR " + _laterDay.toUpperCase() + " — NOT TODAY* — booked, don't drive yet; Kiki chases the customer on the day"
+          : forLater ? "📅 *ORDER SET FOR LATER — NOTHING TO DO NOW* — Kiki has it booked and will chase the customer on the day"
                    : earlyStage ? "🛒 *YOU'VE GOT AN ORDER!* 🆕 — customer is buying now (location still coming)"
                      : "🛵 *YOU'VE GOT AN ORDER — DELIVERY READY* — please facilitate",
           inp.customer_name ? `👤 ${inp.customer_name}` : null,
