@@ -9927,7 +9927,13 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       const _recent = history.slice(-9, -1).map(_txt).join(' \n ');
       namedModel = lastModelNamed(_recent);
       // A bare brand is not "the shoe they named" ("Nike adidas" then "8" searched Nike with no size, 38 pictures, drill 10-16 07:29).
-      if (/^(nike|adidas|jordans?|new balance|nb|asics|puma|yeezys?|crocs|reebok|converse)$/i.test(String(namedModel || '').trim())) namedModel = '';
+      if (/^(nike|adidas|jordans?|new balance|nb|asics|puma|yeezys?|crocs|reebok|converse)$/i.test(String(namedModel || '').trim())) {
+        // ...unless they gave a COLOUR with it: "Red white asics" then "7" got the whole size-7 album, 19 pictures of
+        // everything but Asics, until she typed "Stop" (Rodney 12-05). Brand + colour is a shoe; search exactly that.
+        const _lastUser = history.slice(-9, -1).filter(h => h && h.role === 'user').map(_txt).filter(t => t && !/^\(SYSTEM/.test(t)).pop() || '';
+        const _cols = String(_lastUser).toLowerCase().match(/\b(red|white|black|blue|grey|gray|pink|green|yellow|purple|orange|brown|cream|beige|navy|silver|gold|tan)\b/g) || [];
+        namedModel = (_cols.length && _lastUser.split(/\s+/).length <= 8) ? [...new Set(_cols)].join(' ') + ' ' + String(namedModel).trim() : '';
+      }
       if (namedModel) {
         system += '\n\n⚠️ THEY ALREADY NAMED THE SHOE: **' + namedModel + '**. The size they just sent is for THAT shoe — the answer to the question '
           + 'you asked, not a request for the whole shelf. Call search_inventory with query "' + namedModel + '" and their size(s), and send what it finds. '
