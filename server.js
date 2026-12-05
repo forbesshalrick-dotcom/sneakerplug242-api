@@ -14353,6 +14353,22 @@ function handleChat(req, res) {
     }
     recentMsgSeen.set(mk, { ts: Date.now(), len: _convLen });
     if (recentMsgSeen.size > 300) { const f = recentMsgSeen.keys().next().value; recentMsgSeen.delete(f); }
+    /* ONE PHONE, TWO CONTACTS (Rodney 12-05, TK Simon 826-9924: ManyChat holds him as two subscribers, 958456275 and
+     * 1474077164; "What u got new in 12s" reached us 10 s apart on both and he got the 35-photo album TWICE). The same
+     * words from the same phone on the same line within 60 s from a DIFFERENT sub are that same message: answer once. */
+    try {
+      const _ph = String(getPhone(req) || '').replace(/\D/g, '');
+      if (_ph.length >= 7 && !imageUrl && !audioUrl) {
+        const pk = 'ph|' + _ph + '|' + String(store || '') + '|' + userText.trim().toLowerCase().replace(/\s+/g, ' ');
+        const _pp = recentMsgSeen.get(pk);
+        if (_pp && _pp.sub !== String(sub) && Date.now() - _pp.ts < 60000) {
+          record(req, { endpoint: 'dupe-contact-skip', sub, otherSub: _pp.sub, q: userText.slice(0, 30) });
+          if (!staffNameFor(req)) try { inboxRecord(store, sub, { dir: 'in', sender: 'customer', text: userText, name, phone: getPhone(req) || '' }); } catch (_) {}
+          return;
+        }
+        recentMsgSeen.set(pk, { ts: Date.now(), sub: String(sub) });
+      }
+    } catch (_) {}
   }
 
   // NON-TEXT MESSAGE DETECTOR (2026-07-13 — the "invisible location pin"): when a
