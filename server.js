@@ -1909,8 +1909,16 @@ function namedSizeWrong(turnText, shoes) {
   const pieces = String(turnText || '').split(/(?<=[.!?\n])\s+|\n+|(?<=\p{Extended_Pictographic})\s+/u)
     .flatMap(s => s.split(/,\s+and\s+(?=the\b)|;\s+|\s+and\s+(?=the\s)/i));
   for (const sen of pieces) {
-    const sl = sen.toLowerCase();
-    if (/\b(no|not|don'?t|doesn'?t|out|sold|isn'?t|aren'?t|only|closest|nearest|instead|stops?|biggest|smallest|up to|which|what|women'?s|womens|ladies|kids?)\b|\?/.test(sl)) continue;
+    let sl = sen.toLowerCase();
+    /* 12-05 TK Nate 431-0767: "We don't have the white Air Force 1 in a 10 right now, but we've got it in a 9.5 and a 13" - the "don't"
+     * skipped the whole sentence, and no AF1 has a 9.5. The "but we've got it in ..." half is a claim: check it under the shoe named before. */
+    const _neg = /\b(no|not|don'?t|doesn'?t|out|sold|isn'?t|aren'?t|only|closest|nearest|instead|stops?|biggest|smallest|up to|which|what|women'?s|womens|ladies|kids?)\b|\?/;
+    if (_neg.test(sl)) {
+      const _bm = /^(.*?)\bbut\s+(?:we'?ve\s+|we\s+|i'?ve\s+)?(?:got|have)\s+(?:it|them)\s+(in [^!?\n]*)/.exec(sl);
+      if (!_bm || /\b(women'?s|womens|ladies|kids?)\b|\?/.test(sl)) continue;
+      sl = _bm[1].replace(/\b(?:in (?:a |an |your |the |my )?(?:size )?|size )\d{1,2}(?:\.5)?\b/g, ' ').replace(new RegExp(_neg.source, 'g'), ' ').replace(/\b(?:have|got|right now|the|we)\b/g, ' ') + ' ' + _bm[2];
+      if (_neg.test(sl)) continue;
+    }
     /* whole names only (11-27 OSC Unruly: "the Air Jordan 11" matched the name "air jordan 1", so "we have it in a 7" was blocked as a
      * wrong size and she told him "We don't have the Gamma Blue in a 7" - two 7s on the shelf) */
     const _hasName = n => new RegExp('(^|[^a-z0-9])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])').test(sl);
