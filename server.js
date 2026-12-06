@@ -8401,7 +8401,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
   try {
     const _raw = String(userText || '').split('(SYSTEM')[0];
     const _jm = _raw.match(/(?:^|[^\d.$])(1|3|4|5|6|11|12|13|14)s\b/i);
-    if (_jm && !/\b(?:size|sz|sizes)\s*(?:1|3|4|5|6|11|12|13|14)s\b/i.test(_raw)) {
+    // "what u got IN 12s" / "wear 9s" / "size 12s" is a SIZE (TK Simon 12-05, Shoebox 826-9924 12-06) - only a bare/model use is the Jordan.
+    if (_jm && !/\b(?:size|sz|sizes|in|wear|wears|my|a|an|got|for)\s+(?:a\s+|an\s+|size\s+)?(?:1|3|4|5|6|11|12|13|14)s\b/i.test(_raw)) {
       userText = userText + '\n(SYSTEM: "' + _jm[1] + 's" here means the AIR JORDAN ' + _jm[1] + ' model - NOT a size ' + _jm[1] + '. Do not tell them we lack a size ' + _jm[1] + '. Use their size from earlier in the chat; if you do not know it, ask.)';
       record(req, { endpoint: 'jordan-number-not-size', sub, n: _jm[1] });
     }
