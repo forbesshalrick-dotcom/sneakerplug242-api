@@ -12168,6 +12168,18 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         } catch (_) {}
         // 👠 The customer said women's but the search came in as men's: make it a women's search (see womens-size-forced-search).
         try { if (p.womens !== true && (p.size != null || (Array.isArray(p.sizes) && p.sizes.length)) && WOMENS_SAID_RE.test(String(userText || '').split('(SYSTEM')[0])) { p.womens = true; record(req, { endpoint: 'womens-flag-added', sub, size: p.size }); } } catch (_) {}
+        /* 👠 "WOMEN'S 8" SAID EARLIER STILL COUNTS (Rodney 12-05, Shoebox Beast Mode 802-8576: "This in 8 woman" for his girl, then
+         * "This one" on the Purple and Orange/Cream VaporMax - Kiki searched a MEN'S 8 three times and told him we don't have it;
+         * our men's 6.5 is her women's 8). Any customer line in the last 3 h that tied THIS number to women's makes it a women's search. */
+        try {
+          if (p.womens !== true && p.size != null) {
+            const _thW = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+            const _n = String(parseFloat(p.size));
+            const _said = ((_thW && _thW.msgs) || []).filter(m => m && m.sender === 'customer' && Date.now() - (m.ts || 0) < 3 * 3600 * 1000).map(m => String(m.text || '')).join(' \n ');
+            const _wre = new RegExp('\\b' + _n.replace('.', '\\.') + '\\s*(?:in\\s+)?(?:a\\s+)?(?:wom[ae]n\'?s?|ladies|lady\'?s|female|w)\\b|\\b(?:wom[ae]n\'?s?|ladies|female)\\s*(?:size\\s*)?' + _n.replace('.', '\\.') + '\\b', 'i');
+            if (_wre.test(_said)) { p.womens = true; record(req, { endpoint: 'womens-flag-from-thread', sub, size: p.size }); }
+          }
+        } catch (_) {}
         found = searchInventory(p);
         // 🏷️ The line's model price (The Shoebox 9060 = $100, Rodney 11-16) is what she reads in the results.
         try { const _st = ctx.store || storeOfSub(sub); const _ads = adShoeIds(_st); found = found.map(x => { const mp = x && storeModelPrice(x, _st); if (mp) return Object.assign({}, x, { price: mp }); const _a = x && _ads.find(a => String(a.id) === String(x.id)); return (_a && _a.price && parseFloat(_a.price) < parseFloat(x.price || 0)) ? Object.assign({}, x, { price: parseFloat(_a.price) }) : x; }); } catch (_) {}
