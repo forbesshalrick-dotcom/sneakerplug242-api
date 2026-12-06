@@ -10669,6 +10669,22 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         forcePhotosNext = true;
         continue;
       }
+      /* 🔁 "NO 95s IN YOUR 11 - WANT TO SEE OTHER SHOES?" WITH NOTHING SIMILAR IN HAND (Rodney 12-05, TK P31 = Deashinique, who
+       * asks Kiki for pictures for customers: "Airmax 95 size 11" got that line and no pictures - "wtf"). The family they named
+       * (Air Max, Jordan, New Balance...) is searched in their size and sent, so a "no" always comes with the closest pairs. */
+      const _famM = String(customerWordsOnly(userText) || '').match(/\b(air ?max|jordans?|new balance|nb|asics|air force|af1|forces?|dunks?|vapor ?max|vomero|crocs|yeezy)\b/i);
+      if (turnText && !staffName && !photosSentRun && askedPermission < 1 && _sizeGapHonest && _genericOther && ASK_TO_SEND.test(turnText)
+          && !(Array.isArray(lastSimilarIds) && lastSimilarIds.length) && _famM) {
+        askedPermission++;
+        const _fam = _famM[1].toLowerCase().replace(/^air ?max$/, 'Air Max').replace(/^(?:af1|forces?)$/, 'Air Force 1').replace(/^jordans$/, 'Jordan').replace(/^nb$/, 'New Balance').replace(/^vapor ?max$/, 'VaporMax');
+        record(req, { endpoint: 'gap-family-sent', sub, family: _fam, said: turnText.slice(0, 90) });
+        history.push({ role: 'user', content: '(SYSTEM NOTE — the customer cannot see this: you told them the exact shoe is not in their size and asked if they want '
+          + 'to see others. Do not ask. Keep your honest line, then call search_inventory with query "' + _fam + '" in THEIR size and send_photos of '
+          + 'what it finds (only ' + _fam + ', no other brands), with one line naming them. If nothing in that family comes in their size, say the '
+          + 'nearest size the shoe they named DOES come in.)' });
+        forceSearchNext = true;
+        continue;
+      }
       /* 🚢 A SHIPPING / LOGISTICS QUESTION IS NOT "SEND MORE" (Rodney 11-30, TK 815-1260 "."): he had picked the
        * Grey/Black Gloss 9060 in a 10, then asked "Yes do you ship to the family islands". Her draft answered the island
        * terms and tacked on a "want to see more?" - this guard forced an album, the island line was cut as narration, and
