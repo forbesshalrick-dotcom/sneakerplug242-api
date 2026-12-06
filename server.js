@@ -8396,6 +8396,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       }
     }
   } catch (_) {}
+  /* 👟 "5s" IS THE JORDAN 5, NOT SIZE 5 (Rodney 12-05/06: TK 535-5891 "price of yall 5s", TK Quan "the 5s", OSC TM 432-6192 "how them 5s
+   * look" - each time Kiki answered "we don't have it in a size 5"). A Jordan number with an "s" and no size word near it names the model. */
+  try {
+    const _raw = String(userText || '').split('(SYSTEM')[0];
+    const _jm = _raw.match(/(?:^|[^\d.$])(1|3|4|5|6|11|12|13|14)s\b/i);
+    if (_jm && !/\b(?:size|sz|sizes)\s*(?:1|3|4|5|6|11|12|13|14)s\b/i.test(_raw)) {
+      userText = userText + '\n(SYSTEM: "' + _jm[1] + 's" here means the AIR JORDAN ' + _jm[1] + ' model - NOT a size ' + _jm[1] + '. Do not tell them we lack a size ' + _jm[1] + '. Use their size from earlier in the chat; if you do not know it, ask.)';
+      record(req, { endpoint: 'jordan-number-not-size', sub, n: _jm[1] });
+    }
+  } catch (_) {}
   // 📍 WAIT FOR THE PIN BEFORE ASKING FOR IT (Rodney 10-16, Money Move TK: his pin was read 12 s after Kiki had already asked
   // "What's your location?"). A pin check queued for this message holds the reply up to 20 s while the Mac reader is polling.
   try {
