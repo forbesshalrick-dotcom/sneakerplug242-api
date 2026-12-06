@@ -8930,7 +8930,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // DELIVERY READY card. A promise to tell us later is never a place.
           && !/\b(?:i'?ll|ill|i will|gonna|going to)\s+(?:text|message|msg|call|hit|tell|let|send|update|get back|inbox|dm)|\blet (?:u|you|ya|y'?all) know\b|\b(?:text|message|hit|call) (?:u|you|ya) (?:back|up|later)\b|\bget back to (?:u|you|ya)\b/i.test(_ans)
           // 11-29 Shoebox Monae 471-6135: "Tomorroq" (tomorrow) became "the driver will meet you at Tomorroq" + a card. A day is not a place.
-          && !/^\s*(?:tmr+w?|tmrw|2moro+w?|2morrow|tom+or+o+[a-z]?|tomm?or+ow|today|tonight|tonite|later|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thurs?|fri|sat|sun)(?:\s+(?:morning|mornin|afternoon|evening|night|pls|please))?[\s!.,🙏]*$/i.test(_ans)
+          && !/^\s*(?:tmr+w?|tmrw|2moro+w?|2morrow|tom+or+o+[a-z]?|tomm?or+ow|t[o0]m+[o0]?r+[o0]?w+|t[o0]m+[o0]?r+[o0]?[wr]?|today|tonight|tonite|later|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thurs?|fri|sat|sun)(?:\s+(?:morning|mornin|afternoon|evening|night|pls|please))?[\s!.,🙏]*$/i.test(_ans)
           // 11-29 TK Mally 438-0005: "It to late" became "the driver will meet you at It to late" + a DELIVERY READY card.
           && !/\b(?:too?|2)\s+late\b|\bnot (?:now|tonight|today)\b|\bcan'?t (?:now|tonight|today)\b/i.test(_ans)
           // 11-30 TK Shadow 808-6573: "N these" (and these = a 2nd shoe) became "the driver will meet you at N these" + a card.
