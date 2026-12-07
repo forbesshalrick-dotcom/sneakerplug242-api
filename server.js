@@ -9208,7 +9208,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
    * = take it off this chat's own order card from the last 48 h. */
   try {
     const _c0 = custSize.get(sub);
-    if (!(_c0 && _c0.size && (Date.now() - (_c0.ts || 0)) < 12 * 60 * 60 * 1000)) {
+    // 12-07 Shoebox Mr.P: a "3" (his delivery time) was saved as size 3 and kept beating his size-12 order card all morning - a
+    // size under 4 never outranks the card.
+    if (!(_c0 && _c0.size && parseFloat(_c0.size) >= 4 && (Date.now() - (_c0.ts || 0)) < 12 * 60 * 60 * 1000)) {
       const _thS = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
       const _card = ((_thS && _thS.msgs) || []).slice().reverse().find(m => m && m.sender === 'system' && Date.now() - (m.ts || 0) < 48 * 3600 * 1000
         && /NEW ORDER|DELIVERY READY|READY NOW/.test(m.text || '') && /size\s+\d{1,2}(?:\.5)?\b/i.test(m.text || ''));
