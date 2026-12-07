@@ -4803,6 +4803,9 @@ const PUBLIC_BASE = (process.env.PUBLIC_BASE || 'https://sneakerplug242-api-prod
 function fixShopNumbers(t) {
   try {
     let out = String(t);
+    // 12-07 Shoe Lacky mark sears 824-6703: "That's a personal message, not a shoe question. I passed on your message..." - her own
+    // reasoning leaked into the reply. The customer only ever gets the standard line.
+    out = out.replace(/^\s*(?:that'?s|this is)\s+a\s+personal\s+message[^.!\n]*[.!]\s*/i, '');
     for (const full of SHOP_LINE_TAILS) {
       const area = full.slice(0, 3), a = full.slice(3, 6), b = full.slice(6);
       const re = new RegExp('(?<![\\d$])(?:\\+?1[\\s.-]*)?(?:\\(?(\\d{3})\\)?[\\s.-]*)?' + a + '[\\s.-]?' + b + '(?!\\d)', 'g');
