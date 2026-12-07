@@ -8109,6 +8109,19 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 👇 "LAST ONE" = THE LAST PICTURE WE SENT (12-07 k02027748 826-4323: said "Last one" under a size-13 album twice - on TK the last
+     * card was the J5 All White and Kiki booked the SB Navy, on Shoe Lacky it was the J5 All Grey and she offered the Red Toro). */
+    try {
+      if (!image && /^\W*(?:the\s+)?(?:last|bottom|final)\s+(?:one|pic(?:ture)?|shoe|pair)\W*$/i.test(String(_b))) {
+        const _thL = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        const _lastImg = _thL && (_thL.msgs || []).slice().reverse().find(m => m && m.dir === 'out' && m.img && /-card/.test(m.img));
+        const _lid = _lastImg && String(_lastImg.img).split('/').pop().replace(/-card(?:-sb)?\.jpg.*$/, '');
+        if (_lid) {
+          userText = '(SYSTEM: "last one" means the LAST picture we sent them: shoe id ' + _lid + '. Name THAT shoe (look it up by this id), its price, and whether it comes in their size. Do NOT pick any other shoe.) ' + userText;
+          record(req, { endpoint: 'last-one-is-last-card', sub, id: _lid });
+        }
+      }
+    } catch (_) {}
     /* 🕒 "3" / "3pm is fine" AFTER "WHAT TIME WORKS" IS A TIME (12-07 Shoebox Mr.P 827-4910: NB 9060 White/Black 12 picked, asked
      * "What time works for you after 8 AM?", said "3" then "3pm is fine" and got "we stop at a 14" and "we don't have the 3"). */
     try {
