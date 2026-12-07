@@ -4153,6 +4153,12 @@ async function _sendShoePhotos(sub, ids, token, groups = null, leadIn = '', phot
     }
   } catch (_) {}
   // Lead-in line goes out FIRST so the 👇 points down at the photos that follow.
+  /* 🔁 NO PICTURES = NO "HERE'S 👇" (12-07 TK Eddie 395-0230: sent a J12 photo and got "That's the Air Jordan 12 Retro 🔥 We don't have
+   * that one right now, but here's the Jordan we got 👇" FIVE times in 8 seconds - every send_photos call resolved to no shoes, the
+   * lead-in still went out, and Kiki retried). Only say it when at least one picture will really follow. */
+  let _leadResolved = 1;
+  try { _leadResolved = ((Array.isArray(groups) && groups.length) ? dedupe(groups.flatMap(g => g.ids || [])) : dedupe(ids || [])).length; } catch (_) {}
+  if (!_leadResolved && leadIn) { try { recent.unshift({ at: new Date().toISOString(), endpoint: 'leadin-skipped-no-shoes', sub, leadIn: String(leadIn).slice(0, 80) }); } catch (_) {} leadIn = ''; }
   if (leadIn && String(leadIn).trim()) {
     try { await sendChunk(sub, [{ type: 'text', text: String(leadIn).trim() }], token); } catch (e) { /* non-fatal */ }
   }
