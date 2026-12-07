@@ -11696,6 +11696,27 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         record(req, { endpoint: 'number-location-answered', sub, ask: _ask.slice(0, 40) });
       }
     } catch (_) {}
+    /* 📏 "WE DON'T CARRY A 13 / WE GO UP TO 12" MUST BE TRUE (Rodney 12-06: Shoe Lacky prince luck 828-6147 was told "we don't carry a 13,
+     * we go up to size 12" with 24 shoes in a 13; Shoebox smithcrab was told "the biggest we stock is a 13" with two 14s). A reply that
+     * denies carrying a size, or names our biggest/smallest, is checked against the live shelf and rewritten to the truth. */
+    try {
+      if (turnText && !staffName && /\b(?:don'?t|do not|doesn'?t)\s+(?:carry|stock|have|do)\b[^.!?\n]{0,25}\bsizes?\b|\b(?:we\s+)?(?:only\s+)?go\s+up\s+to\b|\b(?:biggest|largest|smallest)\s+(?:size\s+)?(?:we\s+)?(?:stock|carry|have|is)\b/i.test(turnText)) {
+        const _all = new Set();
+        for (const sh of Object.values(liveShoeMap())) for (const z of (sh.sizesRaw || sh.sizes || [])) { const n = parseFloat(z); if (n >= 3 && n <= 16 && /^\d{1,2}(\.5)?$/.test(String(z))) _all.add(n); }
+        const _asked = (String(customerWordsOnly(userText) || '').match(/\b(1[0-6]|[3-9])(?:\.5)?\b|\b(thirteen|fourteen|fifteen|twelve|eleven)\b/i) || [])[0];
+        const _wordN = { eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15 };
+        const _n = _asked ? (_wordN[String(_asked).toLowerCase()] || parseFloat(_asked)) : null;
+        const _max = Math.max(..._all);
+        if (_n && _all.has(_n)) {
+          record(req, { endpoint: 'size-range-denial-fixed', sub, size: _n, was: turnText.slice(0, 120) });
+          let _cnt = 0; for (const sh of Object.values(liveShoeMap())) if ((sh.sizesRaw || sh.sizes || []).some(z => parseFloat(z) === _n)) _cnt++;
+          turnText = 'Yes, we carry a ' + _n + ' 👟 We have ' + _cnt + ' styles in your ' + _n + '. Want me to send them, or are you after a certain shoe?';
+        } else if (_n && /\b(?:go\s+up\s+to|biggest|largest)\b/i.test(turnText) && _max >= 13) {
+          turnText = turnText.replace(/\b(?:we\s+)?(?:only\s+)?go\s+up\s+to\s+(?:a\s+|size\s+)?\d{1,2}(?:\.5)?/ig, 'our biggest is a ' + _max).replace(/\b(biggest|largest)\s+(?:size\s+)?(?:we\s+)?(?:stock|carry|have|is)\s+(?:is\s+)?(?:a\s+|size\s+)?\d{1,2}(?:\.5)?/ig, '$1 we have is a ' + _max);
+          record(req, { endpoint: 'size-range-max-fixed', sub, max: _max });
+        }
+      }
+    } catch (_) {}
     /* 🛑 NO MADE-UP GLITCH (11-28 TK D 468-1158: asked Air Max + Jordans in his girl's women's 8.5 - 104 pairs found - and got "My apologies -
      * it looks like our system is having trouble pulling those up right now. Let me get a team member..." The prompt has banned this
      * since 07-19; a prompt rule is not a fix). The fake-glitch reply becomes a question that narrows what to send. */
