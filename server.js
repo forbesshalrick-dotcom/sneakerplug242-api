@@ -8103,6 +8103,19 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 🕒 "3" / "3pm is fine" AFTER "WHAT TIME WORKS" IS A TIME (12-07 Shoebox Mr.P 827-4910: NB 9060 White/Black 12 picked, asked
+     * "What time works for you after 8 AM?", said "3" then "3pm is fine" and got "we stop at a 14" and "we don't have the 3"). */
+    try {
+      const _thT = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+      const _loT = _thT && (_thT.msgs || []).slice().reverse().find(m => m && m.dir === 'out' && m.text && !/^\W*$/.test(m.text));
+      const _askedTime = _loT && Date.now() - (_loT.ts || 0) < 30 * 60 * 1000 && /what time|time works|when (?:can|should|do) (?:we|you|the driver)/i.test(_loT.text);
+      const _tm = String(_b).match(/^\W*(?:at\s+|around\s+|by\s+)?(\d{1,2})(?::(\d\d))?\s*(am|pm|a\.m\.?|p\.m\.?|o'?clock)?\b.*$/i);
+      const _hasAmPm = /\b\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m|p\.m|o'?clock)\b/i.test(String(_b));
+      if (!image && ((_askedTime && _tm && String(_b).trim().length <= 30) || (_hasAmPm && String(_b).trim().length <= 40))) {
+        userText = '(SYSTEM: "' + String(_b).slice(0, 40) + '" is the DELIVERY TIME they want, NOT a shoe size. Their shoe and size are already chosen - do NOT search, do NOT talk about sizes. Say OK to that time in one line and ask for their location pin if we do not have it.) ' + userText;
+        record(req, { endpoint: 'number-is-a-time', sub });
+      }
+    } catch (_) {}
     /* 🔢 A BARE 1 / 2 / 3 IS NOT A SIZE WHEN WE KNOW THEIRS (11-24 TK Cassano +509 3296-1649: size 8.5, got the black+blue album, then
      * typed "1", "2", "3" and got "no size 1 - is it for a baby?", "no size 2", "we stop at a 14"). It is a picture number or a count. */
     try {
@@ -9170,7 +9183,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     // Everything from the first "[" on is the Mac's listing note (it can hold its own "[hidden information]" and our
     // rule text "in an 8" - Claudia/Ricky 10-14 19:59 was told "in a size 8" off that), so only the words before it count.
     const saidNow = sizeFromCustomerWords(customerWordsOnly(userText));
-    if (saidNow) { custSize.set(sub, { size: saidNow, ts: Date.now(), fromCustomer: true }); saveConvos(); }
+    if (saidNow && !/is the DELIVERY TIME they want/.test(userText)) { custSize.set(sub, { size: saidNow, ts: Date.now(), fromCustomer: true }); saveConvos(); }
     // 11-24 TK chef 437-1149: said "8.5" at 15:24, sent a photo at 15:35 and got "we got the 5.5 in that ... in your 5.5" - the size on
     // last night's wrong order card won over his own word. Their own stated size rides on every turn for 48 h.
     try {
