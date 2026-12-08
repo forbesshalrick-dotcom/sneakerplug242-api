@@ -13567,7 +13567,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // 🏦 A RECEIPT IS NOT MONEY (Rodney 10-22, FF Make It Happen 478-2955: two Scotia receipts, $950, card said paid, shoes handed over,
           // nothing in CIBC two days later). Any transfer/receipt payment carries the check on the card itself.
           (/receipt|transfer|scotia|cibc|fcib|firstcaribbean|suncash|bank|paid/i.test(String(inp.payment || '') + ' ' + String(inp.price || '')))
-            ? '🏦 PAID BY TRANSFER — check the money is IN the account before handing over the shoes (a receipt picture is not money).' : null,
+            ? '🏦 PAYING BY TRANSFER (not paid yet unless you see it) — check the money is IN the account before handing over the shoes (a receipt picture is not money).' : null,
           ..._rcptLines,
           /* 📱 SAME PHONE, OTHER LINE (12-01 Brent 426-5712: pink J3 6.5 asked on Trendy Kicks, J4 Lightning + pin on Official Sneaker
            * Crew - the card listed only the J4 and Rodney drove twice). Any order card or shoe ask from this number on ANOTHER account
