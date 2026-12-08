@@ -13535,13 +13535,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         let _laterDay = '';
         try {
           const _thD = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
-          const _recent = ((_thD && _thD.msgs) || []).filter(m => m && m.dir === 'in' && Date.now() - (m.ts || 0) < 30 * 60 * 1000).map(m => m.text || '').join(' ')
+          const _recent = ((_thD && _thD.msgs) || []).filter(m => m && m.dir === 'in' && m.sender !== 'system' && Date.now() - (m.ts || 0) < 30 * 60 * 1000).map(m => m.text || '').join(' ')
             + ' ' + String(userText || '') + ' ' + String(inp.location || '');
           const _nowDay = new Date(Date.now() - 5 * 3600 * 1000).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }).toLowerCase();
           if (!/\b(?:today|tonight|now|asap|right now|this (?:morning|afternoon|evening))\b/i.test(_recent.slice(-200))) {
             const _m = _recent.match(/\bnext (?:week|month|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b|\btomorrow\b|\bon the \d{1,2}(?:st|nd|rd|th)?\b|\bthe \d{1,2}(?:st|nd|rd|th)\b|\b(?:dec(?:ember)?|jan(?:uary)?) \d{1,2}\b|\b(?:before|for|by) (?:the )?(?:christmas|new year)\b/i)
               || ((_recent.match(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/i) || [])[0] && !_recent.toLowerCase().includes(_nowDay) ? _recent.match(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/i) : null);
-            if (_m) _laterDay = _m[0];
+            // 12-08 TK DJ 426-1174: the card read "ORDER FOR DEC 8 — NOT TODAY" on Dec 8. A date that IS today is today.
+            const _todayNum = Number(new Date(Date.now() - 5 * 3600 * 1000).getUTCDate());
+            if (_m && /\d/.test(_m[0]) && Number((_m[0].match(/\d{1,2}/) || [])[0]) === _todayNum) { /* today's date - not later */ }
+            else if (_m) _laterDay = _m[0];
           }
         } catch (_) {}
         if (_laterDay) record(req, { endpoint: 'card-later-day', sub, day: _laterDay });
