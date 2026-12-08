@@ -8048,6 +8048,17 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
      * all 56 shoes in a 10. Same with Mar, Louis, Shoebox 818-0541). Within 30 min of a known-ad tap, a size reply gets the ad's
      * shoes in that size only. */
     try {
+      /* 12-08 Shoebox Mindset 451-3644: tapped a Grey/Black J4 ad, asked "any Jordan's 4 black nd red", then "10.5" - the bare size was
+       * answered with the AD's grey shoe ("we don't have that exact one") although we have the Black/Red in 10.5. Once they named their
+       * own shoe or colour after the tap, a bare size answers THAT, not the ad. */
+      let _namedSinceTap = false;
+      try {
+        const _at0 = adTapNote.get(String(sub));
+        const _thN = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        _namedSinceTap = !!(_at0 && _thN && (_thN.msgs || []).some(m => m && m.dir === 'in' && m.sender !== 'system' && (m.ts || 0) > (_at0.at || 0) + 1000
+          && String(m.text || '').trim() !== String(_b).trim()
+          && /\b(?:jordan|jordans|j\d|aj\d|nike|dunk|air max|force|af1|new balance|nb|asics|yeezy|black|white|red|blue|green|grey|gray|pink|purple|yellow|orange|brown|tan|cream|navy)\b/i.test(String(m.text || ''))));
+      } catch (_) {}
       const _at = adTapNote.get(String(sub));
       // + 11-25 Shoe Lacky 455-5287: "price on size" after the same ad got "I need a bit more info!" - a price/size question lists the ad shoes.
       const _askPS = !sizeFromCustomerWords(_b) && /\b(?:price|prices|how much|cost|sizes?|wat size|what size)\b/i.test(_b) && _b.split(/\s+/).length <= 10;
@@ -8065,7 +8076,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       } else
       // 12-01 TK Prodigal Son 425-2258: "Bunny 8 size 12" (the Jordan 8 Bugs Bunny) got the ad's Jordan 4s in a 12. A size that comes
       // WITH a shoe name is about that shoe - only a bare size answers the ad.
-      if (!image && (!/[a-z]{3,}/i.test(String(_b || '').replace(/\b(?:size|sizes|sz|in|a|an|my|me|i|wear|am|im|i'm|pls|please|plz|for|mens?|womens?|men's|women's|half|and|or|ok|okay|yes|yeah)\b/gi, ' '))) && _at && _at.text && Date.now() - _at.at < 3 * 3600000 && sizeFromCustomerWords(_b) && _b.split(/\s+/).length <= 8) {
+      if (!image && (!/[a-z]{3,}/i.test(String(_b || '').replace(/\b(?:size|sizes|sz|in|a|an|my|me|i|wear|am|im|i'm|pls|please|plz|for|mens?|womens?|men's|women's|half|and|or|ok|okay|yes|yeah)\b/gi, ' '))) && _at && _at.text && Date.now() - _at.at < 3 * 3600000 && sizeFromCustomerWords(_b) && _b.split(/\s+/).length <= 8 && !_namedSinceTap) {
         userText = '(SYSTEM: this customer came from our ad. ' + _at.text + ' Search ONLY these ad shoes in their size and send just the ones that come in it. If none do, say which ad shoes are closest in size, one line. Do NOT send the whole size album.) ' + userText;
         record(req, { endpoint: 'ad-size-reply', sub });
       }
