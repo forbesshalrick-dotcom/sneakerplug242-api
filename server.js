@@ -2071,7 +2071,7 @@ async function sendChunk(subscriberId, messages, token, logOpts) {
     // A PRICE LIST always carries the sale AF1 line (11-18 03:01 TK Deno 558-0391 got "Air Force 1 — *$120* (all black) | *$120* (white)";
     // every AF1 on the shelf is $100 and the template says SALE $100).
     for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text && /PRICE LIST/.test(mm.text)) mm.text = mm.text.replace(/^[^\n]*Air Force 1[^\n]*$/m, '\u{1F451} Air Force 1 — *$100* \u{1F525}');
-    for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text) mm.text = noDriverWithoutPin(subscriberId, adPriceInText(subscriberId, noAuthClaim(islandGuard(subscriberId, fixShopNumbers(sayOkNotPerfect(earlyHoursGuard(farSizeCut(subscriberId, mm.text))))), subscriberId)));
+    for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text) mm.text = noWhichOneLoop(subscriberId, noDriverWithoutPin(subscriberId, adPriceInText(subscriberId, noAuthClaim(islandGuard(subscriberId, fixShopNumbers(sayOkNotPerfect(earlyHoursGuard(farSizeCut(subscriberId, mm.text))))), subscriberId))));
     if (isThiefSub(subscriberId)) for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text) mm.text = otherVoice(mm.text);
     if (isAf120Sub(subscriberId)) for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text) mm.text = af120Price(mm.text);
     for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text) mm.text = custQuoteFix(subscriberId, mm.text);
@@ -4800,6 +4800,30 @@ const PUBLIC_BASE = (process.env.PUBLIC_BASE || 'https://sneakerplug242-api-prod
 /* ☎️ A SHOP NUMBER WITH A MADE-UP AREA CODE (Rodney 11-16 "wring number", Shoe Lacky 829-8442): asked "4031330 is that the number",
  * Kiki answered "+1 242-403-1330" - Shoe Lacky is +1 845-403-1330. Any of our own lines written with the wrong area code (or none)
  * is rewritten to the real full number. */
+/* 🔁 "WHICH ONE? SEND ME THAT PICTURE AGAIN" ON A LOOP (Rodney 12-08: a caller said "the AI was freaking out, saying the same
+ * thing over and over"). TK Shawn Roache 09:15-09:18 got that line three times - his pin came in as an unreadable attachment and
+ * each one was answered with the picture line; kkkk 08:29-08:30 x2, kiesha 10:27. The line goes out once. After that, or when the
+ * thing they sent was an unreadable attachment during an order, it becomes a plain ask for the location / the shoe name. */
+function noWhichOneLoop(sub, t) {
+  try {
+    if (!/^\s*Which one\?\s*Send me that picture again/i.test(String(t || ''))) return t;
+    const th = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+    const msgs = ((th && th.msgs) || []);
+    const now = Date.now();
+    const recent = msgs.filter(m => m && now - (m.ts || 0) < 20 * 60000);
+    const saidIt = recent.some(m => m.dir === 'out' && /^\s*Which one\?\s*Send me that picture again/i.test(m.text || ''));
+    const lastIn = msgs.filter(m => m && m.dir === 'in' && m.sender !== 'system').slice(-1)[0];
+    const attach = lastIn && /Sent a pin or photo/i.test(lastIn.text || '');
+    if (!saidIt && !attach) return t;
+    const ordering = msgs.some(m => m && m.sender === 'system' && /NEW ORDER|DELIVERY READY/.test(m.text || '') && now - (m.ts || 0) < 12 * 3600 * 1000);
+    const alt = ordering
+      ? "That didn't open on my side 🙈 If it was your location, send your current location: tap 📎 → Location → \"Send your current location\" 📍 If it was a picture, just tell me the shoe name or colour 👟"
+      : "The picture isn't opening on my side 🙈 Tell me the shoe name or colour and your size and I'll check it right now 👟";
+    const altSaid = recent.some(m => m.dir === 'out' && (m.text || '').slice(0, 30) === alt.slice(0, 30));
+    try { record({ headers: {}, body: {} }, { endpoint: 'which-one-loop-cut', sub, saidIt, attach, ordering, altSaid }); } catch (_) {}
+    return altSaid ? "Got it 👍 I'm checking it now 👟" : alt;
+  } catch (_) { return t; }
+}
 function fixShopNumbers(t) {
   try {
     let out = String(t);
