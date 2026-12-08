@@ -4830,6 +4830,9 @@ function fixShopNumbers(t) {
     // 12-07 Shoe Lacky mark sears 824-6703: "That's a personal message, not a shoe question. I passed on your message..." - her own
     // reasoning leaked into the reply. The customer only ever gets the standard line.
     out = out.replace(/^\s*(?:that'?s|this is)\s+a\s+personal\s+message[^.!\n]*[.!]\s*/i, '');
+    // 12-08 TK Stef 814-0902 (Rodney: "kiki answers tho"): missed the driver's call and was told "Call the driver back on 242-803-3126" -
+    // calls to that number reach Kiki's voice line, never the driver. A customer is only ever told the driver will call again.
+    out = out.replace(/[^.!?\n]*\b(?:call|ring|phone)\s+(?:the\s+driver|him|us)\s+(?:back\s+)?(?:on|at)\s+(?:\+?1[\s-]*)?\(?242\)?[\s-]*803[\s-]*3126[^.!?\n]*[.!?]?/gi, ' The driver will call you again, keep your phone close and pick up 🙏').replace(/^\s+/, '');
     for (const full of SHOP_LINE_TAILS) {
       const area = full.slice(0, 3), a = full.slice(3, 6), b = full.slice(6);
       const re = new RegExp('(?<![\\d$])(?:\\+?1[\\s.-]*)?(?:\\(?(\\d{3})\\)?[\\s.-]*)?' + a + '[\\s.-]?' + b + '(?!\\d)', 'g');
