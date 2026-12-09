@@ -8933,6 +8933,12 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             const _shoeLine = (String(_o.text).split('\n').find(l => /^\s*👟/.test(l)) || '').replace(/^\s*👟\s*/, '').replace(/\s+—\s+size\b.*$/i, '');
             _ordImgs = orderShoesFromText(_shoeLine).map(sh => sh.image).filter(Boolean).slice(0, 4);
           }
+          // 12-09 Rodney: "the card still has no dam location" - Valencia typed her directions; the card cut them at 300 chars.
+          const _ins = ((_thO && _thO.msgs) || []).filter(m => m && m.dir === 'in' && m.sender !== 'system' && Date.now() - (m.ts || 0) < 24 * 3600 * 1000);
+          const _locM = [..._ins].reverse().find(m => m.loc || /maps\.google|q=-?\d/.test(m.text || ''));
+          const _addrM = [..._ins].reverse().find(m => /\b(?:street|st|road|rd|close|corner|lane|drive|ave|avenue|house|roundabout|left|right|trim|gate|apartment|apt|near|by the|behind|across|opposite|subdivision|estate|heading)\b/i.test(m.text || '') && String(m.text || '').length > 25);
+          if (_locM) _ordLines += '\n📍 ' + (_locM.loc || (String(_locM.text).match(/https?:\/\/\S+/) || [''])[0]);
+          if (_addrM) _ordLines += '\n🏠 ' + String(_addrM.text).slice(0, 700) + '\n🗺️ https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(_addrM.text).slice(0, 120) + ', Nassau, Bahamas');
         } catch (_) {}
         waSendManager('📍 *' + (ctx.name || 'Customer') + (_pin ? ' just sent a LOCATION PIN' : _when ? ' wants delivery LATER (' + _when + ') — not now' : ' is ready for delivery') + '* — you\'re handling this chat, Kiki is paused'
           + (ctx.store ? '\n🏬 ' + ctx.store : '') + (_ph ? '\n📞 ' + _ph : '')
@@ -13665,6 +13671,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         ].filter(Boolean).join('\n');
         let alertImg = null;
         try { const sh = liveShoeMap()[inp.shoe_id]; if (sh && sh.image) alertImg = sh.image; } catch (_) {}
+        // 12-09 Rodney: the card showed the AF1 High for an AF1 low order, and a 2-pair order carried one picture. The shoes written on
+        // the card win over the id Kiki tagged, and every pair gets its picture.
+        let _extraImgs = [];
+        try {
+          const _ts = orderShoesFromText(String(inp.shoe || '')).filter(x => x && x.image);
+          if (_ts.length) {
+            if (!_ts.some(x => String(x.id) === String(inp.shoe_id))) record(req, { endpoint: 'card-img-from-text', sub, tagged: inp.shoe_id || null, used: _ts.map(x => x.id) });
+            alertImg = _ts[0].image; _extraImgs = _ts.slice(1, 4).map(x => x.image);
+          }
+        } catch (_) {}
         if (!forLater && !staffName) noteOrderForCheckin(sub, { shoe: inp.shoe, size: inp.size, price: inp.price, store: ctx.store, phone: custPhone, ready: !earlyStage });
         // Log it for tonight's "did these go through?" check — but only orders meant for TODAY.
         // A future booking isn't a delivery that can have failed yet, and listing it would be
@@ -13693,6 +13709,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
         let waOk = false;
         try { waOk = await waSendManager(lines, token, alertImg); } catch (_) {}
+        for (const [_xi, _xim] of _extraImgs.entries()) { try { await waSendManager('📷 ' + (inp.customer_name || ctx.name || 'Customer') + ' - pair ' + (_xi + 2) + ' of ' + (_extraImgs.length + 1) + ' (same order)', token, _xim); } catch (_) {} }
         try { require('./shop').addAlert(lines, 'Kiki 🤖', { sub: String(sub), account: ctx.store || '', img: alertImg || '' }); } catch (_) {} // shows on the website Tasks board
         // 📥 Drop the order/delivery straight into the customer's Inbox thread too, so the
         // unified Inbox shows deliveries (not just WhatsApp + the Tasks board). dir:'in' so it
