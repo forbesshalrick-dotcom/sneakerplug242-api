@@ -1620,8 +1620,8 @@
   {
     "id": "airmaxplusptn001",
     "brand": "Nike",
-    "name": "Air Max Plus",
-    "color": "Pink",
+    "name": "Air Max Plus x Patta",
+    "color": "Pink/Silver/Volt",
     "price": 120,
     "sizes": [
       "7",
@@ -2092,7 +2092,7 @@
   {
     "id": "airmaxpluswpkbk001",
     "brand": "Nike",
-    "name": "Air Max Plus x Patta",
+    "name": "Air Max Plus",
     "color": "Pink/Black",
     "price": 120,
     "sizes": [
