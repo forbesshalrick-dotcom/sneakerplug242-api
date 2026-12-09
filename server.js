@@ -4821,7 +4821,7 @@ function noWhichOneLoop(sub, t) {
       : "The picture isn't opening on my side 🙈 Tell me the shoe name or colour and your size and I'll check it right now 👟";
     const altSaid = recent.some(m => m.dir === 'out' && (m.text || '').slice(0, 30) === alt.slice(0, 30));
     try { record({ headers: {}, body: {} }, { endpoint: 'which-one-loop-cut', sub, saidIt, attach, ordering, altSaid }); } catch (_) {}
-    return altSaid ? "Got it 👍 I'm checking it now 👟" : alt;
+    return altSaid ? "Your pictures still aren't opening on my side 🙏 just type the shoe name or the colours and your size 👟" : alt;
   } catch (_) { return t; }
 }
 function fixShopNumbers(t) {
