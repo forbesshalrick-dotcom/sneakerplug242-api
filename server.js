@@ -6370,6 +6370,32 @@ app.post('/alerts/raise', (req, res) => {
   res.json({ ok: true });
 });
 
+/* 👟 THE SHOES ON AN ORDER LINE (Rodney 12-09: "why the hell cant my order card come with the shoe needed for the delivery" - the
+ * paused-chat "ready for delivery" card for Valencia showed only "Last shown: Air Max 95", no picture, no size, no price, and missed
+ * the Jordan 3). Reads "Air Jordan 3 Retro Black/Green + Air Max 95 Black/Camo/Orange" back into live shoes so the card can carry
+ * each picture. A part matches a shoe when every colour word and most model words are in it. */
+function orderShoesFromText(line) {
+  const out = [];
+  try {
+    const tok = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const live = Object.values(liveShoeMap());
+    for (const part of String(line || '').split(/\s+\+\s+|\s*,\s*(?=(?:air|nike|jordan|new balance|asics|nb)\b)/i)) {
+      const pt = new Set(tok(part.replace(/[—-]\s*size.*$/i, '')));
+      let best = null, bestScore = 0;
+      for (const sh of live) {
+        const ct = tok(sh.color), nt = tok(sh.name).filter(w => !/^(nike|air|retro|the|new|balance)$/.test(w)), kt = tok(sh.nickname);
+        const colourOk = (ct.length && ct.every(w => pt.has(w))) || (kt.length && kt.every(w => pt.has(w)));
+        if (!colourOk || !nt.length) continue;
+        const nHit = nt.filter(w => pt.has(w)).length;
+        if (nHit < Math.min(2, nt.length)) continue;
+        const score = nHit * 2 + ct.filter(w => pt.has(w)).length + kt.filter(w => pt.has(w)).length - (nt.length - nHit) * 2 + (Array.isArray(sh.sizesRaw || sh.sizes) && (sh.sizesRaw || sh.sizes).length ? 0.5 : 0);
+        if (score > bestScore) { best = sh; bestScore = score; }
+      }
+      if (best && !out.includes(best)) out.push(best);
+    }
+  } catch (_) {}
+  return out;
+}
 async function waSendManager(text, token, image) {
   if (isIgnoredOrderCard(text)) return { ok: true, ignored: true };
   let ok = false;
@@ -8897,12 +8923,24 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _allW = _prevC.concat(_w ? [_w] : []).join(' / ');
         const _when = (_allW.match(/\b(?:after|around|by|at|before)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm|o'?clock)?|\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\btomorrow\b|\btonight\b|\blater\b|\bthis (?:evening|afternoon)\b|\bwhen i (?:get|reach) (?:home|back|off)\b/i) || [])[0];
         const _lastK = [..._hc].reverse().find(m => m && m.role === 'assistant' && typeof m.content === 'string' && !/^\(not answered/.test(m.content));
+        // The ORDER itself (shoe, size, price) and each shoe's picture, from the last order card in this chat.
+        let _ordLines = '', _ordImgs = [];
+        try {
+          const _thO = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          const _o = [...((_thO && _thO.msgs) || [])].reverse().find(m => m && m.sender === 'system' && /NEW ORDER|DELIVERY READY/.test(m.text || '') && Date.now() - (m.ts || 0) < 24 * 3600 * 1000);
+          if (_o) {
+            _ordLines = String(_o.text).split('\n').filter(l => /^\s*(?:👟|💰)/.test(l)).join('\n');
+            const _shoeLine = (String(_o.text).split('\n').find(l => /^\s*👟/.test(l)) || '').replace(/^\s*👟\s*/, '').replace(/\s+—\s+size\b.*$/i, '');
+            _ordImgs = orderShoesFromText(_shoeLine).map(sh => sh.image).filter(Boolean).slice(0, 4);
+          }
+        } catch (_) {}
         waSendManager('📍 *' + (ctx.name || 'Customer') + (_pin ? ' just sent a LOCATION PIN' : _when ? ' wants delivery LATER (' + _when + ') — not now' : ' is ready for delivery') + '* — you\'re handling this chat, Kiki is paused'
           + (ctx.store ? '\n🏬 ' + ctx.store : '') + (_ph ? '\n📞 ' + _ph : '')
           + (_allW && !_pin ? '\n💬 "' + _allW.slice(0, 300) + '"' : '')
           + (_lastK ? '\n🗣️ We last said: "' + String(_lastK.content).slice(0, 200) + '"' : '')
-          + (_rs && _rs.names && _rs.names.length ? '\n👟 Last shown: ' + _rs.names.slice(0, 2).join(', ') : '')
-          + (ctx.chatUrl ? '\n💬 Open the chat: ' + ctx.chatUrl : ''), token).catch(() => {});
+          + (_ordLines ? '\n' + _ordLines : (_rs && _rs.names && _rs.names.length ? '\n👟 Last shown: ' + _rs.names.slice(0, 2).join(', ') : ''))
+          + (ctx.chatUrl ? '\n💬 Open the chat: ' + ctx.chatUrl : ''), token, _ordImgs[0] || undefined).catch(() => {});
+        for (const _im of _ordImgs.slice(1)) waSendManager('📷 ' + (ctx.name || 'Customer') + ' - pair ' + (_ordImgs.indexOf(_im) + 1) + ' of ' + _ordImgs.length, token, _im).catch(() => {});
       }
     } catch (_) {}
     // Keep Kiki's memory in sync while a human handles it: fold the customer's words
