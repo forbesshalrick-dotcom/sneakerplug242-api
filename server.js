@@ -4441,12 +4441,16 @@ async function _sendShoePhotos(sub, ids, token, groups = null, leadIn = '', phot
           // Never "in a 14" when we stop at a 13: only a size the album could really be in.
           let _carried = true; try { const _have = sizesWeStock(); _carried = !_have.size || String((_cs && _cs.size) || '').split('/').some(x => _have.has(parseFloat(x))); } catch (_) {}
           if (_cs && _cs.size && _carried) { what = 'a ' + _cs.size; _fbSize = true; }
+          // 12-09 Shoe Lacky menda ("7 or 8") and TK K2 ("9-9.5"): two sizes asked, the closing fell to the size most pictures share and
+          // said "This is what we have in a 5.5". Two or more sizes from the customer are named back as they gave them.
+          const _multi = String((_cs && _cs.size) || '').split(/[\/,&]|\bor\b/).map(x => x.trim()).filter(x => /^\d{1,2}(?:\.5)?$/.test(x));
+          if (_multi.length >= 2 && _cs && _cs.fromCustomer) { what = 'your ' + _multi.join(' & '); _fbSize = false; }
           /* 11-20 TK 805-0509: "I don't wear 8" got a 72-pair album of 9s and 9.5s that closed "This is what we have in a 8" -
            * the saved size was the stale 8 from the AF1 offer. The fallback size must be one a fair share (30%+) of the pictures come in (11-21 Shoebox 451-5156 asked 9 and got "in a 9.5" over a 9s+9.5s album at 60%);
            * otherwise name the size the most pictures come in. */
           try {
             const _ws = went.map(sh => (sh.sizesRaw || sh.sizes || []).map(z => String(parseFloat(z))));
-            if (_ws.length) {
+            if (_ws.length && !/^your /.test(what)) {
               const _share = (z) => _ws.filter(a => a.includes(String(parseFloat(z)))).length / _ws.length;
               const _cur = (what.match(/^a (\d{1,2}(?:\.5)?)$/) || [])[1];
               // 11-24 TK Belt2Ass 558-7429: saved size 8.5, asked "What u got in 9", got 33 size-9 pictures closed "in a 8.5" - many 9s
