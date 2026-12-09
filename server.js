@@ -5754,6 +5754,9 @@ const noPickupTick = setInterval(() => {
       if (!(lastIn > lastOut)) continue;                    // they are not actually waiting
       if (now - lastIn < NO_PICKUP_AFTER_MS) continue;      // give the human a fair chance first
       if (now - lastIn > NO_PICKUP_STALE_MS) continue;      // too old to be a live wait — see above
+      // 12-09 Rodney ("kiki still sending this shit"): "Thanks", "Ok", "K", a thumbs-up or an unreadable attachment is not a
+      // question - nobody owes them an answer, so no "NOBODY PICKED UP" for it.
+      if (/^\s*(?:ok+|okay+|k+|kk|thanks?|thank you|ty|yes|yh+|yeah|cool|bet|alright|aight|ight|👍|🙏|✊|❤️|📎 Sent a pin or photo[^\n]*)[\s!.🙏👍]*$/i.test(String(lastInText || ''))) continue;
       const prev = noPickupAlerted.get(t.sub) || 0;
       if (now - prev < NO_PICKUP_REALERT_MS) continue;
       noPickupAlerted.set(t.sub, now);
@@ -7109,7 +7112,7 @@ function askAboutDeliveries(list) {
 // Nothing answered after the last ask goes quiet. It still shows in the 9 PM end-of-day list
 // and `DONE 5` still works on it by number — it just stops being chased and stops blocking
 // every bare "done" for the rest of the day.
-const DELIVERY_MAX_ASKS = 5;
+const DELIVERY_MAX_ASKS = 1;   // 12-09 Rodney: the 'STILL NEED AN ANSWER' repeats were spam - ask once, then the 9 PM list
 function retireStaleDeliveries() {
   const now = Date.now();
   let n = 0;
