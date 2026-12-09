@@ -6296,7 +6296,7 @@ function isIgnoredOrderCard(text) {
   const digits = t.replace(/[^0-9]/g, ' ');
   return IGNORE_ORDER_PHONES.some(p => new RegExp('(?:^|\\D)(?:1?242)?' + p + '(?:\\D|$)').test(t.replace(/[\s()+-]/g, '')) || digits.includes(p));
 }
-function queueForOwner(text, title, noLink) {
+function queueForOwner(text, title, noLink, imgs) {
   try {
     let t = String(text || '').trim();
     if (!t) return;
@@ -6322,7 +6322,10 @@ function queueForOwner(text, title, noLink) {
       if (job && job.id) t += '\n\n👉 Tap when it\'s done: https://' + WEBSITE + '/j/' + job.id;
     } catch (_) {}
     ownerQueue.unshift({ id: now.toString(36) + Math.random().toString(36).slice(2, 8),
-                         at: now, atISO: new Date(now).toISOString(), text: t, raw, tries: 0 });
+                         at: now, atISO: new Date(now).toISOString(), text: t, raw, tries: 0,
+                         // 📸 Rodney 12-09: "you're still not sending the photos to the group" - the drivers' group is fed by this
+                         // queue (Mac owner-alerts), and it only ever carried text. The shoe picture now rides with the card.
+                         imgs: (Array.isArray(imgs) ? imgs : []).filter(Boolean).map(String).slice(0, 4) });
     if (ownerQueue.length > 50) ownerQueue.length = 50;
     saveOwnerQueue();
   } catch (_) {}
@@ -6338,7 +6341,7 @@ app.get('/alerts/for-owner', (req, res) => {
   saveOwnerQueue();
   const out = live.slice().reverse().slice(0, 10);
   for (const q of out) q.tries++;
-  res.json({ ok: true, count: out.length, alerts: out.map(q => ({ id: q.id, at: q.atISO, tries: q.tries, text: q.text })) });
+  res.json({ ok: true, count: out.length, alerts: out.map(q => ({ id: q.id, at: q.atISO, tries: q.tries, text: q.text, imgs: q.imgs || [] })) });
 });
 app.post('/alerts/ack', (req, res) => {
   if (req.query.key !== DEBUG_KEY && (req.body || {}).key !== DEBUG_KEY) return res.status(403).json({ error: 'bad key' });
@@ -6408,7 +6411,7 @@ async function waSendManager(text, token, image) {
       if (recent.length > 120) recent.length = 120;
       // Park it for the Mac bot regardless of what ManyChat said - it has reported success while
       // he saw nothing. The bot sends to the drivers' group and acks, or the item stays queued.
-      try { queueForOwner(text); } catch (_) {}
+      try { queueForOwner(text, undefined, undefined, image ? [String(image)] : []); } catch (_) {}
       if (!ok) {
         console.error('[manager-alert] DID NOT REACH HIM:', String(text || '').slice(0, 80));
         // The alert genuinely did not land. NOW the window is worth raising — and only
