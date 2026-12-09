@@ -18186,9 +18186,22 @@ app.post('/inbox/order-card', async (req, res) => {
   let _rc = []; try { _rc = receiptLinesFor(sub); } catch (_) {}
   const lines = '🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY* — please facilitate\n' + body + (_rc.length ? '\n' + _rc.join('\n') : '') + (store ? '\n🏬 ' + store : '');
   let waOk = false, staffOk = false;
-  try { waOk = await waSendManager(lines, (store && storeTokens.get(store)) || lastToken || process.env.MANYCHAT_TOKEN, null); } catch (_) {}
-  try { require('./shop').addAlert(lines, 'Kiki 🤖', { sub, account: store }); } catch (_) {}
-  try { const r = await require('./shop').blastOnDuty(lines, null); staffOk = Array.isArray(r) && r.some(x => x && x.ok); } catch (_) {}
+  /* 📸 THE PICTURE OF EVERY SHOE ON THE CARD (Rodney 12-09: "they need to start sending the damn actual shoe the person order" - the
+   * hand-posted card went out as text with a link, the driver kept asking him "which one"). Images come from b.images, any card links
+   * in the text, and the shoes named on the 👟 line; the first rides with the card, the rest follow as "pair 2 of N". */
+  let imgs = [];
+  try {
+    if (Array.isArray(b.images)) imgs.push(...b.images.map(String));
+    imgs.push(...(body.match(/https?:\/\/\S+\.(?:jpe?g|png|webp)/gi) || []));
+    const _sl = (body.split('\n').find(l => /^\s*👟/.test(l)) || '').replace(/^\s*👟\s*/, '');
+    if (_sl) imgs.push(...orderShoesFromText(_sl.replace(/\bsize\s*\d+(?:\.5)?/gi, ' ')).map(x => x.image).filter(Boolean));
+    imgs = [...new Set(imgs)].slice(0, 4);
+  } catch (_) {}
+  const _tk = (store && storeTokens.get(store)) || lastToken || process.env.MANYCHAT_TOKEN;
+  try { waOk = await waSendManager(lines, _tk, imgs[0] || null); } catch (_) {}
+  for (const [i, im] of imgs.slice(1).entries()) { try { await waSendManager('📷 ' + (body.match(/👤\s*([^\n]+)/) || [, 'Same order'])[1] + ' - pair ' + (i + 2) + ' of ' + imgs.length, _tk, im); } catch (_) {} }
+  try { require('./shop').addAlert(lines, 'Kiki 🤖', { sub, account: store, img: imgs[0] || '' }); } catch (_) {}
+  try { const r = await require('./shop').blastOnDuty(lines, imgs[0] || null); staffOk = Array.isArray(r) && r.some(x => x && x.ok); } catch (_) {}
   try { inboxRecord(store, sub, { dir: 'in', sender: 'system', text: '🛵 DELIVERY READY (by hand)\n' + body }); } catch (_) {}
   record(req, { endpoint: 'order-card-by-hand', sub, store, waOk, staffOk });
   res.json({ ok: true, waOk, staffOk });
