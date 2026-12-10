@@ -10311,7 +10311,18 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         } else if (!_hasPin && !((_th && _th.msgs) || []).slice(-60).some(m => m && /\b(?:freeport|grand bahama|exuma|abaco|eleuthera|andros|bimini|inagua|long island|cat island|harbou?r island|san salvador|acklins|crooked island|mayaguana|ragged island|berry islands|rum cay|spanish wells)\b/i.test(String(m.text || '')))) {
           // (11-29 TK Hilfiger, San Salvador by plane: an island order has no driver and no pin - this line told him to send his location.)
           record(req, { endpoint: 'no-pin-driver-talk-replaced', sub, store: ctx.store || '', text: turnText.slice(0, 160) });
-          turnText = 'Just need your location pin so the driver knows exactly where to bring it 📍 Tap 📎 (or ＋) → Location → Send your current location';
+          /* 🔁 NEVER ASK FOR THE PIN AGAIN AND AGAIN (Rodney 12-09, TK Leisha 828-8342: she sent her pin 4 times, ManyChat dropped
+           * every one, and this line went out ~10 times - "you've already gotten the location for the 100th time", "i'm getting fed
+           * up"; she told the driver the system is bullshit). A tried pin = ask ONCE for a typed street; a typed address on file or
+           * the ask already made = no more location asks at all. */
+          const _recent = ((_th && _th.msgs) || []).filter(m => m && Date.now() - (m.ts || 0) < 6 * 3600e3);
+          const _triedPin = _recent.some(m => m.sender === 'customer' && /Sent a pin or photo/i.test(m.text || ''));
+          const _typedAddr = _recent.some(m => m.sender === 'system' && /DELIVERY READY/.test(m.text || '') && /📍\s*(?!\(no location|not sent)[^\n]{6,}/.test(m.text || '') && !/location pin to come/i.test(m.text || ''));
+          const _askedType = _recent.some(m => m.sender !== 'customer' && m.sender !== 'system' && /type (?:the |your )?street/i.test(m.text || ''));
+          const _askedPin = _recent.filter(m => m.sender !== 'customer' && m.sender !== 'system' && /Just need your location pin/i.test(m.text || '')).length;
+          if (_typedAddr || (_triedPin && _askedType)) turnText = "I've passed your message to the driver 🙏 he'll call you when he's close, keep your phone near you 👟";
+          else if (_triedPin || _askedPin >= 1) turnText = "Your location isn't opening on our side 🙏 please just type your street and a landmark near you, and the driver will come straight there 👟";
+          else turnText = 'Just need your location pin so the driver knows exactly where to bring it 📍 Tap 📎 (or ＋) → Location → Send your current location';
         }
       } catch (_) {}
     }
