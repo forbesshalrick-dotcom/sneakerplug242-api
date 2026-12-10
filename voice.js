@@ -371,7 +371,7 @@ async function pullRetellCalls(limit = 60, note = () => {}) {
   const key = (process.env.RETELL_API_KEY || '').trim();
   if (!key) return { ok: false, why: 'RETELL_API_KEY not set' };
   try {
-    const r = await fetch('https://api.retellai.com/v2/list-calls', {
+    const r = await fetch('https://api.retellai.com/v3/list-calls', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ limit: Math.max(1, Math.min(500, limit)) }),
@@ -379,7 +379,7 @@ async function pullRetellCalls(limit = 60, note = () => {}) {
     });
     if (!r.ok) return { ok: false, status: r.status, why: (await r.text()).slice(0, 160) };
     const data = await r.json();
-    const rows = Array.isArray(data) ? data : (data.calls || []);
+    const rows = Array.isArray(data) ? data : (data.items || data.calls || []);
     let added = 0;
     for (const c of rows) {
       if (!c || c.call_type !== 'phone_call') continue;   // web calls are logged by the bridge
