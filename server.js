@@ -13519,6 +13519,32 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             }
           }
         } catch (_) {}
+        /* 🔎 CARD SHOE vs WHAT THE CUSTOMER ASKED FOR (Rodney 12-09, TK Mr Cash 818-4385: asked "size 12 in all white concords",
+         * Kiki sent an 8-picture album, he said "This one is cool" (tag lost) and Kiki booked a Dunk Panda - Rodney drove it out
+         * and the customer said wrong shoe; the 4th time). If the customer's own words in the last 2 h name a model / nickname the
+         * card shoe is NOT, and never name the card shoe's model, the card is flagged and Kiki must confirm with the picture. */
+        try {
+          const _th = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          const _said = ((_th && _th.msgs) || []).filter(m => m && m.dir === 'in' && m.sender !== 'system' && m.text && Date.now() - (m.ts || 0) < 2 * 3600e3).map(m => String(m.text).toLowerCase()).join(' \n ');
+          const _MODELS = [
+            ['concord', /\bconcords?\b/], ['cdg', /\bcdg\b|comme/], ['bred', /\bbred\b/], ['panda', /\bpandas?\b/], ['cement', /\bcement\b/],
+            ['jordan 11', /\b(?:jordan|j|aj)\s*11s?\b|\b11s\b/], ['jordan 4', /\b(?:jordan|j|aj)\s*4s?\b|\b4s\b/], ['jordan 3', /\b(?:jordan|j|aj)\s*3s?\b/],
+            ['jordan 5', /\b(?:jordan|j|aj)\s*5s?\b/], ['jordan 12', /\b(?:jordan|j|aj)\s*12s\b/], ['jordan 1', /\b(?:jordan|j|aj)\s*1s?\b(?!\.|\d)/],
+            ['dunk', /\bdunks?\b/], ['air force', /\bair ?force|\baf1|\bforces\b/], ['tn', /\btns?\b|air ?max ?plus/], ['vomero', /\bvomero/],
+            ['9060', /\b9060\b/], ['1906', /\b1906\b/], ['2000', /\b2000\b/], ['air max 97', /\b97s?\b/], ['air max 95', /\b95s?\b/], ['air max 90', /\b90s?\b/], ['asics', /\basics\b/],
+          ];
+          const _cardTxt = (String(inp.shoe || '') + ' ' + (inp.shoe_id != null && liveShoeMap()[String(inp.shoe_id)] ? displayName(liveShoeMap()[String(inp.shoe_id)]) + ' ' + String(liveShoeMap()[String(inp.shoe_id)].nickname || '') : '')).toLowerCase();
+          if (_said && _cardTxt.trim()) {
+            const _asked = _MODELS.filter(([, re]) => re.test(_said)).map(([k]) => k);
+            const _card = _MODELS.filter(([, re]) => re.test(_cardTxt)).map(([k]) => k);
+            const _clash = _asked.filter(k => !_card.includes(k));
+            if (_clash.length && _card.length && !_card.some(k => _asked.includes(k))) {
+              record(req, { endpoint: 'card-shoe-vs-asked', sub, card: _cardTxt.slice(0, 80), asked: _clash });
+              inp.shoe = String(inp.shoe || '') + ' ⚠️ CHECK: customer asked for ' + _clash.join(' / ').toUpperCase() + ' - confirm the exact shoe before driving';
+              inp._shelfNote = (inp._shelfNote ? inp._shelfNote + ' ' : '') + 'The customer earlier asked for ' + _clash.join(' / ') + ', but this order is for a different shoe. Before anything else, send the customer the picture of the shoe you booked and ask plainly "Just to be sure, this is the one you want? 👇" - never assume a bare "this one" pointed at it.';
+            }
+          }
+        } catch (_) {}
         // Pull the customer's WhatsApp number so staff can call/message them for the
         // drop-off. Prefer what Kiki passed or the request field; else ask ManyChat.
         let custPhone = inp.customer_phone || getPhone(req);
