@@ -7748,7 +7748,7 @@ function adPrice(sh, store, sub) {
   try {
     // The shoe passed in can be a catalog.json row with stale sizes (12-11 Maliyah: AM95 White/Grey/Pink 5.5 single quoted $100) -
     // count the LIVE pairs for that id.
-    let _live = null; try { _live = sh && liveShoeMap()[sh.id]; } catch (_) {}
+    let _live = null; try { _live = sh && Object.values(liveShoeMap()).find(x => x && String(x.id) === String(sh.id)); } catch (_) {}
     const _one = ((_live || sh) && ((_live || sh).sizesRaw || (_live || sh).sizes) || []); const _n = Array.isArray(_one) ? _one.length : 0;
     if (_n === 1 && /^nike$/i.test(String(sh.brand || '').trim()) && !/jordan/i.test(String(sh.name || '')) && _p > 80) return 80;
   } catch (_) {}
