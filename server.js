@@ -8951,7 +8951,12 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           if (_locM) _ordLines += '\n📍 ' + (_locM.loc || (String(_locM.text).match(/https?:\/\/\S+/) || [''])[0]);
           if (_addrM) _ordLines += '\n🏠 ' + String(_addrM.text).slice(0, 700) + '\n🗺️ https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(_addrM.text).slice(0, 120) + ', Nassau, Bahamas');
         } catch (_) {}
-        waSendManager('📍 *' + (ctx.name || 'Customer') + (_pin ? ' just sent a LOCATION PIN' : _when ? ' wants delivery LATER (' + _when + ') — not now' : ' is ready for delivery') + '* — you\'re handling this chat, Kiki is paused'
+        // 12-11 Rodney: "if location ready why not send the card dude wtf" - Mitchell's pin landed while Kiki was paused and the group got
+        // "just sent a LOCATION PIN - you're handling this chat", which does not read as a job. A pin on a chat that has an order (shoe
+        // line) is a full DELIVERY READY card, same headline as an unpaused chat.
+        const _isJob = _pin && /👟/.test(_ordLines) && /📍/.test(_ordLines) && !_when;
+        waSendManager((_isJob ? '🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY* — please facilitate\n👤 ' + (ctx.name || 'Customer')
+          : '📍 *' + (ctx.name || 'Customer') + (_pin ? ' just sent a LOCATION PIN' : _when ? ' wants delivery LATER (' + _when + ') — not now' : ' is ready for delivery') + '* — you\'re handling this chat, Kiki is paused')
           + (ctx.store ? '\n🏬 ' + ctx.store : '') + (_ph ? '\n📞 ' + _ph : '')
           + (_allW && !_pin ? '\n💬 "' + _allW.slice(0, 300) + '"' : '')
           + (_lastK ? '\n🗣️ We last said: "' + String(_lastK.content).slice(0, 200) + '"' : '')
