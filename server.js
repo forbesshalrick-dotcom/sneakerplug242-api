@@ -3654,8 +3654,9 @@ function liveShoeMap() {
       if (!sizesRaw.length) return;
       // 🏷️ NIKE SINGLES $80 (Rodney 12-09/12-11): a Nike shoe (not a Jordan) with ONE pair left sells at $80. The stock app still says
       // $100, so Kiki quoted Small-J $100 for the last AF1 Red/White 7 straight off the $80 singles ad. NB/ASICS/Jordans unchanged.
+      // Only the $100 Nikes drop to $80 - 12-11 Rodney: "lol that airmax 95 sells for 130" (Brown/Pink/Red 11, one pair left).
       let _pr = o.price != null ? +o.price : 100;
-      if (sizesRaw.length === 1 && /^nike$/i.test(String(o.brand || '').trim()) && !/jordan/i.test(String(o.name || '')) && _pr > 80) _pr = 80;
+      if (sizesRaw.length === 1 && /^nike$/i.test(String(o.brand || '').trim()) && !/jordan/i.test(String(o.name || '')) && _pr > 80 && _pr <= 100) _pr = 80;
       map[k] = { id: o.id, brand: o.brand || '', name: o.name, color: o.color || '', nickname: o.nickname || '', image: img,
         price: _pr, sizes: sizesRaw.slice(), sizesRaw, advertised: !!o.advertised, sale: !!o.sale, wasPrice: o.wasPrice != null ? o.wasPrice : null };
     });
@@ -7750,7 +7751,7 @@ function adPrice(sh, store, sub) {
     // count the LIVE pairs for that id.
     let _live = null; try { _live = sh && Object.values(liveShoeMap()).find(x => x && String(x.id) === String(sh.id)); } catch (_) {}
     const _one = ((_live || sh) && ((_live || sh).sizesRaw || (_live || sh).sizes) || []); const _n = Array.isArray(_one) ? _one.length : 0;
-    if (_n === 1 && /^nike$/i.test(String(sh.brand || '').trim()) && !/jordan/i.test(String(sh.name || '')) && _p > 80) return 80;
+    if (_n === 1 && /^nike$/i.test(String(sh.brand || '').trim()) && !/jordan/i.test(String(sh.name || '')) && _p > 80 && _p <= 100) return 80;
   } catch (_) {}
   return _p;
 }
