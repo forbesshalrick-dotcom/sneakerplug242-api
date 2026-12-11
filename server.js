@@ -3652,8 +3652,12 @@ function liveShoeMap() {
       const _miss = SHELF_MISSING[String(o.id)];
       const sizesRaw = _miss ? sz.filter(z => !_miss.some(m => parseFloat(m) === parseFloat(z))) : sz.slice();
       if (!sizesRaw.length) return;
+      // 🏷️ NIKE SINGLES $80 (Rodney 12-09/12-11): a Nike shoe (not a Jordan) with ONE pair left sells at $80. The stock app still says
+      // $100, so Kiki quoted Small-J $100 for the last AF1 Red/White 7 straight off the $80 singles ad. NB/ASICS/Jordans unchanged.
+      let _pr = o.price != null ? +o.price : 100;
+      if (sizesRaw.length === 1 && /^nike$/i.test(String(o.brand || '').trim()) && !/jordan/i.test(String(o.name || '')) && _pr > 80) _pr = 80;
       map[k] = { id: o.id, brand: o.brand || '', name: o.name, color: o.color || '', nickname: o.nickname || '', image: img,
-        price: o.price != null ? +o.price : 100, sizes: sizesRaw.slice(), sizesRaw, advertised: !!o.advertised, sale: !!o.sale, wasPrice: o.wasPrice != null ? o.wasPrice : null };
+        price: _pr, sizes: sizesRaw.slice(), sizesRaw, advertised: !!o.advertised, sale: !!o.sale, wasPrice: o.wasPrice != null ? o.wasPrice : null };
     });
   } catch (_) {}
   return map;
