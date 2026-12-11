@@ -7742,6 +7742,16 @@ function storeModelPrice(sh, store) {
   } catch (_) { return 0; }
 }
 function adPrice(sh, store, sub) {
+  const _p = adPriceRaw(sh, store, sub);
+  // 🏷️ Nike singles $80 (12-11): the ad lists and model prices said $100 for the last AF1 Red/White 7 (Small-J, Shoebox) even after
+  // liveShoeMap was fixed. A Nike (not Jordan) with one pair left never quotes above $80.
+  try {
+    const _one = (sh && (sh.sizesRaw || sh.sizes) || []); const _n = Array.isArray(_one) ? _one.length : 0;
+    if (_n === 1 && /^nike$/i.test(String(sh.brand || '').trim()) && !/jordan/i.test(String(sh.name || '')) && _p > 80) return 80;
+  } catch (_) {}
+  return _p;
+}
+function adPriceRaw(sh, store, sub) {
   try { if (!store && sub) store = storeOfSub(sub); } catch (_) {}
   try { const _mp = storeModelPrice(sh, store); if (_mp) return _mp; } catch (_) {}
   // The line's sale price wins - for a customer who asked for it or sent the ad (Rodney 10-31, TK Ronnie 821-1200 sent the $100 black AF1 ad and got "it's $120": "we should honor it"; Raynaldow, who never asked, must pay $120).
