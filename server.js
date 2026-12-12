@@ -9823,12 +9823,17 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       const _lastPing = orderStatusPingAt.get(String(sub)) || 0;
       if (Date.now() - _lastPing > 15 * 60000) {
         orderStatusPingAt.set(String(sub), Date.now());
-        const _ph = _oc.phone ? ('+' + _oc.phone) : '';
+        /* 12-12 Maliyah 558-3427: the card showed "+4281328" (a stray number) and Kiki's own "(SYSTEM: ...)" note as her words.
+         * A WhatsApp chat id IS the phone; the customer's words are shown without the SYSTEM notes. */
+        let _phn = /^1\d{10}$/.test(String(sub)) ? String(sub) : String(_oc.phone || '').replace(/\D/g, '');
+        if (_phn.length === 7) _phn = '1242' + _phn; else if (_phn.length === 10 && _phn.startsWith('242')) _phn = '1' + _phn;
+        const _ph = _phn ? ('+' + _phn) : '';
+        const _said = String(customerWordsOnly(String(userText || ''))).replace(/\(SYSTEM:[^)]*\)?/g, '').replace(/\s+/g, ' ').trim();
         queueForOwner('🛒 *ORDER STILL WAITING — customer asking*\n'
-          + '👤 ' + (ctx.name || sub) + (_ph ? ('  ' + _ph + '  (wa.me/' + _oc.phone + ')') : '') + '\n'
+          + '👤 ' + (ctx.name || sub) + (_ph ? ('  ' + _ph + '  (wa.me/' + _phn + ')') : '') + '\n'
           + '👟 ' + (_oc.shoe || 'their order') + (_oc.size ? (' — size ' + _oc.size) : '') + (_oc.store ? ('  🏬 ' + _oc.store) : '') + '\n'
-          + '💬 "' + String(userText).replace(/\s+/g, ' ').slice(0, 160) + '"\n'
-          + '⚠️ Kiki told them you will confirm. Answer them yourself — she does not know where the shoe is.', 'Order still waiting', true);
+          + '💬 Customer said: "' + (_said || '(a sticker or picture)').slice(0, 200) + '"\n'
+          + '⚠️ They are asking about this order and Kiki cannot answer it. Answer them yourself.', 'Order still waiting', true);
         record(req, { endpoint: 'order-status-ping', sub, store: ctx.store || '', text: String(userText).slice(0, 80) });
       }
     }
