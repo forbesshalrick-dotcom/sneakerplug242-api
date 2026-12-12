@@ -13567,13 +13567,20 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             ['jordan 5', /\b(?:jordan|j|aj)\s*5s?\b/], ['jordan 12', /\b(?:jordan|j|aj)\s*12s\b/], ['jordan 1', /\b(?:jordan|j|aj)\s*1s?\b(?!\.|\d)/],
             ['dunk', /\bdunks?\b/], ['air force', /\bair ?force|\baf1|\bforces\b/], ['tn', /\btns?\b|air ?max ?plus/], ['vomero', /\bvomero/],
             ['9060', /\b9060\b/], ['1906', /\b1906\b/], ['2000', /\b2000\b/], ['air max 97', /\b97s?\b/], ['air max 95', /\b95s?\b/], ['air max 90', /\b90s?\b/], ['asics', /\basics\b/],
+            // 12-12 TK GHOST 556-6676: asked "green an black new balance" then "green an black Jordan 4s", picked + confirmed the NB 1906 -
+            // the card still said "CHECK: customer asked for JORDAN 4". A brand he named counts as asked.
+            ['new balance', /\bnew ?balance\b|\bnb\b/], ['crocs', /\bcrocs?\b/],
           ];
           const _cardTxt = (String(inp.shoe || '') + ' ' + (inp.shoe_id != null && liveShoeMap()[String(inp.shoe_id)] ? displayName(liveShoeMap()[String(inp.shoe_id)]) + ' ' + String(liveShoeMap()[String(inp.shoe_id)].nickname || '') : '')).toLowerCase();
           if (_said && _cardTxt.trim()) {
             const _asked = _MODELS.filter(([, re]) => re.test(_said)).map(([k]) => k);
             const _card = _MODELS.filter(([, re]) => re.test(_cardTxt)).map(([k]) => k);
             const _clash = _asked.filter(k => !_card.includes(k));
-            if (_clash.length && _card.length && !_card.some(k => _asked.includes(k))) {
+            // A "Just to be sure, this is the one?" picture answered yes = confirmed; no warning.
+            const _msgs = ((_th && _th.msgs) || []); let _confirmed = false;
+            for (let i = _msgs.length - 1; i >= 0; i--) { const m = _msgs[i]; if (!m || m.sender === 'system') continue;
+              if (m.dir === 'out' && /just to be sure|is this the right shoe|this is the one you (?:want|picked)/i.test(m.text || '')) { _confirmed = _msgs.slice(i + 1).some(x => x && x.dir === 'in' && /^\s*(?:yes|yeah|yea|yep|yup|ya|ok|okay|that one|correct|right)\b/i.test(x.text || '')); break; } }
+            if (!_confirmed && _clash.length && _card.length && !_card.some(k => _asked.includes(k))) {
               record(req, { endpoint: 'card-shoe-vs-asked', sub, card: _cardTxt.slice(0, 80), asked: _clash });
               inp.shoe = String(inp.shoe || '') + ' ⚠️ CHECK: customer asked for ' + _clash.join(' / ').toUpperCase() + ' - confirm the exact shoe before driving';
               inp._shelfNote = (inp._shelfNote ? inp._shelfNote + ' ' : '') + 'The customer earlier asked for ' + _clash.join(' / ') + ', but this order is for a different shoe. Before anything else, send the customer the picture of the shoe you booked and ask plainly "Just to be sure, this is the one you want? 👇" - never assume a bare "this one" pointed at it.';
