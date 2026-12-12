@@ -17955,9 +17955,18 @@ app.post('/ycloud/webhook', async (req, res) => {
           || (/in\s*stock\s*now/i.test(hl + ' ' + bd) ? KNOWN_ADS['120252621846590542'] : '') || '';
         if (_known) record(req, { endpoint: 'known-ad', sub: from, ad: String(rf.source_id || rf.sourceId || '') });
         try { adTapNote.set(String(from), { at: Date.now(), text: _known || '' }); } catch (_) {}
+        /* 🐶 PUPPY VIDEO AD (Rodney 12-12: posted a Shih Tzu puppy video ad on The Shoebox 815-783-2764). Its opener is the same
+         * "more info" line as the shoe ads, so the ad's text/picture decides: puppy words = puppy sale, a dog in the picture = puppy sale. */
+        const _pupAd = /\b(?:pupp(?:y|ies)|pups?|dogs?|shih ?tzu)\b/i.test(hl + ' ' + bd);
+        const _PUP = 'PUPPIES, not shoes. Facts, nothing else: 2 male SHIH TZU puppies, about 2 months old, $500 each, in Nassau, they can come see them. Do NOT promise shots, papers or delivery. Sell them like a shoe: ask when they are available and where to meet, get their location pin. No shoe talk, no sizes, no shoe pictures';
+        if (_pupAd) {
+          try { queueForOwner('🐶 *PUPPY AD ENQUIRY*\n📞 +' + String(from).replace(/\D/g, '') + '\n👉 tapped the puppy ad - Kiki is selling it.', 'Puppy enquiry', true); } catch (_) {}
+          text = '(SYSTEM: this customer opened the chat by tapping our PUPPY AD - they are asking about the ' + _PUP + '.) ' + String(text || '');
+        } else
         text = '(SYSTEM: this customer opened the chat by tapping one of OUR ADS' + (_known ? ' - ' + _known : '')
           + (hl ? ' - ad headline "' + hl + '"' : '') + (bd ? ', ad text "' + bd + '"' : '') + '. '
           + (gotAdPic ? 'The attached picture IS that ad, not a photo they took. ' : '')
+          + (gotAdPic ? 'If that ad picture shows PUPPIES or a dog and no shoes, they are asking about the ' + _PUP + '. Otherwise: ' : '')
           + 'The shoes in that ad are what they are asking about - name THOSE shoes. Any price printed on the ad IS the price, honour it. '
           + 'Do NOT send the whole size album: tell them which of the ad shoes we have (in their size if they gave one) with the price, '
           + 'and ask their size if you need it.) ' + String(text || '');
