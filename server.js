@@ -13640,7 +13640,12 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             record(req, { endpoint: 'try-on-card-one-price', sub, was: _pn, now: inp.price });
           }
         } catch (_) {}
-        const forLater = Number(inp.remind_in_hours) > 0 && !(_pinIn && !earlyStage);
+        /* 🌅 8 AM RUN ORDERS ARE NOT "LATER" (Rodney 12-12: Lionel/bones/Bôss Łîfe ordered overnight for the 8 AM run; their cards
+         * said "ORDER FOR TOMORROW — NOT TODAY" / "SET FOR LATER — NOTHING TO DO NOW", the drivers sat at 8:15 and he sent them home).
+         * A closed-hours order is the next 8 AM run: the card says so plainly and never "not today" / "nothing to do". */
+        const _morningRun = /MORNING DELIVERY \(8 AM\)/i.test(String(inp.location || ''));
+        const _bahHr = new Date(Date.now() - 5 * 3600 * 1000).getUTCHours();
+        const forLater = !_morningRun && Number(inp.remind_in_hours) > 0 && !(_pinIn && !earlyStage);
         // 🧾 Every receipt this customer sent in the last 12 h, checked against our accounts (waits for a read still running).
         let _rcptLines = []; try { _rcptLines = await receiptLinesSettled(sub); } catch (_) {}
         if (Number(inp.remind_in_hours) > 0 && !forLater) record(req, { endpoint: 'later-card-made-ready', sub, hours: inp.remind_in_hours });
@@ -13665,9 +13670,11 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             else if (_m) _laterDay = _m[0];
           }
         } catch (_) {}
+        if (_morningRun && /^tomorrow$/i.test(_laterDay)) _laterDay = '';
         if (_laterDay) record(req, { endpoint: 'card-later-day', sub, day: _laterDay });
         const lines = [
-          _laterDay && !forLater ? "📅 *ORDER FOR " + _laterDay.toUpperCase() + " — NOT TODAY* — booked, don't drive yet; Kiki chases the customer on the day"
+          _morningRun && !_laterDay && !earlyStage ? (_bahHr < 10 ? "🌅 *8 AM RUN — DELIVER THIS MORNING* ✅ pin is in, customer confirmed" : "🌅 *8 AM RUN — FIRST THING TOMORROW MORNING* ✅ pin is in, deliver from 8 AM")
+          : _laterDay && !forLater ? "📅 *ORDER FOR " + _laterDay.toUpperCase() + " — NOT TODAY* — booked, don't drive yet; Kiki chases the customer on the day"
           : forLater ? "📅 *ORDER SET FOR LATER — NOTHING TO DO NOW* — Kiki has it booked and will chase the customer on the day"
                    : earlyStage ? "🛒 *YOU'VE GOT AN ORDER!* 🆕 — customer is buying now (location still coming)"
                      : "🛵 *YOU'VE GOT AN ORDER — DELIVERY READY* — please facilitate",
