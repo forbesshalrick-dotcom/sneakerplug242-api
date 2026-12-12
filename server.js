@@ -10365,7 +10365,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     /* 🔁 NEVER THE SAME LINE TWICE + KIKI'S "HE'LL CALL YOU" PROMISES GO TO RODNEY (12-12 Shoebox Maliyah 558-3427: an exchange;
      * Kiki told her "Rodney's handling this - he'll call you" at 07:24 and 09:11, nobody told Rodney, then "I've passed your message to
      * the driver" twice in a row at 09:49/09:50 to "this is really bad business" - Rodney first heard of it at 09:50 on the road).
-     * A reply identical to Kiki's last line in this chat is not sent again; the customer's words go to Rodney as an urgent push instead. */
+     * A reply identical to Kiki's last line in this chat is swapped for a holding line she hasn't used yet; the customer's words go to Rodney as an urgent push. */
     try {
       if (turnText && !staffName) {
         const _thR = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
@@ -10377,7 +10377,12 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         if (_last && _last.length > 15 && _norm(turnText) === _last) {
           record(req, { endpoint: 'same-line-twice-blocked', sub, text: turnText.slice(0, 120) });
           try { queueForOwner('🔁 *CUSTOMER NEEDS YOU - Kiki has no new answer*\n' + _who + '\n💬 "' + _cw + '"', 'Customer waiting', true); } catch (_) {}
-          turnText = '';
+          /* Rodney 12-12: "she shouldn't stay quiet" - a holding line instead, a different one each time: 1 minute first, then sorry + busy. */
+          const _HOLD = ["Please just give me 1 minute 🙏 someone is going to get back to you",
+            "I'm so sorry 🙏 we're trying our best, it's kind of busy right now. Someone will soon be with you",
+            "Thank you for being patient with us 🙏 I've let them know again, someone will be with you shortly"];
+          const _used = _outs.map(m => _norm(m.text));
+          turnText = _HOLD.find(h => !_used.includes(_norm(h))) || _HOLD.find(h => _norm(h) !== _last) || _HOLD[0];
         } else if (/\b(?:rodney|the owner|a team member|someone|the team|he)(?:'s| is| will|'ll)? (?:handling|on it|call(?:ing)? you|get back to you|be in touch|reach out)/i.test(turnText)) {
           const _pk = 'promise|' + sub;
           if (!global._promiseAlerted) global._promiseAlerted = new Map();
