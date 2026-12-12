@@ -9103,6 +9103,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           && !/^\s*(?:the\s+)?bahamas[\s!.,]*$/i.test(_ans)
           // 11-28 Shoebox Lano 467-4224: "Good day" became "the driver will meet you at Good day" + a card reading 📍 Good day. A greeting is not a place.
           && !/^\s*(?:good\s*(?:day|morning|mornin|afternoon|evening|night)|morning|mornin|afternoon|evening|hi+|hey+|hello+|yo+|wassup|what'?s up|sup|bless(?:ed)?(?:\s+(?:up|morning|day))?|greetings)[\s!.,🙏👋]*$/i.test(_ans)
+          // 12-12 TK Chef Life 758-724-5689: "Is this the original" (no question mark) became "the driver will meet you at Is this the
+          // original 🚗" + a DELIVERY READY card. A sentence that starts like a question is not a place (unless it says "meet me at").
+          && (_meetAt || !/^\s*(?:is|are|am|was|were|do|does|did|can|could|will|would|should|have|has|what|whats|what'?s|where|wheres|how|why|who|which|when)\b/i.test(_ans))
+          && !/\b(?:original|real|fake|authentic|legit|rep|replica|first copy)\b/i.test(_ans)
           // 11-17: "Morning sorry yes I want them" (NW Alfonzo 817-4558) and "Nothing else" (Shoebox Virgo 815-0363) both became
           // "the driver will meet you at ..." - a place never carries these words.
           // "Thru god" (TK C.G ENTERPRISE 823-3673, 11-19) is a yes said with faith, not an address - it became a DELIVERY READY card.
