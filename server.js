@@ -9111,6 +9111,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // "the driver will meet you at ..." - a place never carries these words.
           // "Thru god" (TK C.G ENTERPRISE 823-3673, 11-19) is a yes said with faith, not an address - it became a DELIVERY READY card.
           && !/\b(?:god|gods|lord|jesus|amen|blessed|bless|grace|thru|through|swear|word|deal|done deal|for sure|fo sho|definitely|certainly|absolutely)\b/i.test(_ans)
+          // 12-12 Shoebox Boebz 805-3116: "Bingo" (= exactly) became "the driver will meet you at Bingo 🚗" + a card. One-word exclamations are not places.
+          && !/^\s*(?:bingo|exactly|facts|true|correct|right|perfect|cool|nice|great|good|good good|alright|aight|ight|word up|say less|bet bet|real|fr|frfr|period|yessir|yessuh|dats it|that'?s it|that'?s good|da(?:t|ts) good|that'?s right)[\s!.,🔥💯👍]*$/i.test(_ans)
           // 11-23 Shoebox Banga 525-4578: "Calm down bro" (too many pictures) became "the driver will meet you at Calm down bro" + an order card.
           && !/\b(?:calm|chill|relax|easy|stop|enough|too many|too much|slow down|hold up|hold on|wait|annoy|spam|stress)\b/i.test(_ans)
           // 11-30 TK Brent 1663254592: "Any Christmas discount" became "the driver will meet you at Any Christmas discount" + a card.
