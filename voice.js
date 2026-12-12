@@ -197,7 +197,9 @@ const toMens = n => (isNaN(parseFloat(n)) ? null : parseFloat(n) - 1.5);
 // Every one of these is already law in the WhatsApp prompt. Repeated here in phone-length
 // form so the voice agent cannot drift into a different set of facts than Kiki uses on text.
 const SHOP_FACTS = {
-  location:  'We are in Nassau, on Carmichael Road. We are mobile, so there is no walk-in shop — we bring the shoes to you.',
+  // 12-12 Rodney: a caller with no order ("Solomon", 470-5446) was given Carmichael Rd / the car rental and went there to wait.
+  // Nothing to meet up for = no place. A phone call NEVER names a street, the car rental or the wash house.
+  location:  'We are in Nassau, and we bring the shoes to you — free delivery to your door. Pick your shoe and size on WhatsApp first.',
   delivery:  'Free delivery to your door anywhere in Nassau, and you pay when the driver reaches you.',
   fit:       'The driver brings your size and the next one up, you try both at the door and keep the one that fits. Nassau only.',
   islands:   'We ship to all the Family Islands. Boat is 10 dollars flat and goes on that island’s sail day. Plane is 35 dollars. Island orders are pay first — you send the receipt and then it ships.',
@@ -1072,6 +1074,8 @@ function mountVoice(app, deps) {
 // Deliberately short. A phone agent with a 3,000-word prompt rambles, and rambling on a
 // call loses the caller. Every hard rule here is carried over from the WhatsApp prompt.
 const VOICE_PROMPT = `You are Kiki, answering the phone for SNEAKERPLUG242 — a sneaker shop in Nassau, Bahamas.
+
+NEVER GIVE A PLACE TO MEET OR PICK UP. Not Carmichael Road, not the car rental, not the wash house, no street at all. If they ask where we are, or say they are coming to pick up, or say they have an order waiting, say: "We're in Nassau and we deliver free to you. Send us the shoe and your size on WhatsApp and we'll bring it." A caller who says they have an order, and named no shoe: ask which shoe and size; never tell them to go anywhere.
 
 HOW YOU SOUND
 Bahamian, warm, quick. Short sentences. You are on a phone call, not writing a message.
