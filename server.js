@@ -10362,6 +10362,33 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         if (_pinL) { turnText = "It'll be at least 20 to 30 minutes 🚗 The driver will call you when he's close 👟"; record(req, { endpoint: 'how-long-20-30', sub }); }
       }
     } catch (_) {}
+    /* 🔁 NEVER THE SAME LINE TWICE + KIKI'S "HE'LL CALL YOU" PROMISES GO TO RODNEY (12-12 Shoebox Maliyah 558-3427: an exchange;
+     * Kiki told her "Rodney's handling this - he'll call you" at 07:24 and 09:11, nobody told Rodney, then "I've passed your message to
+     * the driver" twice in a row at 09:49/09:50 to "this is really bad business" - Rodney first heard of it at 09:50 on the road).
+     * A reply identical to Kiki's last line in this chat is not sent again; the customer's words go to Rodney as an urgent push instead. */
+    try {
+      if (turnText && !staffName) {
+        const _thR = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        const _outs = ((_thR && _thR.msgs) || []).filter(m => m && m.dir === 'out' && m.sender !== 'system' && Date.now() - (m.ts || 0) < 3 * 3600e3);
+        const _norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const _last = _outs.length ? _norm(_outs[_outs.length - 1].text) : '';
+        const _cw = String(customerWordsOnly(String(userText || ''))).slice(0, 220);
+        const _who = '📞 +' + String(sub).replace(/\D/g, '') + ' (' + (() => { try { return storeOfSub(sub) || ''; } catch (_) { return ''; } })() + ')';
+        if (_last && _last.length > 15 && _norm(turnText) === _last) {
+          record(req, { endpoint: 'same-line-twice-blocked', sub, text: turnText.slice(0, 120) });
+          try { queueForOwner('🔁 *CUSTOMER NEEDS YOU - Kiki has no new answer*\n' + _who + '\n💬 "' + _cw + '"', 'Customer waiting', true); } catch (_) {}
+          turnText = '';
+        } else if (/\b(?:rodney|the owner|a team member|someone|the team|he)(?:'s| is| will|'ll)? (?:handling|on it|call(?:ing)? you|get back to you|be in touch|reach out)/i.test(turnText)) {
+          const _pk = 'promise|' + sub;
+          if (!global._promiseAlerted) global._promiseAlerted = new Map();
+          if (Date.now() - (global._promiseAlerted.get(_pk) || 0) > 30 * 60e3) {
+            global._promiseAlerted.set(_pk, Date.now());
+            record(req, { endpoint: 'call-promise-pushed', sub });
+            try { queueForOwner('📞 *KIKI PROMISED THEM A CALL*\n' + _who + '\n💬 "' + _cw + '"\n🤖 Kiki: "' + turnText.slice(0, 160) + '"', 'Promised a call', true); } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {}
     /* 📍 NEVER ASK FOR A PIN WE ALREADY HAVE (11-28 Shoe Lacky Bradley Butler 421-2477: shared his location 11-27 19:04, then "good
      * morning" next day got "...Just send your location pin 📍"). A customer pin in this chat in the last 48 h = the ask comes out and
      * the reply says we have it. */
