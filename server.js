@@ -10396,7 +10396,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _thL = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
         const _pinL = pinReceived.has(String(sub)) || ((_thL && _thL.msgs) || []).some(m => m && Date.now() - (m.ts || 0) < 24 * 3600 * 1000
           && ((m.sender === 'customer' && (m.loc || /Shared a location|maps\.google|maps\.app/i.test(m.text || ''))) || (m.sender === 'system' && /DELIVERY READY/.test(m.text || ''))));
-        if (_pinL) { turnText = "It'll be at least 20 to 30 minutes 🚗 The driver will call you when he's close 👟"; record(req, { endpoint: 'how-long-20-30', sub }); }
+        if (_pinL) { turnText = "It'll be at least 20 to 30 minutes 🚗 it's holiday season so traffic is heavy, thanks for your patience 🙏 The driver will call you when he's close 👟"; record(req, { endpoint: 'how-long-20-30', sub }); }
       }
     } catch (_) {}
     /* 🔁 NEVER THE SAME LINE TWICE + KIKI'S "HE'LL CALL YOU" PROMISES GO TO RODNEY (12-12 Shoebox Maliyah 558-3427: an exchange;
