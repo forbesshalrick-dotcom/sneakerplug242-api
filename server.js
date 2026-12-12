@@ -2412,6 +2412,9 @@ const SIZE_RANGE = ALL_SIZES.length ? `${ALL_SIZES[0]}–${ALL_SIZES[ALL_SIZES.l
 const INTERNAL_LEAK_RE = new RegExp([
   'send_photos', 'search_inventory', 'get_agent', 'notify_manager',   // tool names, as she typed them
   'record_sale', 'record_restock', 'tool_use', 'tool_result',
+  // 12-12 Shoebox Ehan 829-8310: '"No" with a shoe in mind means they want something ELSE. What you after?' and Dee Royy 815-7497:
+  // a reply wrapped in quotes '"Nothing works too—just let us know..."' - her own rules read out to the customer.
+  "\\bmeans they (?:want|mean|are|need)\\b", "\\bwith a shoe in mind\\b", '^\\s*"[^"]{12,}"\\s*$',
   // Talking ABOUT the customer instead of TO them (Rodney 11-08 sweep, TK Moss Motors 812-6593: "Price" got "They just said \"Price\"
   // with no shoe named — they're asking about the shoes I just sent. Since there are multiple shoes with different prices, I should...").
   '\\bthey just said\\b', "\\bthey'?re asking about the shoes? I\\b",
