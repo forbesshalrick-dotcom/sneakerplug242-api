@@ -9330,6 +9330,29 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     // rule text "in an 8" - Claudia/Ricky 10-14 19:59 was told "in a size 8" off that), so only the words before it count.
     const saidNow = sizeFromCustomerWords(customerWordsOnly(userText));
     if (saidNow && !/is the DELIVERY TIME they want/.test(userText)) { custSize.set(sub, { size: saidNow, ts: Date.now(), fromCustomer: true }); saveConvos(); }
+    /* 👟 THEIR SIZE ISN'T IN THAT SHOE = SHOW WHAT IS (Rodney 12-12: "why don't Kiki know how to offer other shoes if it's not
+     * available?" - TK D 805-4401 asked the orange Dunk High "in a size 10", got "only comes in a 5.5 and 6.5, either of those work?",
+     * and only saw the size-10 Dunks after saying "Size 10" again). When Kiki's last line listed a shoe's sizes and their size is not
+     * one of them, this turn searches their size and sends it - never the other sizes back at them. */
+    var _sizeMissForce = false; // var: read by forceSearchNext further down, outside this try
+    try {
+      if (saidNow && !staffName) {
+        const _thS = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        const _lastK = (((_thS && _thS.msgs) || []).filter(m => m && m.dir === 'out' && m.sender !== 'system' && m.text && Date.now() - (m.ts || 0) < 2 * 3600e3).pop() || {}).text || '';
+        const _m = _lastK.match(/(?:that'?s|the)\s+(?:the\s+)?([A-Z][^!?.\n]{3,60}?)(?:!|\s+only|\s+comes|\s+—|\s+-|\s+🔥)[\s\S]{0,80}?\b(?:comes? in|sizes?|got it in|only (?:comes in|have|got))\b([^!?\n]{0,60})/i);
+        if (_m) {
+          const _listed = (_m[2].match(/\d{1,2}(?:\.5)?/g) || []).map(parseFloat);
+          if (_listed.length && !_listed.includes(parseFloat(saidNow))) {
+            const _model = _m[1].replace(/\s+(?:in|is)$/i, '').trim();
+            const _fam = (_model.match(/\b(dunk|jordan \d+|air force 1|af1|air max \w+|9060|1906|2002r?|530|550|asics|gel-\w+|vomero|tn|air max plus|samba|campus|yeezy|crocs)\b/i) || [])[1] || '';
+            _sizeMissForce = true;
+            record(req, { endpoint: 'size-miss-show-their-size', sub, size: saidNow, shoe: _model.slice(0, 60), listed: _listed.join(',') });
+            userText = '(SYSTEM: they wear a ' + saidNow + ' and the ' + _model + ' does NOT come in a ' + saidNow + '. Do NOT offer its other sizes again. '
+              + 'search_inventory size ' + saidNow + (_fam ? ' for ' + _fam + ' first' : '') + ' and send_photos with size "' + saidNow + '" - at most 4 pictures, closest to what they picked - lead_in: "No ' + saidNow + ' in that one 🙏 but here\'s what we got in a ' + saidNow + ' 👇".)\n' + userText;
+          }
+        }
+      }
+    } catch (_) {}
     // 11-24 TK chef 437-1149: said "8.5" at 15:24, sent a photo at 15:35 and got "we got the 5.5 in that ... in your 5.5" - the size on
     // last night's wrong order card won over his own word. Their own stated size rides on every turn for 48 h.
     try {
@@ -9559,7 +9582,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
   let blindBlocks = 0;       // the "I can't see your picture" guard may bounce one reply per turn
   let photoCompareSent = false; // have we shown her OUR pictures to compare against theirs?
   let didSearch = false;     // did she actually run a search this turn? (a receipt photo → no search)
-  let forceSearchNext = false; // set when she CHATTED about a shoe photo instead of searching → push her to look
+  let forceSearchNext = _sizeMissForce; // set when she CHATTED about a shoe photo instead of searching → push her to look (also: their size isn't in that shoe)
   let internalLeaks = 0;       // how many times this turn her reply talked about her own machinery
   let sizeReAsks = 0;          // how many times this turn her reply asked for a size we already have
   let forcePhotosNext = false; // set when she described a shoe (with a price) in WORDS but never sent the pic → force the photo
