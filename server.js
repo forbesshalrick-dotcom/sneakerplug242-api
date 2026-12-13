@@ -1751,10 +1751,12 @@ function earlyHoursGuard(t) {
   } catch (_) {}
   try {
     const h = parseInt(new Date().toLocaleString('en-US', { timeZone: 'America/Nassau', hour: 'numeric', hour12: false }), 10) % 24;
+    /* 🎄 12-12 Rodney: "for the holidays, I don't mind running deliveries until 12" - December closes at midnight (closeHour 24),
+     * so this block only fires 12 AM - 6 AM in December. */
     /* 🌙 AFTER 10 PM TOO (Rodney 11-22 23:47: "we deliver tomorrow nomore tonight dude comeon" - TK Rollington 376-8752 got "Are
      * you available now?" at 23:45 and "the driver will be right with you" at Wendy's Cable Beach at 23:46). Deliveries run
      * 8 AM - 10 PM: after 10 nothing is "now" and no driver is coming. */
-    if (h >= 22) {
+    if (h >= deliveryCloseHour() || h < 6) {
       let o = String(t).replace(/\b(?:are|r)\s+(?:you|u)\s+(?:available|free|home|around|ready)\s+(?:right\s+)?now\s*\??/gi, 'We deliver tomorrow from 8 AM. What time works for you tomorrow?');
       o = o.replace(/\b(?:the\s+)?driver\s+(?:will be|is|can come|'ll be|can be)\s+(?:right\s+)?(?:with you|there|on (?:the|his) way|over|right now|now|soon)[^.!?\n]*/gi, 'the driver will bring it tomorrow from 8 AM')
            .replace(/\bthe driver can come right now\b/gi, 'the driver can come tomorrow from 8 AM');
@@ -7398,6 +7400,11 @@ try {
     noDeliveryDays = JSON.parse(require('fs').readFileSync(NO_DELIVERY_FILE, 'utf8')) || [];
 } catch (_) { noDeliveryDays = []; }
 function nassauDay() { return nassauNow().toISOString().slice(0, 10); }
+/* 🎄 Rodney 12-12: holidays = deliveries until 12 midnight. December closes at 24, other months at 22 (10 PM). */
+function deliveryCloseHour() {
+  const m = parseInt(new Date().toLocaleString('en-US', { timeZone: 'America/Nassau', month: 'numeric' }), 10);
+  return m === 12 ? 24 : 22;
+}
 function noDeliveryToday() { return Array.isArray(noDeliveryDays) && noDeliveryDays.includes(nassauDay()); }
 app.get('/kiki/no-delivery', (req, res) => {
   if (!consoleAuth(req, res)) return;
@@ -9217,8 +9224,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       decide it in code and hand over the answer.
     */
     const bahHour = bah.getUTCHours(); // bah is already shifted to Nassau time
-    if (bahHour >= 22 || bahHour < 8) {   // open 8 AM–10 PM every day (Rodney 2026-10-07: "we close at 10pm every night")
-      system += `\n\n🌙 WE ARE CLOSED RIGHT NOW (it is ${bah.toISOString().slice(11, 16)} in Nassau; we deliver 8 AM–10 PM). Do NOT promise a driver tonight and do NOT say anyone is heading out now. BUT DO NOT PUT THEM OFF EITHER — this is a real sale and you must finish it: still take the shoe, the size and the LOCATION right now, tell them warmly it goes out first thing in the morning from 8 AM ("I've got you down — first run is 8 AM and you're on it ⏰👟"), and still call notify_manager exactly as normal with the location prefixed "🌅 MORNING DELIVERY (8 AM) — " plus remind_in_hours set to the hours from now until about 7:30 AM. ⚠️ NEVER tell them to send their location later or in the morning — a customer who goes to sleep on it goes cold, and asking twice loses the sale.`;
+    if (bahHour >= deliveryCloseHour() || bahHour < 8) {   // open 8 AM–10 PM (Rodney 2026-10-07); December until midnight (12-12)
+      system += `\n\n🌙 WE ARE CLOSED RIGHT NOW (it is ${bah.toISOString().slice(11, 16)} in Nassau; we deliver 8 AM–${deliveryCloseHour() >= 24 ? '12 midnight' : '10 PM'}). Do NOT promise a driver tonight and do NOT say anyone is heading out now. BUT DO NOT PUT THEM OFF EITHER — this is a real sale and you must finish it: still take the shoe, the size and the LOCATION right now, tell them warmly it goes out first thing in the morning from 8 AM ("I've got you down — first run is 8 AM and you're on it ⏰👟"), and still call notify_manager exactly as normal with the location prefixed "🌅 MORNING DELIVERY (8 AM) — " plus remind_in_hours set to the hours from now until about 7:30 AM. ⚠️ NEVER tell them to send their location later or in the morning — a customer who goes to sleep on it goes cold, and asking twice loses the sale.`;
     } else if (noDeliveryToday()) {
       // 🚫 Rodney 2026-10-14: "no deliveries for today" (switched on at /kiki/no-delivery). Same shape as the closed
       // block above: the sale still closes, only the day moves - and the hours to tomorrow 7:30 are worked out here.
