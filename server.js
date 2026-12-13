@@ -11118,8 +11118,21 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const cs = custSize.get(sub);
         const sizeNums = [...T.matchAll(/\b(\d{1,2}(?:\.5)?)\b/g)].map(m => parseFloat(m[1]))
           .filter(n => n >= 4 && n <= 14);
-        const theirSize = sizeNums.length ? String(sizeNums[sizeNums.length - 1])
+        let theirSize = sizeNums.length ? String(sizeNums[sizeNums.length - 1])
           : (cs && cs.size ? String(cs.size).split('/')[0] : '');
+        /* 👠 WOMEN'S SIZES ARE NOT MEN'S (Rodney's long-standing bug, 12-13 Shoebox Samantha 802-2321: "Woman 11 Men 9/5" - the
+         * shelf is in MEN'S sizes and holds the Bred Reimagined 9.5, but this guard searched an 11, then a "5" (from "9/5"), and
+         * told her "We don't have the Bred Reimagined in an 11" + "Here go the bred reimagined I got in your 5"). A men's size they
+         * gave wins; otherwise a women's size said anywhere in their words is turned into men's (women's - 1.5). */
+        try {
+          const _mm = T.match(/\bm[ae]n'?s?\s*(?:size\s*)?(\d{1,2})(?:\s*(?:\.|\/|,|and a half)\s*(5))?\b/);
+          if (_mm) theirSize = String(parseFloat(_mm[1]) + (_mm[2] ? 0.5 : 0));
+          else if (WOMENS_SAID_RE.test(T) && theirSize) {
+            const _wm = T.match(/\b(?:wom[ae]n'?s?|ladies|lady'?s|female)\s*(?:size\s*)?(\d{1,2}(?:\.5)?)\b/);
+            const _w = parseFloat(_wm ? _wm[1] : theirSize);
+            if (_w >= 5 && _w <= 13) theirSize = String(_w - 1.5);
+          }
+        } catch (_) {}
 
         // The model, with the colour and the size words taken out so it does not filter twice.
         let model = T;
