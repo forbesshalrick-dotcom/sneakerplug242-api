@@ -5958,6 +5958,12 @@ function armOrderCheckin(sub) {
         const _fix = ((_th2 && _th2.msgs) || []).filter(m => m && m.dir === 'out' && m.sender === 'rodney' && (m.ts || 0) > (cur.at || 0) && m.text)
           .map(m => (String(m.text).match(/\b(?:your size is(?: the)?|in your|in a|your)\s+(\d{1,2}(?:\.5)?)\b/i) || [])[1]).filter(Boolean).pop();
         if (_fix && +_fix >= 4 && +_fix <= 16) cur.size = _fix; } catch (_) {}
+      // 12-14 Shoebox Samantha 802-2321: the card size carried the driver's "⚠️ NOT ON THE SHELF: 11 (has ...)" note and the 9 AM
+      // check-in sent it to her word for word, offering a size we don't have. A size the shelf doesn't have is never chased.
+      if (/NOT ON THE SHELF|NOT CONFIRMED|⚠️/.test(String(cur.size || ''))) { recent.unshift({ at: new Date().toISOString(), endpoint: 'order-checkin-skipped-not-on-shelf', sub: String(sub), size: String(cur.size) }); return; }
+      try { const _sh = liveShoeMap(); const _m = Object.values(_sh).find(x => x && cur.shoe && String(displayName(x)).toLowerCase() === String(cur.shoe).toLowerCase());
+        const _miss = _m && SHELF_MISSING[String(_m.id)];
+        if (_m && cur.size && ((_miss && _miss.includes(String(cur.size))) || !(_m.sizesRaw || _m.sizes || []).map(String).includes(String(cur.size)))) { recent.unshift({ at: new Date().toISOString(), endpoint: 'order-checkin-skipped-size-gone', sub: String(sub), size: String(cur.size) }); return; } } catch (_) {}
       const size = cur.size ? ' in a ' + cur.size : '';
       let text = L(ORDER_CHECKIN_T, sub).replace('{shoe}', cur.shoe || 'pair you picked').replace('{size}', size);
       try { text = await say(text, sub) || text; } catch (_) {}
