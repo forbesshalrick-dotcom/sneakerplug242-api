@@ -10411,7 +10411,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       if (turnText && !staffName && /\b(?:how long|how much longer|how far|what time (?:y'?all|yall|you|u|he|the driver) (?:coming|reach|come)|when (?:y'?all|yall|you|u|he|the driver|they)(?:'?re| are| is)? (?:coming|reach|come|be here)|eta|delivery time)\b/i.test(_q)) {
         const _thL = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
         const _pinL = pinReceived.has(String(sub)) || ((_thL && _thL.msgs) || []).some(m => m && Date.now() - (m.ts || 0) < 24 * 3600 * 1000
-          && ((m.sender === 'customer' && (m.loc || /Shared a location|maps\.google|maps\.app/i.test(m.text || ''))) || (m.sender === 'system' && /DELIVERY READY/.test(m.text || ''))));
+          && ((m.sender === 'customer' && (m.loc || /maps\.google|maps\.app/i.test(m.text || ''))) || (m.sender === 'system' && /DELIVERY READY/.test(m.text || ''))));
         if (_pinL) { turnText = "It'll be at least 20 to 30 minutes 🚗 it's holiday season so traffic is heavy, thanks for your patience 🙏 The driver will call you when he's close 👟"; record(req, { endpoint: 'how-long-20-30', sub }); }
       }
     } catch (_) {}
@@ -10447,6 +10447,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 12-14 Rodney: "We can't see the live location, only the pin location" - a bare "Shared a location" (a live share, no map) is
+     * NOT a pin; only a map link / coordinates count, so Kiki asks for the current-location pin instead of 'We got your location'. */
     /* 📍 NEVER ASK FOR A PIN WE ALREADY HAVE (11-28 Shoe Lacky Bradley Butler 421-2477: shared his location 11-27 19:04, then "good
      * morning" next day got "...Just send your location pin 📍"). A customer pin in this chat in the last 48 h = the ask comes out and
      * the reply says we have it. */
@@ -10455,7 +10457,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _th2 = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
         const _since2 = Date.now() - 48 * 3600 * 1000;
         const _pin2 = pinReceived.has(String(sub)) || ((_th2 && _th2.msgs) || []).some(m => m && (m.ts || 0) > _since2
-          && ((m.sender === 'customer' && (m.loc || /Shared a location|maps\.google|maps\.app/i.test(m.text || '')))
+          && ((m.sender === 'customer' && (m.loc || /maps\.google|maps\.app/i.test(m.text || '')))
             || (m.sender === 'system' && /DELIVERY READY[\s\S]*(?:https?:\/\/maps\.|dropped a WhatsApp location pin)/i.test(m.text || ''))));
         /* 11-29 TK K T 431-7323: "I'm at the airport" then "Yes I want it" got "We got your location ✅" - the pin on file was yesterday's
          * home. A customer who just said where they are NOW needs a fresh pin, so the ask stays. */
