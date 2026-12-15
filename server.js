@@ -7193,6 +7193,10 @@ function handleDeliveryAnswer(text, staffName) {
     const bare = /^(done|yes|yeah|yep|delivered|deliver|del|sold|done deal|went through)$/i.exec(core)
               || /^(no|nope|didn'?t|did not|not delivered|failed|cancel(?:led)?)$/i.exec(core);
     if (!bare) return null;
+    // 12-14 21:36: Deashinique (staff) was SHOPPING on TK - Kiki asked "Which one you like?", she said "Yes", and that bare
+    // "yes" booked delivery #10 (a size 11) as delivered. A bare yes/yeah/yep/no/nope is only a delivery answer when Kiki
+    // actually asked about a delivery in the last 90 min; "done/delivered/sold" still count any time.
+    if (/^(yes|yeah|yep|no|nope)$/i.test(core) && !(lastAskedDelivery && Date.now() - lastAskedDelivery.at < 90 * 60 * 1000)) return null;
     const open = pendingDeliveries();
     if (!open.length) return null;   // nothing outstanding → not an answer, let the model have it
     // If she asked about ONE order and he answered within the hour and a half, that's the one
