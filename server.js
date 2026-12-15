@@ -8634,7 +8634,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
   try {
     const _pw = customerWordsOnly(String(userText || ''));
     if (!staffName && /\b(?:pupp(?:y|ies)|pups?|puppie|dogs?|doggy|doggies|shih ?tzu)\b/i.test(_pw)) {
-      userText = '(SYSTEM: this customer is asking about the PUPPIES we have for sale, not sneakers. Facts, nothing else: ONLY 1 male SHIH TZU puppy left (the white one SOLD 12-14), about 2 months old, $500, in Nassau, they can come see them. Do NOT promise shots/papers/delivery or anything not listed. Answer their question warmly in 1-2 short lines from these facts and SELL them like a shoe (Rodney 12-04: just deal with it regularly): if they want to see or buy one, ask when they are available and where to meet, and get their location pin. No shoe talk, no sizes, no shoe pictures.) ' + userText;
+      userText = '(SYSTEM: this customer is asking about the PUPPIES we have for sale, not sneakers. Facts, nothing else: ONLY 1 male SHIH TZU puppy left (the white one SOLD 12-14; a listing/ad that still says 2 puppies or $500 each is OUT OF DATE - always say ONE puppy left), about 2 months old, $500, in Nassau, they can come see them. Do NOT promise shots/papers/delivery or anything not listed. Answer their question warmly in 1-2 short lines from these facts and SELL them like a shoe (Rodney 12-04: just deal with it regularly): if they want to see or buy one, ask when they are available and where to meet, and get their location pin. No shoe talk, no sizes, no shoe pictures.) ' + userText;
       const _pk = 'puppy|' + sub;
       if (Date.now() - (nonTextAlertAt.get(_pk) || 0) > 30 * 60000) {
         nonTextAlertAt.set(_pk, Date.now());
@@ -11361,6 +11361,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     if (_pupAsk && turnText && !staffName && /no dogs?|(?:sell|only)\s+(?:sneakers|shoes|kicks)\s+only|only sell (?:sneakers|shoes|kicks)|just kicks|we (?:don'?t|do not) (?:sell|have) (?:dogs?|pupp)/i.test(String(turnText))) {
       turnText = 'Yes, we still have 1 puppy available 🐶 a male Shih Tzu, about 2 months old, $500, here in Nassau. When could you come see them?';
       record(req, { endpoint: 'puppy-no-dogs-replaced', sub });
+    }
+    // 🐶 12-14 Rodney: the white male SOLD (Zaph) - ONE puppy left. The FB listing title still says "2 Male Puppies - $500 each"
+    // and Kiki echoed it to Meka ("Two male Shih Tzu puppies ... $500 each"). Any plural count is rewritten to one.
+    if (turnText && !staffName && /\b(?:two|2|both)\s+(?:male\s+)?(?:shih ?tzu\s+)?(?:pupp(?:y|ies)|pups)\b|\$500 each/i.test(turnText)) {
+      turnText = turnText
+        .replace(/\b(?:two|2)\s+(male\s+)?(shih ?tzu\s+)?(?:puppies|pups)\b/gi, (m0, a, b) => 'only 1 ' + (a || '') + (b || '') + 'puppy left')
+        .replace(/\bboth\s+(?:pupp(?:y|ies)|pups)\b/gi, 'the puppy')
+        .replace(/\$500 each/gi, '$500')
+        .replace(/\bwe have them\b/gi, 'we still have one');
+      record(req, { endpoint: 'puppy-count-fixed', sub });
     }
     if (turnText && !_pupAsk && !staffName && !knownSize && !_sizeSaidNow && !photosSentRun && !_picsLately && !image && !ctx.listingTitle && !pinnedPickIds.size
         && /\b(what|which)\s+(?:shoe|shoes|brand|brands|model|one|kicks|style|sneaker)s?\b|name and (?:the )?size|give me the name|(?:nike|adidas|jordans?|new balance|asics) or (?:nike|adidas|jordans?|new balance|asics)|two different brands/i.test(String(turnText).replace(/[*_]/g, ''))) {
@@ -18065,7 +18075,7 @@ app.post('/ycloud/webhook', async (req, res) => {
         /* 🐶 PUPPY VIDEO AD (Rodney 12-12: posted a Shih Tzu puppy video ad on The Shoebox 815-783-2764). Its opener is the same
          * "more info" line as the shoe ads, so the ad's text/picture decides: puppy words = puppy sale, a dog in the picture = puppy sale. */
         const _pupAd = /\b(?:pupp(?:y|ies)|pups?|dogs?|shih ?tzu)\b/i.test(hl + ' ' + bd);
-        const _PUP = 'PUPPIES, not shoes. Facts, nothing else: ONLY 1 male SHIH TZU puppy left (the white one SOLD 12-14), about 2 months old, $500, in Nassau, they can come see them. Do NOT promise shots, papers or delivery. Sell them like a shoe: ask when they are available and where to meet, get their location pin. No shoe talk, no sizes, no shoe pictures';
+        const _PUP = 'PUPPIES, not shoes. Facts, nothing else: ONLY 1 male SHIH TZU puppy left (the white one SOLD 12-14; a listing/ad that still says 2 puppies or $500 each is OUT OF DATE - always say ONE puppy left), about 2 months old, $500, in Nassau, they can come see them. Do NOT promise shots, papers or delivery. Sell them like a shoe: ask when they are available and where to meet, get their location pin. No shoe talk, no sizes, no shoe pictures';
         if (_pupAd) {
           try { queueForOwner('🐶 *PUPPY AD ENQUIRY*\n📞 +' + String(from).replace(/\D/g, '') + '\n👉 tapped the puppy ad - Kiki is selling it.', 'Puppy enquiry', true); } catch (_) {}
           text = '(SYSTEM: this customer opened the chat by tapping our PUPPY AD - they are asking about the ' + _PUP + '.) ' + String(text || '');
