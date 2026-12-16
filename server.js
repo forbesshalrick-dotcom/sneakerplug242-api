@@ -13071,6 +13071,15 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             }
           }
         } catch (_) {}
+        /* 12-16 Shoe Lacky 559-1064 (9.5): "This is what we have in New Balance" went out with no size, so the NB 1000 Light Blue
+         * (5.5/6.5 only) was in it; he picked it and was told "we don't have the 9.5". Rodney: "why would you send a shoe that's
+         * not in stock?" The guard only ran when Kiki passed size. Known size + no size passed = the guard uses the known size. */
+        try {
+          if ((inp.size == null || !String(inp.size).trim()) && knownSize && /^\d+(\.5)?$/.test(String(knownSize).trim()) && inp.womens !== true) {
+            inp.size = String(knownSize).trim();
+            record(req, { endpoint: 'size-guard-known-size', sub, size: inp.size });
+          }
+        } catch (_) {}
         const wantN = parseFloat(inp.size);
         if (!isNaN(wantN)) {
           // Rodney's table first (sizesToSend); the old arithmetic only for a size it does not cover.
