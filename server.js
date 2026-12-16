@@ -13216,6 +13216,32 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             if (_was !== leadIn) record(req, { endpoint: 'no-first-then-these', sub, store: ctx.store || '', was: _was.slice(0, 140), now: leadIn.slice(0, 140) });
           }
         } catch (_) {}
+        /* ✅ A "WE DON'T HAVE IT" OVER A PAIR WE DO HAVE (12-16 TK 557-2755 Made For Life: "all black low" in 8.5, four times "We don't
+         * have the all-black Air Force in an 8.5" while the album carried co574 AF1 All Black, which has an 8.5. He called in, Rodney:
+         * "Kiki was playing fucking stupid".) When the no names a shoe and a pair in this album matches those words AND comes in their
+         * exact size, the no is false: say we have it. */
+        try {
+          const _wn = parseFloat(inp.size);
+          const _neg = leadIn.match(/\b(?:don(?:'|’)?t|dont|do not|ain(?:'|’)?t) (?:have|got|carry) (?:the |that |any |a |an )?([^.!?\u{1F64F}\u{1F447}]{3,60}?)\s+in (?:a |an |your |size )*(\d{1,2}(?:\.5)?)\b/iu);
+          if (_neg && !isNaN(_wn) && parseFloat(_neg[2]) === _wn) {
+            const _stop = new Set(['the','a','an','in','that','one','your','size','right','now','low','high','pair','shoe','shoes','nike']);
+            const _toks = _neg[1].toLowerCase().replace(/-/g, ' ').split(/[^a-z0-9]+/).filter(w => w.length > 1 && !_stop.has(w));
+            if (_toks.length >= 2) {
+              const _lmN = liveShoeMap();
+              const _ids = [].concat(inp.ids || [], ...(Array.isArray(inp.groups) ? inp.groups.map(g => (g && g.ids) || []) : []));
+              const _hit = _ids.map(x => _lmN[x]).find(o => {
+                if (!o || !o.sizesRaw.some(x => parseFloat(x) === _wn)) return false;
+                const h = ' ' + String((o.brand || '') + ' ' + (o.name || '') + ' ' + (o.nickname || '') + ' ' + (o.color || '')).toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+                return _toks.every(w => h.includes(' ' + w + ' '));
+              });
+              if (_hit) {
+                const _wasN = leadIn;
+                leadIn = `Yes, we have the ${displayName(_hit)} in your ${_neg[2]} \u{1F525} $${_hit.price || 100} \u{1F447}`;
+                record(req, { endpoint: 'false-no-over-in-stock-pair', sub, store: ctx.store || '', was: _wasN.slice(0, 140), id: _hit.id });
+              }
+            }
+          }
+        } catch (_) {}
         /* 🌾 THE PICTURE READER SAID WE DON'T HAVE IT — THE WORDS MAY NOT SAY WE DO (Rodney 10-22, TK 559-8608: a Wheat
          * Air Force 1 in a 10. The reader called it Flax/Wheat, NOT IN STOCK, three times; her first draft said so. The
          * never-ask guard threw that draft away, she searched the white AF1, looked at our picture beside theirs and sent
