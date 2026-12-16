@@ -17662,8 +17662,13 @@ app.post('/social/pin-coords', (req, res) => {
   pinReceived.set(sub, { maps, at: Date.now() });
   const ho = fbHandoffFor(r.phone);
   try { inboxRecord(r.store, sub, { dir: 'in', sender: 'customer', text: '📍 Shared a location', loc: maps, name: r.name, phone: r.phone }); } catch (_) {}
+  // 📞➕📍 A pin within 20 min of a phone order that came with no number is almost surely that caller's (Stanley 12-16).
+  let _callNote = '';
+  try { const _c = (global.__noNumberCalls || []).filter(x => !x.used && Date.now() - x.at < 20 * 60e3 && /\b(?:order|size|\d{1,2}(?:\.5)?|location|pin|deliver)/i.test(x.want || '')).pop();
+    if (_c && !ho) { _c.used = sub; _callNote = '\n📞 *SAME PERSON AS THE PHONE ORDER* at ' + new Date(_c.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Nassau' }) + ' (no number came through on the call)\n👟 ' + String(_c.want).slice(0, 160) + '\n✅ Confirm the size in the chat, then this is a delivery';
+      record(req, { endpoint: 'pin-matched-phone-order', sub, want: String(_c.want).slice(0, 120) }); } } catch (_) {}
   waSendManager('📍 *THE PIN* for ' + (ho && ho.name ? ho.name : (r.name || 'customer')) + (r.phone ? ' (' + r.phone + ')' : '') + ' on ' + (r.store || 'WhatsApp')
-    + (ho ? '\n👟 ' + ho.shoe + (ho.size ? ' — size ' + ho.size : '') : '') + '\n🗺️ ' + maps, r.token || null).catch(() => {});
+    + (ho ? '\n👟 ' + ho.shoe + (ho.size ? ' — size ' + ho.size : '') : '') + _callNote + '\n🗺️ ' + maps, r.token || null).catch(() => {});
   res.json({ ok: true, maps });
 });
 /* 🏷️ THE TAG, READ ON THE MAC (Rodney 10-16, twice: "why is she not seeing the tags anymore?"). On ManyChat (TK, OSC) a

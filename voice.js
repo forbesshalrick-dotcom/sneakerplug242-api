@@ -974,6 +974,11 @@ function mountVoice(app, deps) {
         const thread = String(args.thread || args.contact || '').trim().slice(0, 60);
         const want = String(args.what_they_want || args.message || '').trim();
         c.message = { who, num: num || 'not given', want };
+        /* 📞➕📍 NO-NUMBER CALL, PIN A MINUTE LATER (Rodney 12-16, Stanley): a caller ordered black AF1 8.5, said "I'm sending
+         * the location now", the pin landed one minute later on WhatsApp — and nothing joined the two. Remember the order so the
+         * pin alert can say whose it is (server.js pin-coords reads global.__noNumberCalls). */
+        try { if (!num) { global.__noNumberCalls = (global.__noNumberCalls || []).filter(x => Date.now() - x.at < 3600e3);
+          global.__noNumberCalls.push({ at: Date.now(), who, want, line: c.line || '' }); } } catch (_) {}
         const text = `📞 *PHONE CALL — ${c.line || 'shop line'}*\n`
                    + `👤 ${who}\n`
                    + (num ? `📱 ${num}\n`
