@@ -13661,6 +13661,23 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             const _c = Object.values(_lm2).filter(x => x && _w.length && _w.every(w => (String(displayName(x)) + ' ' + String(x.color || '') + ' ' + String(x.nickname || '')).toLowerCase().includes(w)));
             if (_c.length === 1) _shoe = _c[0];
           }
+          /* 🔢 THE MODEL NUMBER IS NOT THE SIZE (Rodney 12-15, TK 552-3773: agreed "Jordan 4 WET CEMENT in a 12" - the card
+           * said "size 4 ⚠️ NOT ON THE SHELF"). When the card size is the number in the shoe's own name and the shelf has no such
+           * size, take the one shelf size named in the chat's last 2 h (any side) instead. */
+          try {
+            const _nm = (String(inp.shoe || '') + ' ' + (_shoe ? displayName(_shoe) : '')).toLowerCase();
+            const _sz0 = String(inp.size == null ? '' : inp.size).trim();
+            if (_shoe && /^\d{1,2}$/.test(_sz0) && new RegExp('\\b(?:jordan|aj|j|air max|max|dunk|retro)\\s*' + _sz0 + '\\b').test(_nm)) {
+              const _hv = (_shoe.sizesRaw || _shoe.sizes || []).map(z => parseFloat(z));
+              if (!_hv.includes(parseFloat(_sz0))) {
+                const _thz = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+                const _tx = ((_thz && _thz.msgs) || []).filter(m => m && m.sender !== 'system' && m.text && Date.now() - (m.ts || 0) < 2 * 3600e3).map(m => String(m.text));
+                const _found = new Set();
+                for (const t of _tx) for (const mm of t.matchAll(/\b(?:in an?|size|sz)\s*(\d{1,2}(?:\.5)?)\b/gi)) { const n = parseFloat(mm[1]); if (_hv.includes(n)) _found.add(n); }
+                if (_found.size === 1) { const _n = [..._found][0]; record(req, { endpoint: 'card-size-was-model-number', sub, from: _sz0, to: String(_n) }); inp.size = String(_n); }
+              }
+            }
+          } catch (_) {}
           if (_shoe && inp.size != null && !/NOT CONFIRMED|NOT ON THE SHELF/.test(String(inp.size))) {
             const _have = (_shoe.sizesRaw || _shoe.sizes || []).map(z => parseFloat(z));
             const _asked = (String(inp.size).match(/\d{1,2}(?:\.5)?/g) || []).map(parseFloat).filter(n => n >= 3 && n <= 16);
