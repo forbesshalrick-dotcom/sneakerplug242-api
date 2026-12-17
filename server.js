@@ -11513,7 +11513,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     try {
       const _ocW = !staffName && orderCheckins.get(String(sub));
       const _askWhich = /\b(?:which one (?:you|u) (?:like|want|mean)|which (?:shoe|pair|one) (?:you|u) (?:mean|talking about|want)|send me (?:the|that) picture|tell me the shoe|what (?:shoe|pair) (?:you|u) (?:mean|want))\b/i;
-      if (_ocW && _ocW.shoe && Date.now() - (_ocW.at || 0) < 6 * 3600000 && turnText && _askWhich.test(turnText)
+      /* 12-17 miyah TK: the card size was "6 ⚠️ NOT ON THE SHELF: 6 (has 5.5, 6.5, 7)" and this echoed the driver note to her as
+       * "Your ... in 6 ⚠️ NOT ON THE SHELF ... is set". A size the shelf can't fill is not "set" - leave Kiki's own reply alone. */
+      if (_ocW && _ocW.shoe && !/NOT ON THE SHELF|NOT CONFIRMED|⚠️/.test(String(_ocW.size || '')) && Date.now() - (_ocW.at || 0) < 6 * 3600000 && turnText && _askWhich.test(turnText)
           && !/\b(another|second|2nd|one more|also|too|other)\b/i.test(String(userText || ''))) {
         const _keep = turnText.split(/(?<=[.!?\n👟🔥🙏])\s*/u).filter(x => !_askWhich.test(x) && /[A-Za-z]/.test(x)).join(' ').trim();
         turnText = ((_keep ? _keep + ' ' : '') + 'Your ' + _ocW.shoe + (_ocW.size ? ' in ' + _ocW.size : '') + ' is set 👍 ' + (_ocW.ready ? 'The team will call you when the driver\'s close 🚗' : 'Send your location pin 📍 and we\'ll bring it to you 👟')).trim();
@@ -14531,7 +14533,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // 11-24 TK chef 437-1149: an order was already on file (2 pairs, $250, Guyto's Bakery) when an attachment came in, and he got
         // "Tell me the shoe (and your size)". With an order on file, the fallback names the order and asks only where they are.
         : (() => { try { const _oc = orderCheckins.get(String(sub)); if (_oc && _oc.shoe && Date.now() - (_oc.at || 0) < 3 * 24 * 3600000)
-            return 'Got it 👍 your ' + _oc.shoe + (_oc.size ? ' in ' + _oc.size : '') + ' is set. If that was your location, perfect - if you moved, just type where you are now 🙏'; } catch (_) {} return null; })()
+            return 'Got it 👍 your ' + _oc.shoe + (_oc.size ? ' in ' + String(_oc.size).replace(/\s*⚠️[\s\S]*$/u, '') : '') + ' is set. If that was your location, perfect - if you moved, just type where you are now 🙏'; } catch (_) {} return null; })()
         // 11-30 TK Made For Life 557-2755: "send you have the black and white air forces" - the guards emptied the reply and he got
         // "Sorry, that didn't come through right". A message that clearly names a shoe came through fine: say we don't have it.
         || (() => { try {
