@@ -9872,7 +9872,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
      * card, no pin, nothing paid - the owner was pinged "Kiki told them you will confirm" while Kiki was already answering with
      * the boat/plane prices and the pay link). A pre-sale question in the first hour of an order that isn't ready yet is hers. */
     const _selling = _oc && !_oc.ready && (Date.now() - (_oc.at || 0)) < 60 * 60000;
-    if (_oc && !_selling && (Date.now() - (_oc.at || 0)) < 3 * 24 * 3600000 && _askRe.test(userText)) {
+    /* 12-16 Top One: a tagged photo + "That" fired this ("Kiki cannot answer it") because the SYSTEM tag notes riding in userText
+     * matched the regex - Kiki was answering fine. Test only the customer's own words. */
+    const _ownWords = String(customerWordsOnly(String(userText || ''))).replace(/\(SYSTEM:[^)]*\)?/g, ' ');
+    if (_oc && !_selling && (Date.now() - (_oc.at || 0)) < 3 * 24 * 3600000 && _askRe.test(_ownWords)) {
       const _lastPing = orderStatusPingAt.get(String(sub)) || 0;
       if (Date.now() - _lastPing > 15 * 60000) {
         orderStatusPingAt.set(String(sub), Date.now());
@@ -9886,7 +9889,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           + '👤 ' + (ctx.name || sub) + (_ph ? ('  ' + _ph + '  (wa.me/' + _phn + ')') : '') + '\n'
           + '👟 ' + (_oc.shoe || 'their order') + (_oc.size ? (' — size ' + _oc.size) : '') + (_oc.store ? ('  🏬 ' + _oc.store) : '') + '\n'
           + '💬 Customer said: "' + (_said || '(a sticker or picture)').slice(0, 200) + '"\n'
-          + '⚠️ They are asking about this order and Kiki cannot answer it. Answer them yourself.', 'Order still waiting', true);
+          + '⚠️ They are asking where their order is. Kiki does not know where the driver is, so tell them the real time.', 'Order still waiting', true);
         record(req, { endpoint: 'order-status-ping', sub, store: ctx.store || '', text: String(userText).slice(0, 80) });
       }
     }
