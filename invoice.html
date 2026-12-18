@@ -178,6 +178,14 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .muted{color:var(--soft);font-size:13.5px}
 .saveline{font-size:13px;color:var(--soft);min-height:18px;margin-top:8px}
 .bk-card{margin-bottom:14px}
+.em-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.em-two{grid-template-columns:1fr}}
+.em-chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--soft);margin:0 0 10px}
+.em-card{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--wash)}
+.em-card .em-sub{font-size:17px;font-weight:700;margin:2px 0 4px}
+.em-card .em-meta{font-size:13px;color:var(--soft);line-height:1.5;margin-bottom:10px;word-break:break-word}
+.em-card .row-btns{display:flex;flex-wrap:wrap;gap:8px}
+.em-tag{font-size:12px;color:var(--good);margin-left:6px}
 .bk-h{margin:0 0 8px;font-size:15px}
 .bk-hint{margin:0 0 10px;line-height:1.5}
 .bk-hint code{font-size:12px;background:var(--wash);padding:1px 4px;border-radius:4px}
@@ -594,6 +602,19 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
     </section>
 
     <section id="view-list" hidden>
+      <div class="card bk-card" id="em-bar">
+        <h3 class="bk-h">Bulk Email</h3>
+        <p class="hint bk-hint">One email per receipt that has a WHR. The subject is the WHR (e.g. whr2117009), sent to both addresses,
+          with that receipt's PDF. Receipts already emailed are skipped and marked ✉ in the list.</p>
+        <div class="em-two">
+          <div class="f"><label for="em-1">Email 1</label><input id="em-1" type="email" inputmode="email" value="invoices@mrshipit.com"></div>
+          <div class="f"><label for="em-2">Email 2</label><input id="em-2" type="email" inputmode="email" placeholder="Second email"></div>
+        </div>
+        <label class="em-chk"><input type="checkbox" id="em-again"> Include receipts already emailed</label>
+        <div class="row-btns"><button class="btn" id="em-start" type="button">Send All / Next Email</button></div>
+        <div id="em-step"></div>
+        <div class="saveline" id="em-status"></div>
+      </div>
       <div class="card">
         <div class="f"><input id="lq" placeholder="Search customer or invoice number"></div>
         <div id="list"><p class="muted">Loading…</p></div>
@@ -611,7 +632,8 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
           <code>receipt</code> is used as the receipt number exactly as you write it (rows with the same <code>receipt</code> go on one receipt;
           rows without one get the next ORDER number). Phone, email and address can be named any common way or nested, e.g.
           <code>phone_number</code>, <code>customer: {"name", "phone", "email"}</code>, <code>shipping_address: {"street", "city", ...}</code>.
-          Paid, Tracking available and Delivered all use the row's <code>date</code>.
+          <code>date</code> is the Delivered date: Tracking available is set 2-4 days before it and Paid 5-9 days before it.
+          <code>whr</code> is saved with the receipt for Bulk Email (it is not printed on the invoice).
           You can also paste <code>{"defaults": {...}, "items": [...]}</code>: the defaults (customer, phone, email, address, shipping…)
           go on every item, and an item's own value wins.</p>
         <div class="f"><textarea id="bk-json" class="bk-ta" spellcheck="false" placeholder="[ { ... }, { ... } ]"></textarea></div>
@@ -1548,7 +1570,8 @@ function paintList() {
   box.innerHTML = rows.map(function (d) {
     return '<div class="inv" data-open="' + esc(d.number) + '"><div class="n"><b>' +
       esc((d.customer && d.customer.name) || 'No name') + '</b><small>' + esc(d.number) + ' · ' +
-      esc(prettyDate(d.date)) + '</small></div><span class="badge">' + esc(d.status || 'Draft') +
+      esc(prettyDate(d.date)) + (d.whr ? ' · ' + esc(d.whr) : '') +
+      (d.emailedAt ? '<span class="em-tag">✉ sent</span>' : '') + '</small></div><span class="badge">' + esc(d.status || 'Draft') +
       '</span><span class="amt2">' + money(d.total) + '</span>' +
       '<button class="del2" data-kill="' + esc(d.number) + '" title="Delete">✕</button></div>';
   }).join('');
@@ -1673,6 +1696,14 @@ function bkContact(o) {
   }
   return { name: name, phone: phone, email: email, address: address || undefined };
 }
+/* "WHR 2117009", "WHR2117009", "2117009" -> "whr2117009" (lowercase, no space - how his
+   Mr Ship It subjects are written). */
+function bkWhr(v) {
+  if (v === undefined) return undefined;
+  var t = String(v).toLowerCase().replace(/\s+/g, '');
+  if (!t) return undefined;
+  return /^\d+$/.test(t) ? 'whr' + t : t;
+}
 function bkNum(v) {
   if (v === undefined) return undefined;
   var n = Number(String(v).replace(/[^0-9.\-]/g, ''));
@@ -1755,6 +1786,7 @@ function bkParse() {
       last4: bkPick(o, ['last4', 'cardlast4']),
       cardBrand: bkPick(o, ['card', 'cardbrand', 'paymentbrand']),
       image: bkPick(o, ['image', 'photo', 'imageurl', 'photourl', 'img']),
+      whr: bkWhr(bkPick(o, ['whr', 'whrnumber', 'whrno', 'whrnum', 'warehouse', 'warehousenumber', 'warehousereceipt'])),
       group: bkPick(o, ['receipt', 'receiptnumber', 'receiptno', 'receiptid', 'invoice', 'invoicenumber', 'invoiceno',
                         'order', 'ordernumber', 'orderno', 'orderid', 'number', 'group'])
     });
@@ -1908,11 +1940,24 @@ function bkBuild(group, number) {
     return { name: r.name, color: r.color, size: r.size, qty: r.qty, price: r.price, image: r.photo || '' };
   });
 
-  // Bulk receipts use the list's date for Paid, Tracking available AND Delivered
-  // (Rodney 12-18) - no +5..14 day trail. paidIso is set so a later edit in the
-  // editor behaves exactly as it does on a hand-made receipt.
-  b.date = r0.iso; b.paidIso = r0.iso; b.payment.date = null;
-  b.steps.forEach(function (st) { st.date = r0.iso; });
+  // The list's date is the DELIVERED date (Rodney 12-18, 2nd version). Work backward:
+  // Tracking available = 2-4 days before it, Paid (and the header date) = 5-9 days before it.
+  // Paid is always before Tracking because 5-9 never overlaps 2-4.
+  var deliv = parseLoose(r0.iso);
+  var trk = addDays(deliv, -rnd(2, 4)), paid = addDays(deliv, -rnd(5, 9));
+  var stepOf = function (re, fb) {
+    for (var i = 0; i < b.steps.length; i++) if (re.test(String(b.steps[i].label || ''))) return i;
+    return fb;
+  };
+  var pi = stepOf(/paid|payment|order/i, 0), ti = stepOf(/track|ship|sent/i, 1),
+      di = stepOf(/deliver|arriv|receiv/i, b.steps.length - 1);
+  b.date = isoOf(paid); b.paidIso = b.date; b.payment.date = null;
+  if (b.steps[pi]) b.steps[pi].date = isoOf(paid);
+  if (b.steps[ti]) b.steps[ti].date = isoOf(trk);
+  if (b.steps[di]) b.steps[di].date = isoOf(deliv);
+  // WHR (warehouse receipt) - kept on the saved receipt for the Bulk Email subject; never drawn on the invoice
+  var whr = group.map(function (r) { return r.whr; }).filter(Boolean)[0];
+  if (whr) b.whr = whr;
 
   // totals use the editor's helpers, which read the global 'inv' - point it here for a moment
   var keep = inv, doc;
@@ -2001,6 +2046,151 @@ function bulkWire() {
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('bk-modal').hidden) bkClosePicker(); });
 }
 
+/* ── Bulk Email (Saved tab) ───────────────────────────────────
+   Mr Ship It wants ONE email per WHR, subject = the WHR, to both addresses, with that
+   package's invoice. Without a sending service a web page cannot attach a file to an
+   email by itself, so each receipt is one step: Share PDF (phone share sheet -> Gmail,
+   subject filled where the app allows) or Download PDF + Open email (To, Subject and
+   the receipt details filled in), then "Sent - next". Marking it sent writes emailedAt
+   on the receipt, so the same WHR is never sent twice by accident. */
+var em = { queue: [], i: 0, busy: false, file: null, fileFor: null };
+function emAddrs() {
+  return [$('em-1').value, $('em-2').value].map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+}
+function emRemember() {
+  try { localStorage.setItem('sp-em-1', $('em-1').value); localStorage.setItem('sp-em-2', $('em-2').value); } catch (e) {}
+}
+function emRestore() {
+  try {
+    var a = localStorage.getItem('sp-em-1'), b = localStorage.getItem('sp-em-2');
+    if (a !== null && a.trim()) $('em-1').value = a;
+    if (b !== null) $('em-2').value = b;
+  } catch (e) {}
+}
+function emBody(d) {
+  var lines = [d.whr ? d.whr.toUpperCase() : '', 'Invoice: ' + d.number,
+    'Date: ' + prettyDate(d.date)];
+  if (d.tracking) lines.push('Tracking: ' + d.tracking);
+  if (d.customer && d.customer.name) lines.push('Customer: ' + d.customer.name);
+  lines.push('');
+  (d.items || []).forEach(function (it) {
+    lines.push('- ' + (it.name || 'Item') + (it.color ? ' (' + it.color + ')' : '') + (it.size ? ', size ' + it.size : '') +
+      ', qty ' + (it.qty || 1) + ', ' + money(it.price));
+  });
+  lines.push('', 'Total: ' + money(d.total));
+  lines.push('', 'Invoice PDF attached.');
+  return lines.filter(function (l, i) { return i > 0 || l; }).join('\n');
+}
+function emPdfFor(d) {
+  // the PDF builder draws the global 'inv' - lend it this receipt, then put the editor's back
+  var keep = inv, keepDirty = dirty;
+  var b = blankInvoice(), v = JSON.parse(JSON.stringify(d));
+  Object.keys(b).forEach(function (k) { if (v[k] === undefined) v[k] = b[k]; });
+  inv = v; dirty = false;
+  var name = pdfName();
+  var restore = function () { inv = keep; dirty = keepDirty; };
+  return buildInvoicePdfBlob(pdfMode()).then(function (blob) { restore(); return new File([blob], (d.whr || 'invoice') + '-' + name, { type: 'application/pdf' }); },
+                                             function (e) { restore(); throw e; });
+}
+function emStart() {
+  if (!db) { note('em-status', 'No database connection', true); return; }
+  if (!emAddrs().length) { note('em-status', 'Put at least one email address', true); return; }
+  emRemember();
+  note('em-status', 'Loading receipts…');
+  db.collection('invoices').orderBy('updatedAt', 'desc').limit(500).get().then(function (snap) {
+    var all = []; snap.forEach(function (x) { all.push(x.data()); });
+    var again = $('em-again').checked;
+    var q = $('lq').value.trim().toLowerCase();
+    em.queue = all.filter(function (d) {
+      if (!d.whr) return false;
+      if (d.emailedAt && !again) return false;
+      if (q && ((((d.customer && d.customer.name) || '') + ' ' + d.number + ' ' + d.whr).toLowerCase().indexOf(q) < 0)) return false;
+      return true;
+    }).sort(function (a, b) {   // oldest first, then by receipt number (INV-2 before INV-10)
+      var ca = String(a.createdAt || ''), cb = String(b.createdAt || '');
+      if (ca !== cb) return ca < cb ? -1 : 1;
+      return String(a.number).localeCompare(String(b.number), undefined, { numeric: true });
+    });
+    em.i = 0;
+    var noWhr = all.filter(function (d) { return !d.whr; }).length;
+    if (!em.queue.length) {
+      $('em-step').innerHTML = '';
+      note('em-status', 'Nothing to send - no ' + (again ? '' : 'unsent ') + 'receipts with a WHR' + (q ? ' match the search' : '') + '.', true);
+      return;
+    }
+    note('em-status', em.queue.length + ' to send' + (noWhr ? ' · ' + noWhr + ' saved receipts have no WHR and are left out' : ''));
+    emPaint();
+  }).catch(function (e) { note('em-status', 'Could not load: ' + e.message, true); });
+}
+function emPaint() {
+  var d = em.queue[em.i], box = $('em-step');
+  if (!d) {
+    box.innerHTML = '';
+    note('em-status', 'Done - all ' + em.queue.length + ' handled.');
+    loadList();
+    return;
+  }
+  var to = emAddrs();
+  box.innerHTML = '<div class="em-card">' +
+    '<div class="muted">' + (em.i + 1) + ' of ' + em.queue.length + '</div>' +
+    '<div class="em-sub">' + esc(d.whr) + '</div>' +
+    '<div class="em-meta">To: ' + esc(to.join(', ')) + '<br>' + esc(d.number) + ' · ' +
+      esc((d.customer && d.customer.name) || '') + ' · ' + esc(d.tracking || 'no tracking') + ' · ' + money(d.total) +
+      (d.emailedAt ? '<br><b>Already emailed ' + esc(prettyDate(String(d.emailedAt).slice(0, 10))) + '</b>' : '') + '</div>' +
+    '<div class="row-btns">' +
+      '<button class="btn slim" type="button" data-em="share">Share PDF</button>' +
+      '<button class="btn ghost slim" type="button" data-em="mail">Download PDF + Open email</button>' +
+      '<button class="btn slim" type="button" data-em="sent">Sent - next ›</button>' +
+      '<button class="btn ghost slim" type="button" data-em="skip">Skip</button>' +
+      '<button class="btn ghost slim" type="button" data-em="stop">Stop</button>' +
+    '</div></div>';
+  // A phone only lets a page open the share sheet straight from a tap, so the PDF is
+  // built now, before he taps Share - building it after the tap made Android refuse.
+  em.file = null; em.fileFor = d.number;
+  note('em-status', 'Preparing the PDF for ' + d.whr + '…');
+  // one build at a time: each build lends 'inv' and puts it back, so two at once would mix them up
+  em.chain = (em.chain || Promise.resolve()).catch(function () {}).then(function () {
+    return em.fileFor === d.number ? emPdfFor(d) : null;
+  });
+  em.chain.then(function (f) {
+    if (!f || em.fileFor !== d.number) return;
+    em.file = f; note('em-status', 'Ready: ' + d.whr + ' · ' + (em.queue.length - em.i) + ' left to send');
+  }).catch(function (e) { if (em.fileFor === d.number) note('em-status', 'PDF failed: ' + e.message, true); });
+}
+function emMailto(d) {
+  var to = emAddrs().map(function (a) { return a.replace(/[^A-Za-z0-9@._+\-]/g, ''); }).join(',');
+  return 'mailto:' + to + '?subject=' + encodeURIComponent(d.whr) + '&body=' + encodeURIComponent(emBody(d));
+}
+function emAct(what) {
+  var d = em.queue[em.i]; if (!d || em.busy) return;
+  if (what === 'stop') { em.queue = []; $('em-step').innerHTML = ''; note('em-status', 'Stopped.'); loadList(); return; }
+  if (what === 'skip') { em.i++; emPaint(); return; }
+  if (what === 'sent') {
+    em.busy = true;
+    var at = new Date().toISOString();
+    db.collection('invoices').doc(d.number).set({ emailedAt: at, emailedTo: emAddrs(), emailSubject: d.whr }, { merge: true })
+      .then(function () { d.emailedAt = at; em.i++; em.busy = false; emPaint(); })
+      .catch(function (e) { em.busy = false; note('em-status', 'Could not mark it sent: ' + e.message, true); });
+    return;
+  }
+  var f = em.fileFor === d.number ? em.file : null;
+  if (!f) { note('em-status', 'The PDF is still being prepared - tap again in a second', true); return; }
+  if (what === 'share') {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: d.whr, text: 'To: ' + emAddrs().join(', ') + '\n\n' + emBody(d) })
+        .then(function () { note('em-status', 'Shared ' + d.whr + ' - check To and Subject in the email, send it, then tap Sent - next'); })
+        .catch(function (e) { if (!e || e.name !== 'AbortError') note('em-status', 'Share failed: ' + e.message, true); });
+    } else note('em-status', 'This browser cannot share files - use Download PDF + Open email', true);
+    return;
+  }
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(f); a.download = f.name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  setTimeout(function () { location.href = emMailto(d); }, 600);
+  note('em-status', 'Downloaded ' + f.name + ' - attach it to the email that opened, send it, then tap Sent - next');
+}
+
 /* ── wiring ───────────────────────────────────────────────── */
 var NUMERIC = { shipping: 1, discount: 1 };
 
@@ -2034,6 +2224,13 @@ function commit(el) {
 
 function wire() {
   bulkWire();
+  emRestore();
+  $('em-start').addEventListener('click', emStart);
+  $('em-1').addEventListener('change', emRemember);
+  $('em-2').addEventListener('change', emRemember);
+  $('em-step').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-em]'); if (b) emAct(b.dataset.em);
+  });
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('.tab'); if (b) show(b.dataset.view);
   });
