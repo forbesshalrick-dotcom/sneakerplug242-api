@@ -597,7 +597,9 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
           <code>receipt</code> is used as the receipt number exactly as you write it (rows with the same <code>receipt</code> go on one receipt;
           rows without one get the next ORDER number). Phone, email and address can be named any common way or nested, e.g.
           <code>phone_number</code>, <code>customer: {"name", "phone", "email"}</code>, <code>shipping_address: {"street", "city", ...}</code>.
-          Paid, Tracking available and Delivered all use the row's <code>date</code>.</p>
+          Paid, Tracking available and Delivered all use the row's <code>date</code>.
+          You can also paste <code>{"defaults": {...}, "items": [...]}</code>: the defaults (customer, phone, email, address, shipping…)
+          go on every item, and an item's own value wins.</p>
         <div class="f"><textarea id="bk-json" class="bk-ta" spellcheck="false" placeholder="[ { ... }, { ... } ]"></textarea></div>
         <div class="row-btns"><button class="btn ghost slim" id="bk-check" type="button">Check list</button></div>
         <div class="saveline" id="bk-parse"></div>
@@ -1664,6 +1666,26 @@ function bkNum(v) {
 function bkKey(name) { return String(name || '').trim().toLowerCase().replace(/\s+/g, ' '); }
 function bkNorm(s) { return String(s || '').toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 
+/* Shallow merge, plus one level into objects, so defaults.customer {name, phone}
+   and an item's customer {email} end up as one customer. Empty item values do not
+   wipe out a default. */
+function bkWithDefaults(def, o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return o;
+  var out = {}, empty = function (v) { return v === undefined || v === null || String(v).trim() === ''; };
+  var plain = function (v) { return v && typeof v === 'object' && !Array.isArray(v); };
+  Object.keys(def).forEach(function (k) { out[k] = def[k]; });
+  Object.keys(o).forEach(function (k) {
+    var v = o[k];
+    if (empty(v) && !empty(out[k])) return;
+    // match keys case-insensitively so "Phone" in an item overrides "phone" in defaults
+    var same = Object.keys(out).filter(function (x) { return x !== k && x.toLowerCase() === k.toLowerCase(); });
+    same.forEach(function (x) { if (!plain(out[x])) delete out[x]; });
+    if (plain(v) && plain(out[k])) { var m = {}; Object.keys(out[k]).forEach(function (x) { m[x] = out[k][x]; });
+      Object.keys(v).forEach(function (x) { if (!empty(v[x]) || empty(m[x])) m[x] = v[x]; }); out[k] = m; }
+    else out[k] = v;
+  });
+  return out;
+}
 function bkParse() {
   var txt = $('bk-json').value.trim();
   bulk.rows = []; bulk.groups = [];
@@ -1671,10 +1693,20 @@ function bkParse() {
   var data;
   try { data = JSON.parse(txt); }
   catch (e) { note('bk-parse', 'That is not valid JSON: ' + e.message, true); bkPaintMatch(); return false; }
+  var defaults = null;
   if (data && !Array.isArray(data) && typeof data === 'object') {
-    var arr = Object.keys(data).map(function (k) { return data[k]; }).filter(Array.isArray)[0];
+    // { "defaults": {...}, "items": [...] } - the defaults go on every item; an item's own value wins
+    var keyOf = function (names) {
+      return Object.keys(data).filter(function (k) { return names.indexOf(k.toLowerCase()) >= 0; })[0];
+    };
+    var dk = keyOf(['defaults', 'default', 'common', 'shared', 'all']);
+    if (dk && data[dk] && typeof data[dk] === 'object' && !Array.isArray(data[dk])) defaults = data[dk];
+    var ik = keyOf(['items', 'rows', 'receipts', 'orders', 'list']);
+    var arr = ik && Array.isArray(data[ik]) ? data[ik]
+      : Object.keys(data).map(function (k) { return data[k]; }).filter(Array.isArray)[0];
     data = arr || [data];
   }
+  if (defaults && Array.isArray(data)) data = data.map(function (o) { return bkWithDefaults(defaults, o); });
   if (!Array.isArray(data) || !data.length) { note('bk-parse', 'The list needs to be an array with at least one item', true); bkPaintMatch(); return false; }
 
   var errs = [];
