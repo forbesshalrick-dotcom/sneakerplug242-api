@@ -177,6 +177,24 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .f textarea{min-height:64px}
 .muted{color:var(--soft);font-size:13.5px}
 .saveline{font-size:13px;color:var(--soft);min-height:18px;margin-top:8px}
+.bk-card{margin-bottom:14px}
+.bk-h{margin:0 0 8px;font-size:15px}
+.bk-hint{margin:0 0 10px;line-height:1.5}
+.bk-hint code{font-size:12px;background:var(--wash);padding:1px 4px;border-radius:4px}
+.f textarea.bk-ta{min-height:260px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;white-space:pre}
+.bk-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.bk-thumbs figure{margin:0;width:84px;font-size:11px;color:var(--soft);text-align:center;word-break:break-all}
+.bk-thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;margin-bottom:3px}
+.bk-mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.bk-mrow:first-child{border-top:0}
+.bk-mrow .bk-nm{flex:1;min-width:0;font-size:14px}
+.bk-mrow .bk-nm small{display:block;color:var(--soft);font-size:12px}
+.bk-mrow select{max-width:48%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.bk-mrow img{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.bk-mrow .bk-none{width:44px;height:44px;border-radius:6px;border:1px dashed var(--line)}
+.bk-log{font-size:13px;line-height:1.6;max-height:280px;overflow:auto}
+.bk-log .bad{color:var(--bad)}
+.bk-log .ok{color:var(--good)}
 .err{color:var(--bad)} .ok{color:var(--good)}
 .sres{border:1px solid var(--line);border-radius:11px;max-height:280px;overflow:auto;margin-bottom:12px}
 .sres:empty{display:none}
@@ -542,6 +560,7 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
       <div class="tabs" id="tabs">
         <button class="tab" data-view="edit" aria-selected="true">Receipt</button>
         <button class="tab" data-view="list" aria-selected="false">Saved</button>
+        <button class="tab" data-view="bulk" aria-selected="false">Bulk</button>
         <button class="tab" data-view="settings" aria-selected="false">Settings</button>
       </div>
     </div>
@@ -564,6 +583,37 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
       <div class="card">
         <div class="f"><input id="lq" placeholder="Search customer or invoice number"></div>
         <div id="list"><p class="muted">Loading…</p></div>
+      </div>
+    </section>
+
+    <section id="view-bulk" hidden>
+      <div class="card bk-card">
+        <h3 class="bk-h">1 · Paste your list</h3>
+        <p class="hint bk-hint">A JSON array, one object per line item. Each object needs an item name.
+          Fields you can use: <code>tracking</code>, <code>name</code> (or <code>item</code>), <code>size</code>,
+          <code>price</code>, <code>date</code>. Optional: <code>customer</code>, <code>phone</code>, <code>email</code>,
+          <code>address</code>, <code>carrier</code>, <code>color</code>, <code>qty</code>, <code>status</code>,
+          <code>shipping</code>, <code>discount</code>, <code>notes</code>, <code>last4</code>, <code>image</code> (photo URL).
+          Each row makes its own receipt. Rows with the same <code>receipt</code> value go on one receipt together.</p>
+        <div class="f"><textarea id="bk-json" class="bk-ta" spellcheck="false" placeholder="[ { ... }, { ... } ]"></textarea></div>
+        <div class="row-btns"><button class="btn ghost slim" id="bk-check" type="button">Check list</button></div>
+        <div class="saveline" id="bk-parse"></div>
+      </div>
+
+      <div class="card bk-card">
+        <h3 class="bk-h">2 · Add photos and match them to items</h3>
+        <p class="hint bk-hint">Pick all your product photos at once. Every row with the same item name gets the photo you choose for that name.
+          A photo whose file name matches the item name is chosen for you.</p>
+        <div class="f"><input id="bk-files" type="file" accept="image/*" multiple></div>
+        <div id="bk-thumbs" class="bk-thumbs"></div>
+        <div id="bk-match"><p class="muted">Check your list first to see the item names here.</p></div>
+      </div>
+
+      <div class="card bk-card">
+        <h3 class="bk-h">3 · Create the receipts</h3>
+        <div class="row-btns"><button class="btn" id="bk-go" type="button">Generate All Receipts</button></div>
+        <div class="saveline" id="bk-status"></div>
+        <div id="bk-log" class="bk-log"></div>
       </div>
     </section>
 
@@ -874,6 +924,12 @@ function loadStock() {
 
 function nextNumber() {
   if (!db) return Promise.resolve('ORDER-0001');
+  return takeNumber().catch(function () { return 'ORDER-0001'; });
+}
+/* takeNumber() fails loudly. Bulk Import uses it, because the fallback above
+   ('ORDER-0001') would make every bulk receipt overwrite the same document. */
+function takeNumber() {
+  if (!db) return Promise.reject(new Error('No database connection'));
   var ref = db.collection('settings').doc('invoiceCounter');
   return db.runTransaction(function (t) {
     return t.get(ref).then(function (d) {
@@ -881,8 +937,7 @@ function nextNumber() {
       t.set(ref, { next: n + 1 }, { merge: true });
       return n;
     });
-  }).then(function (n) { return 'ORDER-' + String(n).padStart(4, '0'); })
-    .catch(function () { return 'ORDER-0001'; });
+  }).then(function (n) { return 'ORDER-' + String(n).padStart(4, '0'); });
 }
 
 /* ── totals ───────────────────────────────────────────────── */
@@ -1160,16 +1215,22 @@ function searchStock(q) {
   box._hits = hits;
 }
 
-function uploadPhoto(file, i) {
-  note('saveline', 'Uploading photo…');
+function cloudinaryUpload(file) {
   var fd = new FormData();
   fd.append('file', file); fd.append('upload_preset', CLOUDINARY_PRESET);
-  fetch('https://api.cloudinary.com/v1_1/' + CLOUDINARY_CLOUD + '/image/upload',
+  return fetch('https://api.cloudinary.com/v1_1/' + CLOUDINARY_CLOUD + '/image/upload',
         { method: 'POST', body: fd })
     .then(function (r) { return r.json(); })
     .then(function (j) {
       if (!j || !j.secure_url) throw new Error((j && j.error && j.error.message) || 'Cloudinary refused it');
-      inv.items[i].image = j.secure_url; dirty = true; render();
+      return j.secure_url;
+    });
+}
+function uploadPhoto(file, i) {
+  note('saveline', 'Uploading photo…');
+  cloudinaryUpload(file)
+    .then(function (url) {
+      inv.items[i].image = url; dirty = true; render();
       note('saveline', 'Photo added');
     })
     .catch(function (e) { note('saveline', 'Photo not uploaded: ' + e.message, true); });
@@ -1482,11 +1543,282 @@ function openInvoice(number) {
 }
 
 function show(v) {
-  ['edit', 'list', 'settings'].forEach(function (k) { $('view-' + k).hidden = (k !== v); });
+  ['edit', 'list', 'bulk', 'settings'].forEach(function (k) { $('view-' + k).hidden = (k !== v); });
   Array.prototype.forEach.call(document.querySelectorAll('#tabs .tab'), function (b) {
     b.setAttribute('aria-selected', b.dataset.view === v ? 'true' : 'false');
   });
   if (v === 'list') loadList();
+}
+
+/* ── Bulk Import ──────────────────────────────────────────────
+   Paste a JSON array of line items, pick product photos, match each
+   photo to an item name, then create every receipt in one go.
+   Each receipt is built from blankInvoice(), gets its number from the
+   same counter as New, runs the same paid-date logic as typing a date,
+   and is written to the same 'invoices' collection as Save - so a bulk
+   receipt opens, edits, prints and sends exactly like a hand-made one.
+   ─────────────────────────────────────────────────────────── */
+var bulk = { rows: [], groups: [], files: [], urls: {}, pick: {}, running: false };
+
+function bkPick(o, keys) {
+  if (!o || typeof o !== 'object') return undefined;
+  var map = {};
+  Object.keys(o).forEach(function (k) { map[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = o[k]; });
+  for (var i = 0; i < keys.length; i++) {
+    var v = map[keys[i]];
+    if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+  }
+  return undefined;
+}
+function bkNum(v) {
+  if (v === undefined) return undefined;
+  var n = Number(String(v).replace(/[^0-9.\-]/g, ''));
+  return isFinite(n) ? n : undefined;
+}
+function bkKey(name) { return String(name || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+function bkNorm(s) { return String(s || '').toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+function bkParse() {
+  var txt = $('bk-json').value.trim();
+  bulk.rows = []; bulk.groups = [];
+  if (!txt) { note('bk-parse', 'Paste your list first', true); bkPaintMatch(); return false; }
+  var data;
+  try { data = JSON.parse(txt); }
+  catch (e) { note('bk-parse', 'That is not valid JSON: ' + e.message, true); bkPaintMatch(); return false; }
+  if (data && !Array.isArray(data) && typeof data === 'object') {
+    var arr = Object.keys(data).map(function (k) { return data[k]; }).filter(Array.isArray)[0];
+    data = arr || [data];
+  }
+  if (!Array.isArray(data) || !data.length) { note('bk-parse', 'The list needs to be an array with at least one item', true); bkPaintMatch(); return false; }
+
+  var errs = [];
+  data.forEach(function (o, i) {
+    var n = i + 1;
+    if (!o || typeof o !== 'object' || Array.isArray(o)) { errs.push('Row ' + n + ': not an object'); return; }
+    var name = bkPick(o, ['name', 'item', 'itemname', 'product', 'productname', 'title']);
+    if (name === undefined) { errs.push('Row ' + n + ': no item name'); return; }
+    var dateRaw = bkPick(o, ['date', 'paiddate', 'orderdate', 'paid']);
+    var iso = today();
+    if (dateRaw !== undefined) {
+      var d = parseLoose(dateRaw);
+      if (!d || isNaN(d)) { errs.push('Row ' + n + ': cannot read date "' + dateRaw + '"'); return; }
+      iso = isoOf(d);
+    }
+    var price = bkNum(bkPick(o, ['price', 'amount', 'cost', 'unitprice']));
+    var qty = bkNum(bkPick(o, ['qty', 'quantity', 'pairs']));
+    bulk.rows.push({
+      n: n, name: String(name).trim(), key: bkKey(name),
+      size: String(bkPick(o, ['size', 'sz']) || ''),
+      color: String(bkPick(o, ['color', 'colour', 'colorway']) || ''),
+      price: price || 0, qty: qty || 1, iso: iso,
+      tracking: String(bkPick(o, ['tracking', 'trackingnumber', 'trackingno', 'trackingnum', 'track']) || ''),
+      carrier: bkPick(o, ['carrier', 'courier', 'shipper']),
+      customer: bkPick(o, ['customer', 'customername', 'buyer', 'client', 'billto']),
+      phone: bkPick(o, ['phone', 'customerphone', 'tel', 'mobile']),
+      email: bkPick(o, ['email', 'customeremail']),
+      address: bkPick(o, ['address', 'shipaddress', 'shippingaddress', 'shipto']),
+      status: bkPick(o, ['status']),
+      shipping: bkNum(bkPick(o, ['shipping', 'shippingcost', 'delivery'])),
+      discount: bkNum(bkPick(o, ['discount'])),
+      notes: bkPick(o, ['notes', 'note']),
+      last4: bkPick(o, ['last4', 'cardlast4']),
+      cardBrand: bkPick(o, ['card', 'cardbrand', 'paymentbrand']),
+      image: bkPick(o, ['image', 'photo', 'imageurl', 'photourl', 'img']),
+      group: bkPick(o, ['receipt', 'receiptid', 'group', 'invoice', 'order', 'orderid'])
+    });
+  });
+
+  if (errs.length) {
+    bulk.rows = [];
+    note('bk-parse', errs.length + ' problem' + (errs.length > 1 ? 's' : '') + ' - fix and check again: ' + errs.slice(0, 6).join(' · ') + (errs.length > 6 ? ' …' : ''), true);
+    bkPaintMatch(); return false;
+  }
+
+  // rows with the same "receipt" value share one receipt; every other row is its own
+  var byGroup = {};
+  bulk.rows.forEach(function (r) {
+    if (r.group === undefined) { bulk.groups.push([r]); return; }
+    var g = 'g:' + String(r.group);
+    if (!byGroup[g]) { byGroup[g] = []; bulk.groups.push(byGroup[g]); }
+    byGroup[g].push(r);
+  });
+  var names = bkNames();
+  note('bk-parse', bulk.rows.length + ' item' + (bulk.rows.length > 1 ? 's' : '') + ' → ' +
+       bulk.groups.length + ' receipt' + (bulk.groups.length > 1 ? 's' : '') + ', ' +
+       names.length + ' different item name' + (names.length > 1 ? 's' : ''));
+  bkAutoMatch(); bkPaintMatch();
+  return true;
+}
+
+function bkNames() {
+  var seen = {}, out = [];
+  bulk.rows.forEach(function (r) {
+    if (!seen[r.key]) { seen[r.key] = { key: r.key, name: r.name, count: 0 }; out.push(seen[r.key]); }
+    seen[r.key].count++;
+  });
+  return out;
+}
+
+/* A photo called "air-jordan-4-purple.jpg" is chosen for "Air Jordan 4 Purple".
+   Only names that have nothing chosen yet are filled; a choice he made stays. */
+function bkAutoMatch() {
+  bkNames().forEach(function (nm) {
+    var had = bulk.pick[nm.key];
+    if (had === -1 || (had !== undefined && bulk.files[had])) return;   // -1 = he chose "No photo"
+    var want = bkNorm(nm.name), best = -1, bestLen = 0;
+    bulk.files.forEach(function (f, i) {
+      var fn = bkNorm(f.name);
+      if (!fn) return;
+      if (fn === want) { best = i; bestLen = 1e9; return; }
+      if ((want.indexOf(fn) >= 0 || fn.indexOf(want) >= 0) && fn.length > bestLen) { best = i; bestLen = fn.length; }
+    });
+    if (best >= 0) bulk.pick[nm.key] = best;
+  });
+}
+
+function bkPaintThumbs() {
+  $('bk-thumbs').innerHTML = bulk.files.map(function (f) {
+    return '<figure><img src="' + esc(f.preview) + '" alt=""><figcaption>' + esc(f.name) + '</figcaption></figure>';
+  }).join('');
+}
+
+function bkPaintMatch() {
+  var box = $('bk-match'), names = bkNames();
+  if (!names.length) { box.innerHTML = '<p class="muted">Check your list first to see the item names here.</p>'; return; }
+  box.innerHTML = names.map(function (nm) {
+    var cur = bulk.pick[nm.key], f = cur !== undefined ? bulk.files[cur] : null;
+    var hasUrl = bulk.rows.some(function (r) { return r.key === nm.key && r.image; });
+    var opts = '<option value="">' + (hasUrl ? 'Use the image link in the list' : 'No photo') + '</option>' +
+      bulk.files.map(function (fl, i) {
+        return '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + esc(fl.name) + '</option>';
+      }).join('');
+    return '<div class="bk-mrow">' +
+      (f ? '<img src="' + esc(f.preview) + '" alt="">' : '<span class="bk-none"></span>') +
+      '<div class="bk-nm">' + esc(nm.name) + '<small>' + nm.count + ' row' + (nm.count > 1 ? 's' : '') + '</small></div>' +
+      '<select data-bkkey="' + esc(nm.key) + '">' + opts + '</select></div>';
+  }).join('');
+}
+
+function bkLog(msg, cls) {
+  var el = document.createElement('div');
+  if (cls) el.className = cls;
+  el.textContent = msg;
+  $('bk-log').appendChild(el);
+  $('bk-log').scrollTop = $('bk-log').scrollHeight;
+}
+
+/* Uploads each chosen photo once, however many rows use it. */
+function bkPhotoUrl(key) {
+  var i = bulk.pick[key];
+  if (i === undefined || !bulk.files[i]) return Promise.resolve('');
+  if (!bulk.urls[i]) {
+    bulk.urls[i] = cloudinaryUpload(bulk.files[i].file)
+      .catch(function (e) { delete bulk.urls[i]; throw new Error('photo ' + bulk.files[i].name + ' not uploaded: ' + e.message); });
+  }
+  return bulk.urls[i];
+}
+
+function bkBuild(group, number) {
+  var r0 = group[0], b = blankInvoice();
+  b.number = number;
+  if (r0.status !== undefined) b.status = String(r0.status);
+  if (r0.customer !== undefined) b.customer.name = String(r0.customer);
+  if (r0.phone !== undefined) b.customer.phone = String(r0.phone);
+  if (r0.email !== undefined) b.customer.email = String(r0.email);
+  if (r0.address !== undefined) b.shipAddress = String(r0.address);
+  if (r0.carrier !== undefined) b.carrier = String(r0.carrier);
+  b.tracking = group.map(function (r) { return r.tracking; }).filter(Boolean)
+    .filter(function (t, i, a) { return a.indexOf(t) === i; }).join(', ');
+  if (r0.shipping !== undefined) b.shipping = r0.shipping;
+  if (r0.discount !== undefined) b.discount = r0.discount;
+  if (r0.notes !== undefined) b.notes = String(r0.notes);
+  if (r0.last4 !== undefined) b.payment.last4 = String(r0.last4).replace(/\D/g, '').slice(-4);
+  if (r0.cardBrand !== undefined) b.payment.brand = String(r0.cardBrand);
+  b.items = group.map(function (r) {
+    return { name: r.name, color: r.color, size: r.size, qty: r.qty, price: r.price, image: r.photo || '' };
+  });
+
+  // Same date trail and totals as the editor: those helpers work on the
+  // global 'inv', so point it at this receipt for a moment and put it back.
+  var keep = inv, doc;
+  try {
+    inv = b;
+    inv.date = r0.iso;
+    syncPaidDate('date');
+    doc = JSON.parse(JSON.stringify(inv));
+    doc.subtotal = subtotal(); doc.total = total();
+  } finally { inv = keep; }
+  var now = new Date().toISOString();
+  doc.createdAt = now; doc.updatedAt = now; doc.savedOnce = true;
+  return doc;
+}
+
+function bkGenerate() {
+  if (bulk.running) return;
+  if (!db) { note('bk-status', 'No database connection', true); return; }
+  if (!bkParse()) { note('bk-status', 'Fix the list in step 1 first', true); return; }
+  var groups = bulk.groups.slice();
+  bulk.running = true; $('bk-go').disabled = true; $('bk-check').disabled = true;
+  $('bk-log').innerHTML = '';
+  var made = [], failed = 0, done = 0;
+  note('bk-status', 'Working… 0 of ' + groups.length);
+
+  var chain = Promise.resolve();
+  groups.forEach(function (group) {
+    chain = chain.then(function () {
+      var label = group.map(function (r) { return r.name + (r.size ? ' ' + r.size : ''); }).join(' + ');
+      var rowsTxt = 'row' + (group.length > 1 ? 's ' : ' ') + group.map(function (r) { return r.n; }).join(', ');
+      return Promise.all(group.map(function (r) {
+        return bkPhotoUrl(r.key).then(function (url) { r.photo = url || (r.image ? String(r.image) : ''); });
+      }))
+        .then(function () { return takeNumber(); })
+        .then(function (number) {
+          var doc = bkBuild(group, number);
+          return db.collection('invoices').doc(number).set(doc, { merge: true }).then(function () {
+            made.push(number);
+            bkLog('✓ ' + number + ' · ' + label + (doc.tracking ? ' · ' + doc.tracking : '') + ' · ' + money(doc.total), 'ok');
+          });
+        })
+        .catch(function (e) {
+          failed++;
+          bkLog('✕ ' + rowsTxt + ' (' + label + '): ' + (e && e.message || e), 'bad');
+        })
+        .then(function () {
+          done++;
+          note('bk-status', 'Working… ' + done + ' of ' + groups.length);
+        });
+    });
+  });
+
+  chain.then(function () {
+    bulk.running = false; $('bk-go').disabled = false; $('bk-check').disabled = false;
+    var msg = made.length + ' receipt' + (made.length !== 1 ? 's' : '') + ' created' +
+      (made.length ? ' (' + made[0] + (made.length > 1 ? ' to ' + made[made.length - 1] : '') + ')' : '') +
+      (failed ? ' · ' + failed + ' failed - see below' : '') + '. They are in the Saved tab.';
+    note('bk-status', msg, failed > 0);
+  });
+}
+
+function bkAddFiles(list) {
+  Array.prototype.forEach.call(list || [], function (file) {
+    if (!/^image\//.test(file.type)) return;
+    var dup = bulk.files.some(function (f) { return f.name === file.name && f.file.size === file.size; });
+    if (dup) return;
+    bulk.files.push({ file: file, name: file.name, preview: URL.createObjectURL(file) });
+  });
+  bkPaintThumbs(); bkAutoMatch(); bkPaintMatch();
+}
+
+function bulkWire() {
+  $('bk-check').addEventListener('click', bkParse);
+  $('bk-go').addEventListener('click', bkGenerate);
+  $('bk-files').addEventListener('change', function () { bkAddFiles(this.files); this.value = ''; });
+  $('bk-match').addEventListener('change', function (e) {
+    var s = e.target.closest('select[data-bkkey]'); if (!s) return;
+    if (s.value === '') bulk.pick[s.dataset.bkkey] = -1;
+    else bulk.pick[s.dataset.bkkey] = Number(s.value);
+    bkPaintMatch();
+  });
 }
 
 /* ── wiring ───────────────────────────────────────────────── */
@@ -1521,6 +1853,7 @@ function commit(el) {
 }
 
 function wire() {
+  bulkWire();
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('.tab'); if (b) show(b.dataset.view);
   });
