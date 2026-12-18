@@ -1825,8 +1825,14 @@ function giftWrapGuard(t, sub) {
   try {
     const th = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
     const lastIn = ((th && th.msgs) || []).filter(m => m && m.dir === 'in' && m.sender !== 'system').slice(-1)[0];
-    if (!lastIn || !/\b(?:gift\s*-?\s*wrap\w*|wrap(?:ping|ped)?|give rap|rap it|gift box)\b/i.test(lastIn.text || '')) return t;
-    if (!/^\s*(?:yep|yes|yeah|sure|of course|absolutely|we do)\b/i.test(String(t)) && !/\bwe (?:can )?(?:gift )?wrap\b/i.test(String(t))) return t;
+    /* 12-17 TK tru$-tor 395-6518: "do yall rap" / "How much for the rap" / "Of the gift" slipped past the question test and Kiki
+     * promised "Yeah we wrap 'em up 🎁" then "wrapping is free". A reply that PROMISES wrapping is cut on its own, whatever was asked. */
+    const _rs = String(t);
+    const _promise = !/\b(?:don'?t|do not|no|not)\s+(?:do\s+|offer\s+)?(?:any\s+)?(?:gift[- ]?)?wrap/i.test(_rs) && /\b(?:we (?:can |will |do )?(?:gift[- ]?)?wrap|wrap(?:ping|ped)?\b[^.!?\n]{0,25}\b(?:is |'s )?(?:free|no charge|on us|included)|(?:yep|yes|yeah|sure)\b[^.!?\n]{0,20}\bwrap)/i.test(_rs);
+    if (!_promise) {
+      if (!lastIn || !/\b(?:gift\s*-?\s*wrap\w*|wrap(?:ping|ped)?|give rap|rap it|gift box|(?:y'?all|yall|you|u)\s+(?:gift\s+)?rap|for the (?:gift\s+)?rap)\b/i.test(lastIn.text || '')) return t;
+      if (!/^\s*(?:yep|yes|yeah|sure|of course|absolutely|we do)\b/i.test(_rs) && !/\bwe (?:can )?(?:gift )?wrap\b/i.test(_rs)) return t;
+    }
     try { recent.unshift({ at: new Date().toISOString(), endpoint: 'gift-wrap-yes-cut', sub }); } catch (_) {}
     return 'Sorry, we don\'t do gift wrapping 🙏 but the shoes come in the box 👟';
   } catch (_) { return t; }
