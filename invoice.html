@@ -606,6 +606,7 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
         <h3 class="bk-h">Bulk Email</h3>
         <p class="hint bk-hint">One email per receipt that has a WHR. The subject is the WHR (e.g. whr2117009), sent to both addresses,
           with that receipt's PDF. Receipts already emailed are skipped and marked ✉ in the list.</p>
+        <div class="f"><label for="em-from">Send from (your Gmail)</label><input id="em-from" type="email" inputmode="email" value="forbesshalrick@gmail.com"></div>
         <div class="em-two">
           <div class="f"><label for="em-1">Email 1</label><input id="em-1" type="email" inputmode="email" value="invoices@mrshipit.com"></div>
           <div class="f"><label for="em-2">Email 2</label><input id="em-2" type="email" inputmode="email" value="billing@mrshipit.com" placeholder="Second email"></div>
@@ -2058,13 +2059,15 @@ function emAddrs() {
   return [$('em-1').value, $('em-2').value].map(function (x) { return String(x || '').trim(); }).filter(Boolean);
 }
 function emRemember() {
-  try { localStorage.setItem('sp-em-1', $('em-1').value); localStorage.setItem('sp-em-2', $('em-2').value); } catch (e) {}
+  try { localStorage.setItem('sp-em-1', $('em-1').value); localStorage.setItem('sp-em-2', $('em-2').value);
+        localStorage.setItem('sp-em-from', $('em-from').value); } catch (e) {}
 }
 function emRestore() {
   try {
     var a = localStorage.getItem('sp-em-1'), b = localStorage.getItem('sp-em-2');
     if (a !== null && a.trim()) $('em-1').value = a;
     if (b !== null && b.trim()) $('em-2').value = b;   // blank saved value -> keep the billing@ default
+    var fr = localStorage.getItem('sp-em-from'); if (fr !== null && fr.trim()) $('em-from').value = fr;
   } catch (e) {}
 }
 function emBody(d) {
@@ -2134,12 +2137,13 @@ function emPaint() {
   box.innerHTML = '<div class="em-card">' +
     '<div class="muted">' + (em.i + 1) + ' of ' + em.queue.length + '</div>' +
     '<div class="em-sub">' + esc(d.whr) + '</div>' +
-    '<div class="em-meta">To: ' + esc(to.join(', ')) + '<br>' + esc(d.number) + ' · ' +
+    '<div class="em-meta">From: ' + esc(emFrom() || 'your default account') + '<br>To: ' + esc(to.join(', ')) + '<br>' + esc(d.number) + ' · ' +
       esc((d.customer && d.customer.name) || '') + ' · ' + esc(d.tracking || 'no tracking') + ' · ' + money(d.total) +
       (d.emailedAt ? '<br><b>Already emailed ' + esc(prettyDate(String(d.emailedAt).slice(0, 10))) + '</b>' : '') + '</div>' +
     '<div class="row-btns">' +
-      '<button class="btn slim" type="button" data-em="share">Share PDF</button>' +
-      '<button class="btn ghost slim" type="button" data-em="mail">Download PDF + Open email</button>' +
+      '<button class="btn slim" type="button" data-em="gmail">Open in Gmail</button>' +
+      '<button class="btn ghost slim" type="button" data-em="share">Share PDF</button>' +
+      '<button class="btn ghost slim" type="button" data-em="mail">Download PDF + Open email app</button>' +
       '<button class="btn slim" type="button" data-em="sent">Sent - next ›</button>' +
       '<button class="btn ghost slim" type="button" data-em="skip">Skip</button>' +
       '<button class="btn ghost slim" type="button" data-em="stop">Stop</button>' +
@@ -2156,6 +2160,15 @@ function emPaint() {
     if (!f || em.fileFor !== d.number) return;
     em.file = f; note('em-status', 'Ready: ' + d.whr + ' · ' + (em.queue.length - em.i) + ' left to send');
   }).catch(function (e) { if (em.fileFor === d.number) note('em-status', 'PDF failed: ' + e.message, true); });
+}
+function emFrom() { return String(($('em-from') || {}).value || '').trim(); }
+/* Gmail's own compose screen, opened IN the account he sends from (authuser), with
+   To, Subject and the details filled in. Gmail cannot take an attachment through a
+   link, so the PDF is downloaded first for him to attach with the paperclip. */
+function emGmailUrl(d) {
+  var to = emAddrs().join(',');
+  return 'https://mail.google.com/mail/?' + (emFrom() ? 'authuser=' + encodeURIComponent(emFrom()) + '&' : '') +
+    'view=cm&fs=1&to=' + encodeURIComponent(to) + '&su=' + encodeURIComponent(d.whr) + '&body=' + encodeURIComponent(emBody(d));
 }
 function emMailto(d) {
   var to = emAddrs().map(function (a) { return a.replace(/[^A-Za-z0-9@._+\-]/g, ''); }).join(',');
@@ -2178,15 +2191,23 @@ function emAct(what) {
   if (what === 'share') {
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
       navigator.share({ files: [f], title: d.whr, text: 'To: ' + emAddrs().join(', ') + '\n\n' + emBody(d) })
-        .then(function () { note('em-status', 'Shared ' + d.whr + ' - check To and Subject in the email, send it, then tap Sent - next'); })
+        .then(function () { note('em-status', 'Shared ' + d.whr + ' - in Gmail pick ' + (emFrom() || 'your account') + ' as From, check To and Subject, send, then tap Sent - next'); })
         .catch(function (e) { if (!e || e.name !== 'AbortError') note('em-status', 'Share failed: ' + e.message, true); });
     } else note('em-status', 'This browser cannot share files - use Download PDF + Open email', true);
     return;
+  }
+  if (what === 'gmail') {
+    var w = window.open(emGmailUrl(d), '_blank');   // open first, while the tap still counts
+    if (!w) location.href = emGmailUrl(d);
   }
   var a = document.createElement('a');
   a.href = URL.createObjectURL(f); a.download = f.name;
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  if (what === 'gmail') {
+    note('em-status', 'Gmail opened as ' + (emFrom() || 'your account') + ' and ' + f.name + ' downloaded - attach it with the paperclip, send, then tap Sent - next');
+    return;
+  }
   setTimeout(function () { location.href = emMailto(d); }, 600);
   note('em-status', 'Downloaded ' + f.name + ' - attach it to the email that opened, send it, then tap Sent - next');
 }
@@ -2228,6 +2249,7 @@ function wire() {
   $('em-start').addEventListener('click', emStart);
   $('em-1').addEventListener('change', emRemember);
   $('em-2').addEventListener('change', emRemember);
+  $('em-from').addEventListener('change', emRemember);
   $('em-step').addEventListener('click', function (e) {
     var b = e.target.closest('[data-em]'); if (b) emAct(b.dataset.em);
   });
