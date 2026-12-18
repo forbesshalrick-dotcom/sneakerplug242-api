@@ -608,7 +608,7 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
           with that receipt's PDF. Receipts already emailed are skipped and marked ✉ in the list.</p>
         <div class="em-two">
           <div class="f"><label for="em-1">Email 1</label><input id="em-1" type="email" inputmode="email" value="invoices@mrshipit.com"></div>
-          <div class="f"><label for="em-2">Email 2</label><input id="em-2" type="email" inputmode="email" placeholder="Second email"></div>
+          <div class="f"><label for="em-2">Email 2</label><input id="em-2" type="email" inputmode="email" value="billing@mrshipit.com" placeholder="Second email"></div>
         </div>
         <label class="em-chk"><input type="checkbox" id="em-again"> Include receipts already emailed</label>
         <div class="row-btns"><button class="btn" id="em-start" type="button">Send All / Next Email</button></div>
@@ -2064,7 +2064,7 @@ function emRestore() {
   try {
     var a = localStorage.getItem('sp-em-1'), b = localStorage.getItem('sp-em-2');
     if (a !== null && a.trim()) $('em-1').value = a;
-    if (b !== null) $('em-2').value = b;
+    if (b !== null && b.trim()) $('em-2').value = b;   // blank saved value -> keep the billing@ default
   } catch (e) {}
 }
 function emBody(d) {
