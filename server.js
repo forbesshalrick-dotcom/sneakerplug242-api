@@ -7863,6 +7863,7 @@ function adsBlock(store) {
   } catch (_) { return ''; }
 }
 async function runChat(req, sub, userText, token, ctx = {}, image = null) {
+  try { if (image || (ctx && ctx.inPhotoUrl)) { global.__lastPic = global.__lastPic || new Map(); global.__lastPic.set(String(sub), Date.now()); } } catch (_) {} // read by the pointer wait below
   try { if (!ctx.sweepRetry) lastTurnCtx.set(String(sub), { req, token, ctx, at: Date.now() }); } catch (_) {}
   // 🔁 OUR OWN SHOP LINES NEVER GET ANSWERED (2026-10-14 00:27: Rodney tested Luxury Boutique from the
   // Trendy Kicks phone; TK's Kiki and Luxury Boutique's Kiki answered each other six times until both
@@ -8818,6 +8819,20 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _q = 'Which one — the ' + (_short.length > 1 ? _short.slice(0, -1).join(', the ') + ' or the ' + _short[_short.length - 1] : _short[0]) + '? 👟';
         userText = '(SYSTEM: they pointed at a picture ("' + _plain + '") but the tag does not reach us on this line and you sent ' + rs.names.length + ' shoes: ' + rs.names.join('; ') + '. Reply with exactly this and nothing else: "' + _q + '". Never say you are not seeing a picture.)\n' + _plain;
       } else {
+        /* 📸 WAIT FOR THE PHOTO BEFORE ASKING FOR IT (12-18 TK Dadddypar 828-1151: "This" / "And this" came in, the two photos landed
+         * seconds later as their own messages, and Kiki had already said "Send me that picture again" twice, then "what size", then
+         * "is it Jordan or Nike?" - Rodney: "why so many questions if the guy is just asking for pics?"). Give the photo 25 s to
+         * arrive; if it does, stay quiet - the photo's own turn answers it. */
+        if (!fresh) {
+          const _t0 = Date.now() - 5000;
+          const _gotPic = () => { try { if (global.__lastPic && (global.__lastPic.get(String(sub)) || 0) >= _t0) return true; const _thP = inboxThreads.get(inboxSubIndex.get(String(sub)) || ''); return ((_thP && _thP.msgs) || []).some(m => m && m.sender === 'customer' && m.img && (m.ts || 0) >= _t0); } catch (_) { return false; } };
+          for (let _w = 0; _w < 5 && !_gotPic(); _w++) await new Promise(r => setTimeout(r, 5000));
+          if (_gotPic()) {
+            try { inboxRecord(ctx.store, sub, { dir: 'in', sender: 'customer', text: _plain, name: ctx.name }); } catch (_) {}
+            record(req, { endpoint: 'pointer-waited-for-photo', sub, q: _plain.slice(0, 40) });
+            return;
+          }
+        }
         userText = '(SYSTEM: they pointed at a picture ("' + _plain + '") but the tag does not reach us' + (fresh ? ' and you sent several shoes' : '') + '. Reply with exactly this and nothing else: "Which one? Send me that picture again 🙏". Never say you are not seeing a picture or having trouble on your end.)\n' + _plain;
       }
       record(req, { endpoint: 'bare-pointer', sub, q: _plain.slice(0, 40), resolved: !!(fresh && rs.names.length === 1) });
