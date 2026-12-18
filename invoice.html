@@ -594,7 +594,10 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
           <code>price</code>, <code>date</code>. Optional: <code>customer</code>, <code>phone</code>, <code>email</code>,
           <code>address</code>, <code>carrier</code>, <code>color</code>, <code>qty</code>, <code>status</code>,
           <code>shipping</code>, <code>discount</code>, <code>notes</code>, <code>last4</code>, <code>image</code> (photo URL).
-          Each row makes its own receipt. Rows with the same <code>receipt</code> value go on one receipt together.</p>
+          <code>receipt</code> is used as the receipt number exactly as you write it (rows with the same <code>receipt</code> go on one receipt;
+          rows without one get the next ORDER number). Phone, email and address can be named any common way or nested, e.g.
+          <code>phone_number</code>, <code>customer: {"name", "phone", "email"}</code>, <code>shipping_address: {"street", "city", ...}</code>.
+          Paid, Tracking available and Delivered all use the row's <code>date</code>.</p>
         <div class="f"><textarea id="bk-json" class="bk-ta" spellcheck="false" placeholder="[ { ... }, { ... } ]"></textarea></div>
         <div class="row-btns"><button class="btn ghost slim" id="bk-check" type="button">Check list</button></div>
         <div class="saveline" id="bk-parse"></div>
@@ -1570,6 +1573,89 @@ function bkPick(o, keys) {
   }
   return undefined;
 }
+/* CONTACT FIELDS COME IN MANY SHAPES (12-18). ORDER-0102 came out with an empty phone, email and
+   address because the list named them differently. So these are found by meaning, not one exact
+   key: phone_number, customer.phone, buyer_email, shipping: { street, city, ... } all work. */
+function bkFlat(o) {
+  var out = [];
+  (function walk(x, pre, depth) {
+    Object.keys(x).forEach(function (k) {
+      var v = x[k], nk = pre + k.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (v && typeof v === 'object' && !Array.isArray(v) && depth < 2) walk(v, nk, depth + 1);
+      else out.push({ k: nk, leaf: k.toLowerCase().replace(/[^a-z0-9]/g, ''), v: v });
+    });
+  })(o, '', 0);
+  return out.filter(function (e) {
+    return e.v !== undefined && e.v !== null && String(e.v).trim() !== '';
+  });
+}
+function bkFind(flat, re, not) {
+  for (var i = 0; i < flat.length; i++) {
+    var e = flat[i];
+    if (re.test(e.k) && !(not && not.test(e.k)) && typeof e.v !== 'object') return String(e.v).trim();
+  }
+  return undefined;
+}
+function bkAddrText(v) {
+  if (v == null) return '';
+  if (Array.isArray(v)) return v.map(function (x) {   // a list is already one line per entry
+    return (x && typeof x === 'object') ? bkAddrText(x) : String(x == null ? '' : x).trim();
+  }).filter(Boolean).join('\n');
+  if (typeof v === 'object') {
+    var order = ['name', 'line1', 'address1', 'street', 'street1', 'line2', 'address2', 'street2', 'apt', 'unit', 'suite',
+                 'city', 'town', 'island', 'state', 'province', 'region', 'zip', 'postal', 'postalcode', 'postcode', 'country'];
+    var m = {}; Object.keys(v).forEach(function (k) { m[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = v[k]; });
+    var used = {}, parts = [];
+    order.forEach(function (k) { if (m[k] != null && String(m[k]).trim()) { parts.push(String(m[k]).trim()); used[k] = 1; } });
+    Object.keys(m).forEach(function (k) {
+      if (!used[k] && !/phone|tel|mobile|mail/.test(k) && m[k] != null && typeof m[k] !== 'object' && String(m[k]).trim()) parts.push(String(m[k]).trim());
+    });
+    return bkAddrLines(parts);
+  }
+  var t = String(v).replace(/\r/g, '').trim();
+  if (t.indexOf('\n') >= 0) return t;
+  return bkAddrLines(t.split(/\s*,\s*/).filter(Boolean));
+}
+/* "12 Main St, Apt 4, Miami, FL 33101, USA" -> street (+ apt) / city, state zip / country */
+function bkAddrLines(parts) {
+  if (parts.length < 3) return parts.join('\n');
+  var out = [parts[0]], i = 1;
+  if (/^(apt|apartment|unit|suite|ste|#|fl|floor|bldg|building|po box)\b|^#/i.test(parts[1])) { out[0] += ', ' + parts[1]; i = 2; }
+  var rest = parts.slice(i), country = null;
+  if (rest.length > 1 && /^[a-z .]+$/i.test(rest[rest.length - 1]) && !/\d/.test(rest[rest.length - 1])) country = rest.pop();
+  if (rest.length) out.push(rest.join(', '));
+  if (country) out.push(country);
+  return out.join('\n');
+}
+function bkContact(o) {
+  var flat = bkFlat(o);
+  var phone = bkFind(flat, /phone|^tel$|^tel(ephone)?|(customer|buyer|client|billing|shipping|contact)tel|mobile|^cell|cellphone|whatsapp|contactnumber/, /email/);
+  var email = bkFind(flat, /email|^mail$|^e?mailaddress$/);
+  var name = bkFind(flat, /^(customer|customername|customerfullname|buyer|buyername|client|clientname|billto|billtoname|billingname|fullname|recipient|recipientname|shiptoname|soldto)$/) ||
+             bkFind(flat, /^(customer|buyer|client|billto|billing|recipient|shipto|shipping)(name|fullname)$/);
+  // the whole address value - string, list of lines, or { street, city, ... } - found by its key
+  var address = (function findAddr(x, pre, depth) {
+    var keys = Object.keys(x);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], v = x[k], nk = pre + k.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (v == null || String(v).trim() === '') continue;
+      var isObj = typeof v === 'object';
+      var hit = (/address|addr/.test(nk) && !/email|^e?mail|ipaddress|website|url$/.test(nk)) ||
+                (isObj && /(shipto|shipping|delivery|deliverto|destination)$/.test(nk));
+      if (hit) { var t = bkAddrText(v); if (t) return t; }
+      if (isObj && !Array.isArray(v) && depth < 2) { var r = findAddr(v, nk, depth + 1); if (r) return r; }
+    }
+    return '';
+  })(o, '', 0);
+  if (!address) {   // separate street / city / island / ... fields
+    var bits = {};
+    flat.forEach(function (e) {
+      if (/^(street|street1|street2|line1|line2|apt|unit|suite|city|town|island|state|province|region|zip|zipcode|postal|postalcode|postcode|country)$/.test(e.leaf)) bits[e.leaf] = e.v;
+    });
+    if (Object.keys(bits).length) address = bkAddrText(bits);
+  }
+  return { name: name, phone: phone, email: email, address: address || undefined };
+}
 function bkNum(v) {
   if (v === undefined) return undefined;
   var n = Number(String(v).replace(/[^0-9.\-]/g, ''));
@@ -1604,6 +1690,7 @@ function bkParse() {
       if (!d || isNaN(d)) { errs.push('Row ' + n + ': cannot read date "' + dateRaw + '"'); return; }
       iso = isoOf(d);
     }
+    var who = bkContact(o);
     var price = bkNum(bkPick(o, ['price', 'amount', 'cost', 'unitprice']));
     var qty = bkNum(bkPick(o, ['qty', 'quantity', 'pairs']));
     bulk.rows.push({
@@ -1613,10 +1700,7 @@ function bkParse() {
       price: price || 0, qty: qty || 1, iso: iso,
       tracking: String(bkPick(o, ['tracking', 'trackingnumber', 'trackingno', 'trackingnum', 'track']) || ''),
       carrier: bkPick(o, ['carrier', 'courier', 'shipper']),
-      customer: bkPick(o, ['customer', 'customername', 'buyer', 'client', 'billto']),
-      phone: bkPick(o, ['phone', 'customerphone', 'tel', 'mobile']),
-      email: bkPick(o, ['email', 'customeremail']),
-      address: bkPick(o, ['address', 'shipaddress', 'shippingaddress', 'shipto']),
+      customer: who.name, phone: who.phone, email: who.email, address: who.address,
       status: bkPick(o, ['status']),
       shipping: bkNum(bkPick(o, ['shipping', 'shippingcost', 'delivery'])),
       discount: bkNum(bkPick(o, ['discount'])),
@@ -1624,10 +1708,17 @@ function bkParse() {
       last4: bkPick(o, ['last4', 'cardlast4']),
       cardBrand: bkPick(o, ['card', 'cardbrand', 'paymentbrand']),
       image: bkPick(o, ['image', 'photo', 'imageurl', 'photourl', 'img']),
-      group: bkPick(o, ['receipt', 'receiptid', 'group', 'invoice', 'order', 'orderid'])
+      group: bkPick(o, ['receipt', 'receiptnumber', 'receiptno', 'receiptid', 'invoice', 'invoicenumber', 'invoiceno',
+                        'order', 'ordernumber', 'orderno', 'orderid', 'number', 'group'])
     });
   });
 
+  bulk.rows.forEach(function (r) {
+    if (r.group === undefined) return;
+    var id = String(r.group).trim();
+    if (id.indexOf('/') >= 0 || id === '.' || id === '..' || /^__.*__$/.test(id) || id.length > 200)
+      errs.push('Row ' + r.n + ': receipt number "' + id + '" cannot be used (no "/" allowed)');
+  });
   if (errs.length) {
     bulk.rows = [];
     note('bk-parse', errs.length + ' problem' + (errs.length > 1 ? 's' : '') + ' - fix and check again: ' + errs.slice(0, 6).join(' · ') + (errs.length > 6 ? ' …' : ''), true);
@@ -1638,7 +1729,8 @@ function bkParse() {
   var byGroup = {};
   bulk.rows.forEach(function (r) {
     if (r.group === undefined) { bulk.groups.push([r]); return; }
-    var g = 'g:' + String(r.group);
+    r.group = String(r.group).trim();
+    var g = 'g:' + r.group;
     if (!byGroup[g]) { byGroup[g] = []; bulk.groups.push(byGroup[g]); }
     byGroup[g].push(r);
   });
@@ -1725,7 +1817,11 @@ function bkBuild(group, number) {
   if (r0.customer !== undefined) b.customer.name = String(r0.customer);
   if (r0.phone !== undefined) b.customer.phone = String(r0.phone);
   if (r0.email !== undefined) b.customer.email = String(r0.email);
-  if (r0.address !== undefined) b.shipAddress = String(r0.address);
+  // SHIP TO = the full address, then the phone, like he types it on a single receipt
+  var ship = r0.address !== undefined ? String(r0.address) : '';
+  var digits = function (t) { return String(t || '').replace(/\D/g, ''); };
+  if (r0.phone !== undefined && (!ship || digits(ship).indexOf(digits(r0.phone)) < 0)) ship = ship ? ship + '\n' + r0.phone : String(r0.phone);
+  b.shipAddress = ship;
   if (r0.carrier !== undefined) b.carrier = String(r0.carrier);
   b.tracking = group.map(function (r) { return r.tracking; }).filter(Boolean)
     .filter(function (t, i, a) { return a.indexOf(t) === i; }).join(', ');
@@ -1738,13 +1834,16 @@ function bkBuild(group, number) {
     return { name: r.name, color: r.color, size: r.size, qty: r.qty, price: r.price, image: r.photo || '' };
   });
 
-  // Same date trail and totals as the editor: those helpers work on the
-  // global 'inv', so point it at this receipt for a moment and put it back.
+  // Bulk receipts use the list's date for Paid, Tracking available AND Delivered
+  // (Rodney 12-18) - no +5..14 day trail. paidIso is set so a later edit in the
+  // editor behaves exactly as it does on a hand-made receipt.
+  b.date = r0.iso; b.paidIso = r0.iso; b.payment.date = null;
+  b.steps.forEach(function (st) { st.date = r0.iso; });
+
+  // totals use the editor's helpers, which read the global 'inv' - point it here for a moment
   var keep = inv, doc;
   try {
     inv = b;
-    inv.date = r0.iso;
-    syncPaidDate('date');
     doc = JSON.parse(JSON.stringify(inv));
     doc.subtotal = subtotal(); doc.total = total();
   } finally { inv = keep; }
@@ -1771,12 +1870,15 @@ function bkGenerate() {
       return Promise.all(group.map(function (r) {
         return bkPhotoUrl(r.key).then(function (url) { r.photo = url || (r.image ? String(r.image) : ''); });
       }))
-        .then(function () { return takeNumber(); })
+        .then(function () { return group[0].group !== undefined ? group[0].group : takeNumber(); })
         .then(function (number) {
-          var doc = bkBuild(group, number);
-          return db.collection('invoices').doc(number).set(doc, { merge: true }).then(function () {
-            made.push(number);
-            bkLog('✓ ' + number + ' · ' + label + (doc.tracking ? ' · ' + doc.tracking : '') + ' · ' + money(doc.total), 'ok');
+          var doc = bkBuild(group, number), ref = db.collection('invoices').doc(number);
+          return ref.get().then(function (old) {
+            return ref.set(doc).then(function () {
+              made.push(number);
+              bkLog('✓ ' + number + ' · ' + label + (doc.tracking ? ' · ' + doc.tracking : '') + ' · ' + money(doc.total) +
+                    (old.exists ? ' (replaced the saved receipt with this number)' : ''), 'ok');
+            });
           });
         })
         .catch(function (e) {
