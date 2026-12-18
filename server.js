@@ -10486,7 +10486,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             : ((_kept2 ? _kept2 + ' ' : '') + 'We got your location ✅ 📍').trim();
           /* 🛵 "WE GOT YOUR LOCATION" MUST MEAN RODNEY HAS IT (12-17 TK nekosmith31 552-0386: 3 pairs, $240, NEW ORDER card 16:51, pin
            * 16:52, Kiki said "We got your location ✅" twice and never called delivery_ready - Rodney heard nothing for 3+ hours and
-           * lost the biggest sale of the day). If the thread has a NEW ORDER card with no DELIVERY READY after it, file one here. */
+           * lost the biggest sale of the day). If the thread has a NEW ORDER card with no DELIVERY READY after it, file one here.
+           * Only a card from the last 4 hours (12-18 Lawren: a 24 h window re-filed LAST NIGHT'S delivered NB+J4 order as ready). */
           try {
             const _ms3 = (_th2 && _th2.msgs) || [];
             const _lastNew = [..._ms3].reverse().find(m => m && m.sender === 'system' && /NEW ORDER/.test(m.text || ''));
@@ -10495,7 +10496,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             const _pinUrl = _pinMsg ? ((String(_pinMsg.loc || '') + ' ' + String(_pinMsg.text || '')).match(/https?:\/\/maps\.\S+/i) || [''])[0] : '';
             global.__autoReady = global.__autoReady || new Set();
             const _key3 = String(sub) + ':' + String((_lastNew && _lastNew.ts) || '');
-            if (_lastNew && !_readyAfter && Date.now() - (_lastNew.ts || 0) < 24 * 3600e3 && !global.__autoReady.has(_key3)) {
+            if (_lastNew && !_readyAfter && Date.now() - (_lastNew.ts || 0) < 4 * 3600e3 && !global.__autoReady.has(_key3)) {
               global.__autoReady.add(_key3);
               const _shoeLine = ((_lastNew.text || '').match(/👟[^\n]*/) || [''])[0];
               const _card = ['🛵 DELIVERY READY', _shoeLine, '📍 ' + (_pinUrl || 'pin in the chat - open WhatsApp'), '(filed by code: Kiki said "we got your location" without alerting)'].filter(Boolean).join('\n');
