@@ -10478,6 +10478,28 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           const _askDrv = /\b(?:driver|coming|comin|on (?:the|his|ur|your) way|otw|how long|eta|where (?:is|are) (?:he|they|u|you|y'?all)|is (?:he|they) (?:coming|close))\b/i.test(String(customerWordsOnly(userText) || ''));
           turnText = _askDrv && !_kept2 ? "We have your location ✅ I've passed your message to the driver 🙏 he'll call you when he's close 👟"
             : ((_kept2 ? _kept2 + ' ' : '') + 'We got your location ✅ 📍').trim();
+          /* 🛵 "WE GOT YOUR LOCATION" MUST MEAN RODNEY HAS IT (12-17 TK nekosmith31 552-0386: 3 pairs, $240, NEW ORDER card 16:51, pin
+           * 16:52, Kiki said "We got your location ✅" twice and never called delivery_ready - Rodney heard nothing for 3+ hours and
+           * lost the biggest sale of the day). If the thread has a NEW ORDER card with no DELIVERY READY after it, file one here. */
+          try {
+            const _ms3 = (_th2 && _th2.msgs) || [];
+            const _lastNew = [..._ms3].reverse().find(m => m && m.sender === 'system' && /NEW ORDER/.test(m.text || ''));
+            const _readyAfter = _lastNew && _ms3.some(m => m && m.sender === 'system' && (m.ts || 0) >= (_lastNew.ts || 0) && /DELIVERY READY/.test(m.text || ''));
+            const _pinMsg = [..._ms3].reverse().find(m => m && m.sender === 'customer' && (m.loc || /maps\.google|maps\.app|maps\.apple/i.test(m.text || '')));
+            const _pinUrl = _pinMsg ? ((String(_pinMsg.loc || '') + ' ' + String(_pinMsg.text || '')).match(/https?:\/\/maps\.\S+/i) || [''])[0] : '';
+            global.__autoReady = global.__autoReady || new Set();
+            const _key3 = String(sub) + ':' + String((_lastNew && _lastNew.ts) || '');
+            if (_lastNew && !_readyAfter && Date.now() - (_lastNew.ts || 0) < 24 * 3600e3 && !global.__autoReady.has(_key3)) {
+              global.__autoReady.add(_key3);
+              const _shoeLine = ((_lastNew.text || '').match(/👟[^\n]*/) || [''])[0];
+              const _card = ['🛵 DELIVERY READY', _shoeLine, '📍 ' + (_pinUrl || 'pin in the chat - open WhatsApp'), '(filed by code: Kiki said "we got your location" without alerting)'].filter(Boolean).join('\n');
+              const _who = (ctx.name || (_th2 && _th2.name) || 'Customer') + (ctx.store ? ' (' + ctx.store + ')' : '');
+              waSendManager('🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY*\n👤 ' + _who + '\n' + _card.split('\n').slice(1).join('\n'), token).catch(() => {});
+              try { require('./shop').addAlert('🛵 DELIVERY READY - ' + _who + '\n' + _card, 'Kiki 🤖', { sub: String(sub), account: ctx.store || '' }); } catch (_) {}
+              inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: _card, name: ctx.name || '' });
+              record(req, { endpoint: 'auto-delivery-ready-on-pin', sub, store: ctx.store || '', pin: _pinUrl.slice(0, 80) });
+            }
+          } catch (_) {}
         }
       } catch (_) {}
     }
