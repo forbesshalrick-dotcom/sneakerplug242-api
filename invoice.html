@@ -1700,6 +1700,11 @@ function wire() {
 }
 
 document.getElementById('gate-form').addEventListener('submit', tryOpen);
+/* Rodney 12-18: "remove password for now, we dont even need the password" - open straight in, no PIN.
+ * To bring the PIN back, delete the setTimeout block below. */
+setTimeout(function () { document.getElementById('gate').style.display = 'none';
+  document.getElementById('app').hidden = false;
+  try { start(); } catch (err) { note('saveline', 'start() failed: ' + err.message, true); } }, 0);
 document.getElementById('gate-open').addEventListener('click', tryOpen);
 document.getElementById('showpin').addEventListener('change', function () {
   document.getElementById('pin').style.webkitTextSecurity = this.checked ? 'none' : 'disc';
