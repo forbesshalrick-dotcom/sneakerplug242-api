@@ -183,15 +183,29 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .bk-hint code{font-size:12px;background:var(--wash);padding:1px 4px;border-radius:4px}
 .f textarea.bk-ta{min-height:260px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;white-space:pre}
 .bk-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.bk-thumbs figure{margin:0;width:84px;font-size:11px;color:var(--soft);text-align:center;word-break:break-all}
-.bk-thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;margin-bottom:3px}
+.bk-fcount{width:100%;margin:0}
+.bk-thumbs figure{margin:0;width:64px;font-size:10.5px;color:var(--soft);text-align:center;word-break:break-all}
+.bk-thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;margin-bottom:3px}
 .bk-mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .bk-mrow:first-child{border-top:0}
 .bk-mrow .bk-nm{flex:1;min-width:0;font-size:14px}
 .bk-mrow .bk-nm small{display:block;color:var(--soft);font-size:12px}
-.bk-mrow select{max-width:48%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
-.bk-mrow img{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
-.bk-mrow .bk-none{width:44px;height:44px;border-radius:6px;border:1px dashed var(--line)}
+.bk-pickbtn{padding:0;border:0;background:none;cursor:pointer;flex:none}
+.bk-mrow img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.bk-mrow .bk-none{width:56px;height:56px;border-radius:8px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--soft);font-size:22px}
+.bk-mrow .btn{flex:none}
+.bk-modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.bk-modal[hidden]{display:none}
+.bk-sheet{background:var(--paper);color:var(--ink);width:100%;max-width:640px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px 20px}
+@media (min-width:700px){.bk-modal{align-items:center}.bk-sheet{border-radius:16px}}
+.bk-shead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;position:sticky;top:-14px;background:var(--paper);padding:4px 0}
+.bk-shead b{font-size:15px;min-width:0}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.bk-tile{position:relative;aspect-ratio:1;padding:0;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--wash);cursor:pointer}
+.bk-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.bk-tile.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.bk-nophoto{font-size:13px;color:var(--soft)}
+.bk-used{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-size:10.5px;padding:1px 6px;border-radius:999px}
 .bk-log{font-size:13px;line-height:1.6;max-height:280px;overflow:auto}
 .bk-log .bad{color:var(--bad)}
 .bk-log .ok{color:var(--good)}
@@ -608,10 +622,11 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
       <div class="card bk-card">
         <h3 class="bk-h">2 · Add photos and match them to items</h3>
         <p class="hint bk-hint">Pick all your product photos at once. Every row with the same item name gets the photo you choose for that name.
-          A photo whose file name matches the item name is chosen for you.</p>
+          Then tap each item to pick its photo from your pictures. A photo whose file name matches the item name is chosen for you.</p>
         <div class="f"><input id="bk-files" type="file" accept="image/*" multiple></div>
         <div id="bk-thumbs" class="bk-thumbs"></div>
         <div id="bk-match"><p class="muted">Check your list first to see the item names here.</p></div>
+        <div id="bk-modal" class="bk-modal" hidden></div>
       </div>
 
       <div class="card bk-card">
@@ -1801,26 +1816,53 @@ function bkAutoMatch() {
 }
 
 function bkPaintThumbs() {
-  $('bk-thumbs').innerHTML = bulk.files.map(function (f) {
+  $('bk-thumbs').innerHTML = (bulk.files.length ? '<p class="muted bk-fcount">' + bulk.files.length + ' photo' +
+    (bulk.files.length > 1 ? 's' : '') + ' added - tap Choose Files again to add more</p>' : '') + bulk.files.map(function (f) {
     return '<figure><img src="' + esc(f.preview) + '" alt=""><figcaption>' + esc(f.name) + '</figcaption></figure>';
   }).join('');
 }
 
+/* PHOTOS ARE PICKED BY PICTURE, NOT BY FILE NAME (12-18). A phone's dropdown can only
+   show text, and his photos are named 811800.jpg, 811796.jpg... so he could not tell
+   them apart. Each item now has a button with its photo; tapping it opens a grid of
+   the real pictures to tap. */
 function bkPaintMatch() {
   var box = $('bk-match'), names = bkNames();
   if (!names.length) { box.innerHTML = '<p class="muted">Check your list first to see the item names here.</p>'; return; }
   box.innerHTML = names.map(function (nm) {
-    var cur = bulk.pick[nm.key], f = cur !== undefined ? bulk.files[cur] : null;
+    var cur = bulk.pick[nm.key], f = (cur !== undefined && cur >= 0) ? bulk.files[cur] : null;
     var hasUrl = bulk.rows.some(function (r) { return r.key === nm.key && r.image; });
-    var opts = '<option value="">' + (hasUrl ? 'Use the image link in the list' : 'No photo') + '</option>' +
-      bulk.files.map(function (fl, i) {
-        return '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + esc(fl.name) + '</option>';
-      }).join('');
+    var label = f ? 'Change' : (bulk.files.length ? 'Choose photo' : 'Add photos above');
     return '<div class="bk-mrow">' +
-      (f ? '<img src="' + esc(f.preview) + '" alt="">' : '<span class="bk-none"></span>') +
-      '<div class="bk-nm">' + esc(nm.name) + '<small>' + nm.count + ' row' + (nm.count > 1 ? 's' : '') + '</small></div>' +
-      '<select data-bkkey="' + esc(nm.key) + '">' + opts + '</select></div>';
+      '<button type="button" class="bk-pickbtn" data-bkpick="' + esc(nm.key) + '">' +
+        (f ? '<img src="' + esc(f.preview) + '" alt="">' : '<span class="bk-none">+</span>') + '</button>' +
+      '<div class="bk-nm">' + esc(nm.name) + '<small>' + nm.count + ' row' + (nm.count > 1 ? 's' : '') +
+        (f ? '' : (hasUrl ? ' · using the image link in the list' : ' · no photo')) + '</small></div>' +
+      '<button type="button" class="btn ghost slim" data-bkpick="' + esc(nm.key) + '">' + label + '</button></div>';
   }).join('');
+}
+function bkOpenPicker(key) {
+  if (!bulk.files.length) { note('bk-parse', 'Add your photos first with Choose Files', true); $('bk-files').focus(); return; }
+  var nm = bkNames().filter(function (n) { return n.key === key; })[0]; if (!nm) return;
+  var cur = bulk.pick[key];
+  var usedBy = {};
+  Object.keys(bulk.pick).forEach(function (k) { if (k !== key && bulk.pick[k] >= 0) usedBy[bulk.pick[k]] = 1; });
+  var m = $('bk-modal');
+  m.innerHTML = '<div class="bk-sheet" role="dialog" aria-label="Choose a photo">' +
+    '<div class="bk-shead"><b>Photo for ' + esc(nm.name) + '</b><button type="button" class="btn ghost slim" data-bkclose>Close</button></div>' +
+    '<div class="bk-grid">' +
+      bulk.files.map(function (f, i) {
+        return '<button type="button" class="bk-tile' + (cur === i ? ' on' : '') + '" data-bkfile="' + i + '">' +
+          '<img src="' + esc(f.preview) + '" alt="">' +
+          (usedBy[i] ? '<span class="bk-used">used</span>' : '') + '</button>';
+      }).join('') +
+      '<button type="button" class="bk-tile bk-nophoto' + ((cur === undefined || cur < 0) ? ' on' : '') + '" data-bkfile="-1">No photo</button>' +
+    '</div></div>';
+  m.dataset.key = key; m.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function bkClosePicker() {
+  var m = $('bk-modal'); m.hidden = true; m.innerHTML = ''; document.body.style.overflow = '';
 }
 
 function bkLog(msg, cls) {
@@ -1947,12 +1989,16 @@ function bulkWire() {
   $('bk-check').addEventListener('click', bkParse);
   $('bk-go').addEventListener('click', bkGenerate);
   $('bk-files').addEventListener('change', function () { bkAddFiles(this.files); this.value = ''; });
-  $('bk-match').addEventListener('change', function (e) {
-    var s = e.target.closest('select[data-bkkey]'); if (!s) return;
-    if (s.value === '') bulk.pick[s.dataset.bkkey] = -1;
-    else bulk.pick[s.dataset.bkkey] = Number(s.value);
-    bkPaintMatch();
+  $('bk-match').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bkpick]'); if (b) bkOpenPicker(b.dataset.bkpick);
   });
+  $('bk-modal').addEventListener('click', function (e) {
+    if (e.target === this || e.target.closest('[data-bkclose]')) { bkClosePicker(); return; }
+    var t = e.target.closest('[data-bkfile]'); if (!t) return;
+    bulk.pick[this.dataset.key] = Number(t.dataset.bkfile);
+    bkClosePicker(); bkPaintMatch();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('bk-modal').hidden) bkClosePicker(); });
 }
 
 /* ── wiring ───────────────────────────────────────────────── */
