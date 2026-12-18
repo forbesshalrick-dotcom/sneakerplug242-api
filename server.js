@@ -13897,6 +13897,34 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           }
         } catch (_) {}
         if (_morningRun && /^tomorrow$/i.test(_laterDay)) _laterDay = '';
+        /* ⚠️ SHOE NOT CONFIRMED (Rodney 12-18: "why the fuck keep sending the wrong fucking shoe". BigLexi asked for Asics and got a Dunk
+         * Panda card; Tanica sent 3 pictures and said "I want this in 11", the card said Panda, she wanted NB530 + Asics and the driver
+         * loaded the wrong pair; Sean's card said J4 "Wet Cement", a shoe we don't stock.) Kiki names the shoe from a picture she was
+         * pointed at. If none of the customer's own words in the last 40 min name that shoe, and they only pointed ("this", a photo,
+         * a quoted reply), the card says the shoe is NOT CONFIRMED so nobody loads a guess. */
+        let _shoeUnsure = false;
+        try {
+          if (inp.shoe && !staffName) {
+            const _thU = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+            const _cm = ((_thU && _thU.msgs) || []).filter(m => m && m.sender === 'customer' && Date.now() - (m.ts || 0) < 40 * 60 * 1000);
+            const _ctext = (_cm.map(m => m.text || '').join(' ') + ' ' + String(userText || '').replace(/\(SYSTEM:[\s\S]*?\)/g, ' ')).toLowerCase();
+            const _stop = new Set(['nike','air','retro','the','and','with','size','men','mens','women','womens','shoe','shoes','low','high','og','new','pair','pairs','sneaker','sneakers']);
+            const _words = String(inp.shoe).toLowerCase().replace(/[()+,—–\-\/]/g, ' ').split(/\s+/).filter(w => w && !_stop.has(w) && !/^\d{1,2}(?:\.5)?$/.test(w) && w.length >= 3);
+            const _named = _words.some(w => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(_ctext));
+            const _pointed = _cm.some(m => m.img || /sent a pin or photo|📎|rich content/i.test(m.text || '')) || /\b(this|that|dis|dat|these|those|dem)\b/.test(_ctext);
+            // BigLexi 12-18: she typed "Asics", the card said Dunk Panda. A model she named that is not on the card = not confirmed.
+            const _kw = ['asics','dunk','jordan','balance','max','force','crocs','yeezy','vomero','samba','adidas','puma','kayano','1130','530','550','9060','2002','scorpion','plus','cdg'];
+            const _shoeL = String(inp.shoe).toLowerCase();
+            const _custKw = _kw.filter(k => new RegExp('\\b' + k + '\\b').test(_ctext));
+            const _clash = _custKw.length > 0 && !_custKw.some(k => _shoeL.includes(k));
+            // Our own "Is it this one? [picture]" answered yes = confirmed (Sean 12-18 said "Yes" to the J4 All Grey picture).
+            const _all = ((_thU && _thU.msgs) || []); let _yes = false;
+            for (let i = _all.length - 1; i >= 0 && i >= _all.length - 12; i--) { const m = _all[i]; if (!m || m.sender === 'system') continue;
+              if (m.dir === 'out' && /is (?:it|this) (?:the )?one|is this the one|just to be sure|just to make sure|this the one you|right\?|both, right|= \$\d+/i.test(m.text || '')) { _yes = _all.slice(i + 1).some(x => x && x.sender === 'customer' && /^\s*(?:yes|yeah|yea|yep|yup|ok|okay|correct|that one|right|ya|yh|mhm)\b/i.test(x.text || '')); break; } }
+            if (!_yes && ((!_named && _pointed) || _clash)) { _shoeUnsure = true; record(req, { endpoint: 'card-shoe-not-confirmed', sub, shoe: inp.shoe });
+              inp._shelfNote = (inp._shelfNote ? inp._shelfNote + ' ' : '') + 'The customer never named this shoe; they only pointed at a picture. Before anything else, send them the picture of ' + inp.shoe + ' and ask "Is this the one you want, size ' + (inp.size || '?') + '?" Do not say the driver is coming until they say yes.'; }
+          }
+        } catch (_) {}
         if (_laterDay) record(req, { endpoint: 'card-later-day', sub, day: _laterDay });
         const lines = [
           _morningRun && !_laterDay && !earlyStage ? (_bahHr < 10 ? "🌅 *8 AM RUN — DELIVER THIS MORNING* ✅ pin is in, customer confirmed" : "🌅 *8 AM RUN — FIRST THING TOMORROW MORNING* ✅ pin is in, deliver from 8 AM")
@@ -13906,7 +13934,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
                      : "🛵 *YOU'VE GOT AN ORDER — DELIVERY READY* — please facilitate",
           inp.customer_name ? `👤 ${inp.customer_name}` : null,
           custPhone ? `📞 ${custPhone}  (wa.me/${custPhone.replace(/[^0-9]/g,'')})` : null,
-          inp.shoe ? `👟 ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''}` : (inp.size ? `👟 size ${inp.size}` : null),
+          _shoeUnsure ? `⚠️ SHOE NOT CONFIRMED — DO NOT LOAD YET. Kiki's guess: ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''}. The customer only pointed at a picture; check the chat for the exact shoe first.`
+          : inp.shoe ? `👟 ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''}` : (inp.size ? `👟 size ${inp.size}` : null),
           inp.price ? (() => { try {
             // ✈️ ISLAND SHIPMENT: the card shows the TOTAL with the plane/boat (11-24 lesleyrolle74 Freeport card said "$100 (plane shipping)" for a $135 order)
             const _shipTxt = String(inp.payment || '') + ' ' + String(inp.location || '');
@@ -13988,6 +14017,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             alertImg = _ts[0].image; _extraImgs = _ts.slice(1, 4).map(x => x.image);
           }
         } catch (_) {}
+        if (_shoeUnsure) { alertImg = null; _extraImgs = []; }   // a guessed shoe's picture is what made drivers load it
         if (!forLater && !staffName) noteOrderForCheckin(sub, { shoe: inp.shoe, size: inp.size, price: inp.price, store: ctx.store, phone: custPhone, ready: !earlyStage });
         // Log it for tonight's "did these go through?" check — but only orders meant for TODAY.
         // A future booking isn't a delivery that can have failed yet, and listing it would be
@@ -14024,7 +14054,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         try {
           const inboxLine = [
             earlyStage ? '🆕 NEW ORDER — buying now (location still coming)' : '🛵 DELIVERY READY',
-            inp.shoe ? `👟 ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''}` : (inp.size ? `👟 size ${inp.size}` : ''),
+            _shoeUnsure ? `⚠️ SHOE NOT CONFIRMED (Kiki's guess: ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''})` : inp.shoe ? `👟 ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''}` : (inp.size ? `👟 size ${inp.size}` : ''),
             (inp.price || inp.payment) ? `💰 ${inp.price || ''}${inp.payment ? ` (${inp.payment})` : ''}`.trim() : '',
             `📍 ${inp.location || '(no location given)'}`,
           ].filter(Boolean).join('\n');
