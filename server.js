@@ -10914,6 +10914,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         + '. EXCEPTION - A PERSONAL MESSAGE FOR RODNEY (Rodney 11-22, TK Jacinth 421-0487: "Afternoon Rod\'s. Dinner is ready you can come." got "Sorry, I didn\'t catch that" twice): if it is clearly personal - dinner, family, a friend calling him Rod/Rods/Rodney, nothing about shoes - reply ONE short line only: "I passed on your message. Someone will be right with you 🙏" No sale talk, no size question, no follow-up. Otherwise' + '. Work out the closest thing a sneaker customer would ask - shipping to an island (Freeport, Abaco, Eleuthera, Exuma), delivery, a shoe, a size, the price, where we are - and answer THAT. If you truly cannot tell, say only: "Sorry, I didn\'t catch that 🙏 can you say it again or type it for me? 👟". The customer never saw your first draft, so do not apologise for it.)' });
       continue;
     }
+    /* 🙉 "SORRY, I DIDN'T CATCH THAT" TO A TYPED QUESTION (12-19 TK One Gubb 445-1621: "So you know Off-White works right?" and "I want
+     * see if you have Grey Wolfs" got "Sorry, I didn't catch that" twice, then "Never mind, I don't want none of them shoes"). A typed
+     * message with real words is never "didn't catch that": a shoe nickname gets searched, anything else gets a straight answer. */
+    if (turnText && !staffName && feeBlocks < 2 && /\b(?:didn'?t|did not|couldn'?t|could not)\s+(?:quite\s+)?catch\s+that\b|say (?:it|that) again/i.test(turnText)
+        && Date.now() - (voiceInAt.get(String(sub)) || 0) > 3 * 60 * 1000 && String(customerWordsOnly(userText) || '').trim().split(/\s+/).length >= 3) {
+      feeBlocks++;
+      record(req, { endpoint: 'didnt-catch-blocked', sub, store: ctx.store || '', text: String(customerWordsOnly(userText) || '').slice(0, 120) });
+      history.push({ role: 'user', content: '(SYSTEM NOTE — the customer cannot see this: do NOT say "didn\'t catch that" or ask them to repeat - they TYPED a clear message. If it names a shoe or a nickname (Off-White, Wolf Grey / Grey Wolf, Bred, Concord, Cement, Panda, Travis, etc.) call search_inventory for it right now and say plainly whether we have it in their size; if we do not carry it, say "we don\'t have that one right now" and offer the closest. If it is not about shoes, answer it in one short line.)' });
+      continue;
+    }
     /* 🧾 KIKI NEVER CONFIRMS MONEY (Rodney 10-23 audit, TK Zion 803608823: a forwarded CIBC "has transferred 215.00 BSD … shared this
      * with you" TEXT got "Got your payment confirmed ✅" and "Payment confirmed ✅" - the receipt-picture rule never saw it because it
      * was words, not a picture. Only Rodney can see the bank. Any reply that calls money confirmed / received / landed is rewritten. */
