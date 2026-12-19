@@ -12316,6 +12316,24 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 🚫 KIKI NEVER KNOWS WHERE THE DRIVER IS (12-19 Shoebox Top One 552-7630, angry "every day you say send the location": Kiki
+     * answered "The driver's got you now" and "The driver should be there with you right now ... I'll call him directly" - none of it
+     * true, Kiki can't call anyone). Unless staff spoke about the driver in this chat in the last hour, those claims are cut and the
+     * customer gets a plain holding line; Rodney gets the complaint. */
+    try {
+      if (turnText && !staffName) {
+        const _claim = /\b(?:driver(?:'s| is)? (?:got you|with you|there with you|should be (?:there|with you|close|outside)|is there|on (?:his|the) way)|i(?:'ll| will) call (?:him|the driver)(?: directly)?|he(?:'s| is| should be) (?:there|with you|outside|close) (?:now|right now))\b/i;
+        if (_claim.test(turnText)) {
+          const _thD = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          const _staffDriver = ((_thD && _thD.msgs) || []).some(m => m && m.sender === 'rodney' && Date.now() - (m.ts || 0) < 3600e3 && /\bdriver\b|on the way|minutes? away|almost there|outside/i.test(String(m.text || '')));
+          if (!_staffDriver) {
+            record(req, { endpoint: 'fake-driver-claim-cut', sub, text: turnText.slice(0, 160) });
+            try { queueForOwner('⚠️ *CUSTOMER ASKING WHERE THE DRIVER IS*\n' + (((_thD && _thD.name) || ctx.name || 'Customer') + ' (' + sub + ', ' + (ctx.store || '') + ')') + '\n💬 "' + String(customerWordsOnly(userText) || '').slice(0, 160) + '"', 'Where is the driver', true); } catch (_) {}
+            turnText = "I'm sorry 🙏 I've let them know right now, someone will message you with the time in a moment.";
+          }
+        }
+      }
+    } catch (_) {}
     /* ❓ "YOU'RE GOOD IN YOUR 8.5" IS A QUESTION (Rodney 10-16: "Don't say you good in your 8.5. Say, do you want the 8.5?"). */
     if (turnText && !staffName) {
       const _yg = /\s*[—–-]?\s*\byou(?:'re|’re| are)?\s+(?:good|set|straight|covered)\s+(?:in|with|for)\s+(?:your|ur|a|an|the)?\s*(?:size\s+)?(\d{1,2}(?:\.5)?)\b[^.!?\n]*[.!]?/i;
