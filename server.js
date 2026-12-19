@@ -7750,6 +7750,7 @@ function priceRule(sh, p) {
   try {
     const id = String(sh && sh.id || ''); const nm = String(sh && sh.name || '');
     if (id === 'airmax95brnpink001') return 120;
+    if (id === 'airmax95bkwht001') return Math.max(+p || 0, 120); // 95 Sketch: "the popular 95 ... I wanted to keep that at 120" (Rodney 12-19)
     if (/\b97\b/.test(nm) && /air ?max/i.test(nm)) return Math.max(+p || 0, 120);
   } catch (_) {}
   return p;
