@@ -193,6 +193,7 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .em-card .em-sub{font-size:17px;font-weight:700;margin:2px 0 4px}
 .em-card .em-meta{font-size:13px;color:var(--soft);line-height:1.5;margin-bottom:10px;word-break:break-word}
 .em-card .row-btns{display:flex;flex-wrap:wrap;gap:8px}
+.em-btns{display:flex;flex-wrap:wrap;gap:8px}
 .em-tag{font-size:12px;color:var(--good);margin-left:6px}
 .bk-h{margin:0 0 8px;font-size:15px}
 .bk-hint{margin:0 0 10px;line-height:1.5}
@@ -620,7 +621,8 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
           <div class="f"><label for="em-2">Email 2</label><input id="em-2" type="email" inputmode="email" value="billing@mrshipit.com" placeholder="Second email"></div>
         </div>
         <label class="em-chk"><input type="checkbox" id="em-again"> Include receipts already emailed</label>
-        <div class="row-btns"><button class="btn" id="em-start" type="button">Send All / Next Email</button></div>
+        <div class="row-btns em-btns"><button class="btn" id="em-start" type="button">Send All / Next Email</button>
+          <button class="btn ghost" id="em-zip" type="button">Download all (ZIP)</button></div>
         <div id="em-step"></div>
         <div class="saveline" id="em-status"></div>
       </div>
@@ -697,6 +699,7 @@ window.onerror = function (msg, src, line) {
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script>
@@ -2282,6 +2285,74 @@ function emAct(what) {
   note('em-status', 'Downloaded ' + f.name + ' - attach it to the email that opened, send it, then tap Sent - next');
 }
 
+/* DOWNLOAD ALL (12-18): he wanted every invoice in one folder so another computer can
+   send them. One ZIP: whrNNN.pdf per receipt + emails.csv (subject, to, from, file) +
+   README.txt with the sending rules. Same receipts as Send All (WHR only, search box,
+   already-emailed skipped unless ticked). Nothing is marked sent by downloading. */
+function emCsv(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function emZip() {
+  if (!db) { note('em-status', 'No database connection', true); return; }
+  if (!window.JSZip) { note('em-status', 'ZIP library did not load - check the connection and reopen the page', true); return; }
+  emRemember();
+  var btn = $('em-zip'); btn.disabled = true;
+  note('em-status', 'Loading receipts…');
+  db.collection('invoices').orderBy('updatedAt', 'desc').limit(500).get().then(function (snap) {
+    var all = []; snap.forEach(function (x) { all.push(x.data()); });
+    var again = $('em-again').checked, q = $('lq').value.trim().toLowerCase();
+    var list = all.filter(function (d) {
+      if (!d.whr) return false;
+      if (d.emailedAt && !again) return false;
+      if (q && ((((d.customer && d.customer.name) || '') + ' ' + d.number + ' ' + d.whr).toLowerCase().indexOf(q) < 0)) return false;
+      return true;
+    }).sort(function (a, b) {
+      var ca = String(a.createdAt || ''), cb = String(b.createdAt || '');
+      if (ca !== cb) return ca < cb ? -1 : 1;
+      return String(a.number).localeCompare(String(b.number), undefined, { numeric: true });
+    });
+    if (!list.length) { note('em-status', 'Nothing to download - no ' + (again ? '' : 'unsent ') + 'receipts with a WHR.', true); btn.disabled = false; return; }
+    var zip = new JSZip(), to = emAddrs(), from = emFrom(), used = {};
+    var rows = [['whr', 'subject', 'to', 'from', 'file', 'invoice', 'tracking', 'total', 'customer']];
+    var chain = Promise.resolve(), n = 0;
+    list.forEach(function (d) {
+      chain = chain.then(function () {
+        return emPdfFor(d).then(function (f) {
+          var base = d.whr.replace(/[^a-z0-9_-]/gi, ''), name = base + '.pdf', k = 2;
+          while (used[name]) name = base + '-' + (k++) + '.pdf';
+          used[name] = 1;
+          zip.file(name, f);
+          rows.push([d.whr, d.whr, to.join(';'), from, name, d.number, d.tracking || '', (Number(d.total) || 0).toFixed(2),
+                     (d.customer && d.customer.name) || '']);
+          n++; note('em-status', 'Building PDFs… ' + n + ' of ' + list.length);
+        });
+      });
+    });
+    return chain.then(function () {
+      zip.file('emails.csv', rows.map(function (r) { return r.map(emCsv).join(','); }).join('\n') + '\n');
+      zip.file('README.txt', [
+        'Mr Ship It invoices - ' + list.length + ' emails',
+        '',
+        'Send ONE email per row of emails.csv (one per WHR). Never put two invoices in one email.',
+        'From: ' + (from || '(your Gmail)'),
+        'To: ' + to.join(' AND '),
+        'Subject: exactly the "subject" value (the WHR, lowercase, no space, e.g. whr2117009)',
+        'Attach: the PDF named in the "file" column - and only that one',
+        'Body: can be empty, or "Invoice attached."',
+        '',
+        'Then mark them sent on 242plug.com/invoice (Saved tab) so they are not sent twice.'
+      ].join('\n') + '\n');
+      return zip.generateAsync({ type: 'blob' });
+    }).then(function (blob) {
+      if (!blob) return;
+      var stamp = isoOf(new Date()), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'mrshipit-invoices-' + stamp + '.zip';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 8000);
+      note('em-status', 'Downloaded ' + a.download + ' - ' + list.length + ' PDFs + emails.csv + README.txt');
+      btn.disabled = false;
+    });
+  }).catch(function (e) { btn.disabled = false; note('em-status', 'Download failed: ' + e.message, true); });
+}
+
 /* ── wiring ───────────────────────────────────────────────── */
 var NUMERIC = { shipping: 1, discount: 1 };
 
@@ -2317,6 +2388,7 @@ function wire() {
   bulkWire();
   emRestore();
   $('em-start').addEventListener('click', emStart);
+  $('em-zip').addEventListener('click', emZip);
   $('em-1').addEventListener('change', emRemember);
   $('em-2').addEventListener('change', emRemember);
   $('em-from').addEventListener('change', emRemember);
