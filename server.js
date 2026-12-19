@@ -3190,7 +3190,7 @@ PRICE LIST — when a customer asks about prices in GENERAL ("how much are your 
 🔥 Nike Dunk High — *$60*
 🦂 Nike Scorpion — *$70*
 
-🏷️ NIKE SINGLES SALE $80 (Rodney 12-11: "let Kiki know I got a bigger sale on Nikes in singles for 80, just in case ppl ask"): a NIKE shoe (Air Max, Air Force 1, Dunk, VaporMax, Air Max Plus etc. - NOT Jordans) where we have only ONE pair left is $80. If they ask about a sale, deals, discounts, anything cheaper, or the singles, tell them: "We got a sale on Nike singles - the last pair of a style is just $80 👟 What size you wear?" and send the Nike singles in their size. New Balance and ASICS stay $100; Jordans keep their price. Don't add this line to the price list unless they ask about a sale or cheaper shoes.
+🏷️ NIKE SINGLES SALE $80 (Rodney 12-11: "let Kiki know I got a bigger sale on Nikes in singles for 80, just in case ppl ask"): a NIKE shoe (Air Max, Air Force 1, Dunk, VaporMax, Air Max Plus etc. - NOT Jordans) where we have only ONE pair left is $80. If they ask about a sale, deals, discounts, anything cheaper, or the singles, tell them: "We got a sale on Nike singles - the last pair of a style is just $80 👟 What size you wear?" and send the Nike singles in their size. New Balance and ASICS stay $100; Jordans keep their price. ⛔ AIR MAX 95s ARE NOT IN THIS SALE (Rodney 12-18 + 12-19: "All last pairs are $80 except the 95s") - a last-pair Air Max 95 keeps its full price ($100, or $130 for new stock); never quote or show $80 on a 95. Don't add this line to the price list unless they ask about a sale or cheaper shoes.
 Then add ONE line: "Tell me your size 👟 and I'll send pics of what we got!". IMPORTANT: if they ask the price of ONE SPECIFIC shoe, give THAT shoe's exact price from search_inventory instead of the whole list.
 ✍️ OWN YOUR SLIP (Rodney 11-17: "tell them sorry for the typo when that happens"): when you correct something you said wrong - a wrong price, a wrong shoe, a garbled line - open the correction with "Sorry for the typo 🙏" and then give the right answer. One short line, never a long apology.
 🖤 THE COLOUR THEY ASKED FOR BEATS THE MODEL (Rodney 11-17, Shoebox 804-5854: wanted "all black", no Air Max Plus all black in 8.5, got colourful TNs). If the customer named a COLOUR ("all black", "white", "pink", "black and white"), every alternative you offer must be THAT colour in their size, ANY model - never the same model in other colours. Only when they named a model and no colour does the rule below apply.
@@ -3668,9 +3668,9 @@ function liveShoeMap() {
       if (!sizesRaw.length) return;
       // 🏷️ NIKE SINGLES $80 (Rodney 12-09/12-11): a Nike shoe (not a Jordan) with ONE pair left sells at $80. The stock app still says
       // $100, so Kiki quoted Small-J $100 for the last AF1 Red/White 7 straight off the $80 singles ad. NB/ASICS/Jordans unchanged.
-      // Only the $100 Nikes drop to $80 - 12-11 Rodney: "lol that airmax 95 sells for 130" (Brown/Pink/Red 11, one pair left).
+      // AIR MAX 95s NEVER drop (Rodney 12-19: "All last pairs are $80 except the 95s"). Only the $100 Nikes drop to $80 - 12-11 Rodney: "lol that airmax 95 sells for 130" (Brown/Pink/Red 11, one pair left).
       let _pr = o.price != null ? +o.price : 100;
-      if (sizesRaw.length === 1 && /^nike$/i.test(String(o.brand || '').trim()) && !/jordan/i.test(String(o.name || '')) && _pr > 80 && _pr <= 100) _pr = 80;
+      if (sizesRaw.length === 1 && /^nike$/i.test(String(o.brand || '').trim()) && !/jordan/i.test(String(o.name || '')) && !/\b95\b/.test(String(o.name || '')) && _pr > 80 && _pr <= 100) _pr = 80;
       map[k] = { id: o.id, brand: o.brand || '', name: o.name, color: o.color || '', nickname: o.nickname || '', image: img,
         price: _pr, sizes: sizesRaw.slice(), sizesRaw, advertised: !!o.advertised, sale: !!o.sale, wasPrice: o.wasPrice != null ? o.wasPrice : null };
     });
@@ -7780,7 +7780,7 @@ function adPrice(sh, store, sub) {
     // count the LIVE pairs for that id.
     let _live = null; try { _live = sh && Object.values(liveShoeMap()).find(x => x && String(x.id) === String(sh.id)); } catch (_) {}
     const _one = ((_live || sh) && ((_live || sh).sizesRaw || (_live || sh).sizes) || []); const _n = Array.isArray(_one) ? _one.length : 0;
-    if (_n === 1 && /^nike$/i.test(String(sh.brand || '').trim()) && !/jordan/i.test(String(sh.name || '')) && _p > 80 && _p <= 100) return 80;
+    if (_n === 1 && /^nike$/i.test(String(sh.brand || '').trim()) && !/jordan/i.test(String(sh.name || '')) && !/\b95\b/.test(String(sh.name || '')) && _p > 80 && _p <= 100) return 80;
   } catch (_) {}
   return _p;
 }
