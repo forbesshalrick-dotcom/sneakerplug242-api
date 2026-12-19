@@ -8090,6 +8090,20 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         record(req, { endpoint: 'toddler-sizes-note', sub });
       }
     } catch (_) {}
+    /* 👕 A COLOUR-MATCH ASK SURVIVES THE SIZE REPLY (12-19 Shanny, Shoe Lacky 825-6660 + TK: sent a BLUE SCRUB "do you have any female
+     * shoes that could match this color", answered "6 or 5", and got the whole size-5 album - pink, red, everything. Rodney: "Kiki is
+     * sending her a bunch of bullshit, all type of different colors"). If the last 30 min of this chat asked for a match/colour, every
+     * later turn is told to send ONLY shoes in that colour - never the plain size album. */
+    try {
+      const _thM = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+      const _recentC = (((_thM && _thM.msgs) || [])).filter(m => m && m.sender === 'customer' && Date.now() - (m.ts || 0) < 30 * 60e3).map(m => String(m.text || '')).join(' \n ');
+      const _askM = /\b(?:match|matches|matching|go(?:es)? good with|goes? good|go with (?:this|that|my|the|a) (?:colou?r|scrubs?|shirt|outfit|uniform|dress|jersey|fit)|same colou?r|colou?r (?:scrubs?|shirt|outfit|uniform|dress)|scrubs?|uniform|outfit)\b/i;
+      if (_askM.test(_recentC + ' ' + String(customerWordsOnly(userText) || ''))) {
+        const _col = ((_recentC + ' ' + String(customerWordsOnly(userText) || '')).match(/\b(?:light |dark |navy |royal |baby |sky |ceil )?(?:blue|navy|teal|green|red|pink|purple|black|white|grey|gray|brown|yellow|orange|cream|tan|mint|burgundy|maroon|gold|silver)\b/gi) || []).join(' / ');
+        userText = '(SYSTEM: 👕 THIS CUSTOMER WANTS SHOES TO MATCH A COLOUR' + (_col ? ' - ' + _col : ' from the outfit photo they sent') + '. Search ONLY that colour (and white mixed with it if they say so) in their size and send 3-6 pairs that really carry that colour, Jordans last. NEVER the plain "what we have in your size" album, never pink/red/other colours. If we have nothing in that colour in their size, say so plainly and send the closest 2-3.)\n' + userText;
+        record(req, { endpoint: 'colour-match-note', sub, col: _col.slice(0, 60) });
+      }
+    } catch (_) {}
     /* 📸 "YES PLEASE SEND THE PICTURES" AFTER "MORE STYLES IN YOUR SIZE IF YOU WANT TO SEE THEM" (11-24 Shoe Lacky 431-3253 got only
      * "Which one you like?"). They said yes to more pictures - send the rest of their size, not another question. */
     try {
