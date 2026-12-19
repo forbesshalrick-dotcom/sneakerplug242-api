@@ -7776,7 +7776,7 @@ function priceRule(sh, p) {
     const id = String(sh && sh.id || ''); const nm = String(sh && sh.name || '');
     if (id === 'airmax95brnpink001') return 120;
     if (id === 'airmax95bkwht001') return Math.max(+p || 0, 120); // 95 Sketch: "the popular 95 ... I wanted to keep that at 120" (Rodney 12-19)
-    if (/\b97\b/.test(nm) && /air ?max/i.test(nm)) return Math.max(+p || 0, 120);
+    if (/\b97\b/.test(nm) && /air ?max/i.test(nm) && !/all black|triple black/i.test(nm) && id !== 'airmax97black001') return Math.max(+p || 0, 120); // 12-19: the coloured new-stock 97s; the All Black stays $100
   } catch (_) {}
   return p;
 }
