@@ -18162,6 +18162,17 @@ app.post('/ycloud/webhook', async (req, res) => {
     } else if (t === 'location' && m.location) {
       const L = m.location;
       text = `(SYSTEM: customer dropped a LOCATION PIN — ${L.latitude},${L.longitude} — maps: https://maps.google.com/?q=${L.latitude},${L.longitude})`;
+    } else if ((t === 'contacts' || t === 'contact') && (m.contacts || m.contact)) {
+      // 12-19 Marvi sent her cousin's number as a CONTACT CARD while Rodney was outside her house;
+      // this handler dropped it (no text), so nobody saw the number. Turn the card into text.
+      const cs = [].concat(m.contacts || m.contact || []);
+      const parts = cs.map(c => {
+        const nm = (c && c.name && (c.name.formatted_name || c.name.formattedName || c.name.first_name)) || '';
+        const ph = ((c && c.phones) || []).map(p => p && (p.phone || p.wa_id || p.waId)).filter(Boolean).join(' / ');
+        return (nm ? nm + ': ' : '') + (ph || '(no number)');
+      }).filter(Boolean);
+      text = `📇 Contact card: ${parts.join(' ; ') || '(empty)'} (SYSTEM: the customer shared this contact - e.g. who to call at the drop-off. Say OK, you've got the number and passed it on.)`;
+      record(req, { endpoint: 'ycloud-contact-card', sub: from, contacts: parts.join(' ; ').slice(0, 200) });
     } else {
       text = String((m.text && m.text.body) || '');
     }
