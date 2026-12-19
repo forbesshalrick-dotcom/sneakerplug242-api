@@ -650,7 +650,7 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
           rows without one get the next ORDER number). Phone, email and address can be named any common way or nested, e.g.
           <code>phone_number</code>, <code>customer: {"name", "phone", "email"}</code>, <code>shipping_address: {"street", "city", ...}</code>.
           <code>date</code> is the Delivered date: Tracking available is set 2-4 days before it and Paid 5-9 days before it.
-          <code>whr</code> is saved with the receipt for Bulk Email (it is not printed on the invoice).
+          <code>whr</code> is hidden: it is only used as the email Subject in Bulk Email, never shown on the receipt, the PDF or the list.
           You can also paste <code>{"defaults": {...}, "items": [...]}</code>: the defaults (customer, phone, email, address, shipping…)
           go on every item, and an item's own value wins.</p>
         <div class="f"><textarea id="bk-json" class="bk-ta" spellcheck="false" placeholder="[ { ... }, { ... } ]"></textarea></div>
@@ -1594,7 +1594,7 @@ function paintList() {
       '<input type="checkbox" class="selbox" data-sel="' + esc(d.number) + '"' + (on ? ' checked' : '') + ' aria-label="Select ' + esc(d.number) + '">' +
       '<div class="n"><b>' +
       esc((d.customer && d.customer.name) || 'No name') + '</b><small>' + esc(d.number) + ' · ' +
-      esc(prettyDate(d.date)) + (d.whr ? ' · ' + esc(d.whr) : '') +
+      esc(prettyDate(d.date)) +
       (d.emailedAt ? '<span class="em-tag">✉ sent</span>' : '') + '</small></div><span class="badge">' + esc(d.status || 'Draft') +
       '</span><span class="amt2">' + money(d.total) + '</span>' +
       '<button class="del2" data-kill="' + esc(d.number) + '" title="Delete">✕</button></div>';
@@ -2144,7 +2144,8 @@ function emRestore() {
   } catch (e) {}
 }
 function emBody(d) {
-  var lines = [d.whr ? d.whr.toUpperCase() : '', 'Invoice: ' + d.number,
+  // the WHR goes in the Subject ONLY - never in the body (Rodney 12-18)
+  var lines = ['Invoice: ' + d.number,
     'Date: ' + prettyDate(d.date)];
   if (d.tracking) lines.push('Tracking: ' + d.tracking);
   if (d.customer && d.customer.name) lines.push('Customer: ' + d.customer.name);
@@ -2155,7 +2156,7 @@ function emBody(d) {
   });
   lines.push('', 'Total: ' + money(d.total));
   lines.push('', 'Invoice PDF attached.');
-  return lines.filter(function (l, i) { return i > 0 || l; }).join('\n');
+  return lines.join('\n');
 }
 function emPdfFor(d) {
   // the PDF builder draws the global 'inv' - lend it this receipt, then put the editor's back
@@ -2165,7 +2166,7 @@ function emPdfFor(d) {
   inv = v; dirty = false;
   var name = pdfName();
   var restore = function () { inv = keep; dirty = keepDirty; };
-  return buildInvoicePdfBlob(pdfMode()).then(function (blob) { restore(); return new File([blob], (d.whr || 'invoice') + '-' + name, { type: 'application/pdf' }); },
+  return buildInvoicePdfBlob(pdfMode()).then(function (blob) { restore(); return new File([blob], name, { type: 'application/pdf' }); },
                                              function (e) { restore(); throw e; });
 }
 function emStart() {
@@ -2209,7 +2210,7 @@ function emPaint() {
   var to = emAddrs();
   box.innerHTML = '<div class="em-card">' +
     '<div class="muted">' + (em.i + 1) + ' of ' + em.queue.length + '</div>' +
-    '<div class="em-sub">' + esc(d.whr) + '</div>' +
+    '<div class="em-sub">Subject: ' + esc(d.whr) + '</div>' +
     '<div class="em-meta">From: ' + esc(emFrom() || 'your default account') + '<br>To: ' + esc(to.join(', ')) + '<br>' + esc(d.number) + ' · ' +
       esc((d.customer && d.customer.name) || '') + ' · ' + esc(d.tracking || 'no tracking') + ' · ' + money(d.total) +
       (d.emailedAt ? '<br><b>Already emailed ' + esc(prettyDate(String(d.emailedAt).slice(0, 10))) + '</b>' : '') + '</div>' +
@@ -2286,7 +2287,7 @@ function emAct(what) {
 }
 
 /* DOWNLOAD ALL (12-18): he wanted every invoice in one folder so another computer can
-   send them. One ZIP: whrNNN.pdf per receipt + emails.csv (subject, to, from, file) +
+   send them. One ZIP: Order-<receipt>-<customer>.pdf per receipt + emails.csv (subject, to, from, file) +
    README.txt with the sending rules. Same receipts as Send All (WHR only, search box,
    already-emailed skipped unless ticked). Nothing is marked sent by downloading. */
 function emCsv(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
@@ -2316,7 +2317,7 @@ function emZip() {
     list.forEach(function (d) {
       chain = chain.then(function () {
         return emPdfFor(d).then(function (f) {
-          var base = d.whr.replace(/[^a-z0-9_-]/gi, ''), name = base + '.pdf', k = 2;
+          var base = f.name.replace(/\.pdf$/i, ''), name = base + '.pdf', k = 2;   // named by receipt, never by WHR
           while (used[name]) name = base + '-' + (k++) + '.pdf';
           used[name] = 1;
           zip.file(name, f);
@@ -2335,7 +2336,7 @@ function emZip() {
         'From: ' + (from || '(your Gmail)'),
         'To: ' + to.join(' AND '),
         'Subject: exactly the "subject" value (the WHR, lowercase, no space, e.g. whr2117009)',
-        'Attach: the PDF named in the "file" column - and only that one',
+        'Attach: the PDF named in the "file" column of that row - and only that one',
         'Body: can be empty, or "Invoice attached."',
         '',
         'Then mark them sent on 242plug.com/invoice (Saved tab) so they are not sent twice.'
