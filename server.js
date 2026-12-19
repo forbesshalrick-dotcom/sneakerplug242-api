@@ -12290,6 +12290,32 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         }
       }
     } catch (_) {}
+    /* 🏪 SHOP PIN SENT / CUSTOMER AT THE SHOP = TELL RODNEY (12-19 Shoebox Top One 552-7630: Kiki sent the Carmichael Rd pin at
+     * 08:40, nobody was told, at 08:43 "i by car rental now" got "send me your location and we'll bring it". Rodney: "Did you tell
+     * someone to meet me and didn't tell me?" ... "this the fuck I be saying"). Both moments now push to Rodney, and a buyer who is
+     * AT the shop is never asked for their pin. */
+    try {
+      if (turnText && !staffName) {
+        const _thP = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+        const _whoP = ((_thP && _thP.name) || ctx.name || 'Customer') + ' (' + sub + ', ' + (ctx.store || (_thP && _thP.account) || '') + ')';
+        const _cwP = String(customerWordsOnly(userText) || '');
+        const _pinBefore = ((_thP && _thP.msgs) || []).some(m => m && m.sender !== 'customer' && Date.now() - (m.ts || 0) < 6 * 3600 * 1000 && /25\.006563/.test(String(m.text || '')));
+        if (!global._shopPinAlerted) global._shopPinAlerted = new Map();
+        if (/25\.006563/.test(turnText) && Date.now() - (global._shopPinAlerted.get('pin|' + sub) || 0) > 3 * 3600e3) {
+          global._shopPinAlerted.set('pin|' + sub, Date.now());
+          record(req, { endpoint: 'shop-pin-sent-pushed', sub });
+          try { queueForOwner('🏪 *SHOP PIN SENT - CUSTOMER COMING TO YOU*\n' + _whoP + '\n💬 "' + _cwP.slice(0, 160) + '"', 'Customer coming to the shop', true); } catch (_) {}
+        }
+        if (_pinBefore && /\b(?:by|at|in front of|outside|near)\s+(?:the\s+)?(?:car\s*rental|wash\s*house|shop|store|your\s+place)\b|\b(?:i'?m|i\s+am|am|i)\s+(?:here|outside|by\s+(?:the\s+)?car\s*rental)\b|\bi'?m here\b|\bpulled up\b/i.test(_cwP)) {
+          if (Date.now() - (global._shopPinAlerted.get('here|' + sub) || 0) > 30 * 60e3) {
+            global._shopPinAlerted.set('here|' + sub, Date.now());
+            record(req, { endpoint: 'customer-at-shop-pushed', sub });
+            try { queueForOwner('🚨 *CUSTOMER IS AT THE SHOP NOW*\n' + _whoP + '\n💬 "' + _cwP.slice(0, 160) + '"', 'Customer at the shop', true); } catch (_) {}
+          }
+          turnText = "OK 🙌 I'm letting them know you're here now, someone will be right with you 🙏";
+        }
+      }
+    } catch (_) {}
     /* ❓ "YOU'RE GOOD IN YOUR 8.5" IS A QUESTION (Rodney 10-16: "Don't say you good in your 8.5. Say, do you want the 8.5?"). */
     if (turnText && !staffName) {
       const _yg = /\s*[—–-]?\s*\byou(?:'re|’re| are)?\s+(?:good|set|straight|covered)\s+(?:in|with|for)\s+(?:your|ur|a|an|the)?\s*(?:size\s+)?(\d{1,2}(?:\.5)?)\b[^.!?\n]*[.!]?/i;
