@@ -3670,7 +3670,7 @@ function liveShoeMap() {
       // $100, so Kiki quoted Small-J $100 for the last AF1 Red/White 7 straight off the $80 singles ad. NB/ASICS/Jordans unchanged.
       // AIR MAX 95s NEVER drop (Rodney 12-19: "All last pairs are $80 except the 95s"). Only the $100 Nikes drop to $80 - 12-11 Rodney: "lol that airmax 95 sells for 130" (Brown/Pink/Red 11, one pair left).
       let _pr = o.price != null ? +o.price : 100;
-      if (sizesRaw.length === 1 && /^nike$/i.test(String(o.brand || '').trim()) && !/jordan/i.test(String(o.name || '')) && !/\b95\b/.test(String(o.name || '')) && _pr > 80 && _pr <= 100) _pr = 80;
+      if (sizesRaw.length === 1 && /^nike$/i.test(String(o.brand || '').trim()) && !/jordan/i.test(String(o.name || '')) && !/\b95\b/.test(String(o.name || '')) && !isNewStock(o.id) && _pr > 80 && _pr <= 100) _pr = 80;
       map[k] = { id: o.id, brand: o.brand || '', name: o.name, color: o.color || '', nickname: o.nickname || '', image: img,
         price: _pr, sizes: sizesRaw.slice(), sizesRaw, advertised: !!o.advertised, sale: !!o.sale, wasPrice: o.wasPrice != null ? o.wasPrice : null };
     });
@@ -7741,6 +7741,9 @@ function liveAds() {
  * because as far as she knew FF was advertising nothing at all.
  * An ad entry may now carry `shop`. No `shop` means every line, as before. */
 // The shoe ids this shop is advertising right now, for the paths that must LEAD with them.
+/* 🆕 NEW STOCK KEEPS ITS PRICE (Rodney 12-19: "shoes that are still new in stock ... still have to keep the original price").
+ * The $80 last-pair price is for OLD singles only. Add a new arrival's id here when it lands. */
+function isNewStock(id) { return ['airmax95bkwht001', 'vomero5white001', 'jordan11cdgwhite001', 'airmaxplusnapoli001', 'airmax97black001'].includes(String(id)); }
 function adShoeIds(store) {
   try {
     const _st = String(store || '').toLowerCase().trim();
@@ -7780,7 +7783,7 @@ function adPrice(sh, store, sub) {
     // count the LIVE pairs for that id.
     let _live = null; try { _live = sh && Object.values(liveShoeMap()).find(x => x && String(x.id) === String(sh.id)); } catch (_) {}
     const _one = ((_live || sh) && ((_live || sh).sizesRaw || (_live || sh).sizes) || []); const _n = Array.isArray(_one) ? _one.length : 0;
-    if (_n === 1 && /^nike$/i.test(String(sh.brand || '').trim()) && !/jordan/i.test(String(sh.name || '')) && !/\b95\b/.test(String(sh.name || '')) && _p > 80 && _p <= 100) return 80;
+    if (_n === 1 && /^nike$/i.test(String(sh.brand || '').trim()) && !/jordan/i.test(String(sh.name || '')) && !/\b95\b/.test(String(sh.name || '')) && !isNewStock(sh.id) && _p > 80 && _p <= 100) return 80;
   } catch (_) {}
   return _p;
 }
