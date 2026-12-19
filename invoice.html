@@ -169,6 +169,14 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
 .badge{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line)}
 .del2{border:1px solid var(--line);background:var(--paper);border-radius:8px;
   padding:6px 10px;color:#c8ccd4;cursor:pointer;font-size:13px}
+.sel-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 2px}
+.sel-all{display:flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer}
+.sel-bar #sel-count{margin-right:auto}
+.sel-del{background:var(--bad);border-color:var(--bad)}
+.sel-del:disabled{opacity:.4;cursor:default}
+.sel-del.arm{box-shadow:0 0 0 3px rgba(180,35,24,.25)}
+.selbox{width:20px;height:20px;flex:none;margin:0;accent-color:var(--bad)}
+.inv.picked{border-color:var(--bad);background:rgba(180,35,24,.05)}
 .del2:hover,.del2.arm{color:#fff;background:var(--bad);border-color:var(--bad)}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .f{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
@@ -618,6 +626,12 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
       </div>
       <div class="card">
         <div class="f"><input id="lq" placeholder="Search customer or invoice number"></div>
+        <div class="sel-bar">
+          <label class="sel-all"><input type="checkbox" id="sel-all"> Select all shown</label>
+          <span id="sel-count" class="muted"></span>
+          <button class="btn slim sel-del" id="sel-del" type="button" disabled>Delete selected</button>
+        </div>
+        <div class="saveline" id="sel-status"></div>
         <div id="list"><p class="muted">Loading…</p></div>
       </div>
     </section>
@@ -1565,17 +1579,73 @@ function paintList() {
   var box = $('list'), all = box._all || [], q = $('lq').value.trim().toLowerCase();
   var rows = all.filter(function (d) {
     if (!q) return true;
-    return (((d.customer && d.customer.name) || '') + ' ' + d.number).toLowerCase().indexOf(q) >= 0;
+    return (((d.customer && d.customer.name) || '') + ' ' + d.number + ' ' + (d.whr || '')).toLowerCase().indexOf(q) >= 0;
   });
+  var sel = box._sel || (box._sel = {});
+  box._shown = rows.map(function (d) { return d.number; });
+  selPaint();
   if (!rows.length) { box.innerHTML = '<p class="muted">Nothing here yet.</p>'; return; }
   box.innerHTML = rows.map(function (d) {
-    return '<div class="inv" data-open="' + esc(d.number) + '"><div class="n"><b>' +
+    var on = !!sel[d.number];
+    return '<div class="inv' + (on ? ' picked' : '') + '" data-open="' + esc(d.number) + '">' +
+      '<input type="checkbox" class="selbox" data-sel="' + esc(d.number) + '"' + (on ? ' checked' : '') + ' aria-label="Select ' + esc(d.number) + '">' +
+      '<div class="n"><b>' +
       esc((d.customer && d.customer.name) || 'No name') + '</b><small>' + esc(d.number) + ' · ' +
       esc(prettyDate(d.date)) + (d.whr ? ' · ' + esc(d.whr) : '') +
       (d.emailedAt ? '<span class="em-tag">✉ sent</span>' : '') + '</small></div><span class="badge">' + esc(d.status || 'Draft') +
       '</span><span class="amt2">' + money(d.total) + '</span>' +
       '<button class="del2" data-kill="' + esc(d.number) + '" title="Delete">✕</button></div>';
   }).join('');
+}
+/* ── bulk delete (Saved tab) ─────────────────────────────────
+   Tick receipts (or Select all shown - it follows the search box), then Delete
+   selected, then tap it AGAIN within 5 seconds to confirm. Deleted receipts are
+   gone from the database for good. */
+function selPaint() {
+  var box = $('list'), sel = box._sel || {}, shown = box._shown || [];
+  var n = Object.keys(sel).length;
+  var shownOn = shown.filter(function (k) { return sel[k]; }).length;
+  $('sel-count').textContent = n ? n + ' selected' : '';
+  var b = $('sel-del');
+  b.disabled = !n;
+  if (!b.classList.contains('arm')) b.textContent = n ? 'Delete selected (' + n + ')' : 'Delete selected';
+  var all = $('sel-all');
+  all.checked = shown.length > 0 && shownOn === shown.length;
+  all.indeterminate = shownOn > 0 && shownOn < shown.length;
+}
+function selDisarm() {
+  var b = $('sel-del'); clearTimeout(b._t); b.classList.remove('arm'); selPaint();
+}
+function selDelete() {
+  var box = $('list'), sel = box._sel || {}, nums = Object.keys(sel), b = $('sel-del');
+  if (!nums.length || !db) return;
+  if (!b.classList.contains('arm')) {
+    b.classList.add('arm');
+    b.textContent = 'Tap again to delete ' + nums.length + ' for good';
+    clearTimeout(b._t); b._t = setTimeout(selDisarm, 5000);
+    return;
+  }
+  clearTimeout(b._t); b.classList.remove('arm'); b.disabled = true; $('sel-all').disabled = true;
+  var done = 0, gone = [], failed = [];
+  note('sel-status', 'Deleting 0 of ' + nums.length + '…');
+  var chunks = [];
+  for (var i = 0; i < nums.length; i += 10) chunks.push(nums.slice(i, i + 10));
+  chunks.reduce(function (p, chunk) {
+    return p.then(function () {
+      return Promise.all(chunk.map(function (num) {
+        return db.collection('invoices').doc(num).delete()
+          .then(function () { gone.push(num); }, function () { failed.push(num); })
+          .then(function () { done++; note('sel-status', 'Deleting ' + done + ' of ' + nums.length + '…'); });
+      }));
+    });
+  }, Promise.resolve()).then(function () {
+    var g = {}; gone.forEach(function (n) { g[n] = 1; delete sel[n]; });
+    box._all = (box._all || []).filter(function (d) { return !g[d.number]; });
+    if (inv && g[inv.number]) inv.savedOnce = false;   // the open receipt was deleted - Save makes it again
+    $('sel-all').disabled = false;
+    paintList();
+    note('sel-status', gone.length + ' deleted' + (failed.length ? ' · ' + failed.length + ' could not be deleted: ' + failed.join(', ') : ''), failed.length > 0);
+  });
 }
 function openInvoice(number) {
   db.collection('invoices').doc(number).get().then(function (d) {
@@ -2399,10 +2469,25 @@ function wire() {
   });
   $('b-ssave').addEventListener('click', saveSettings);
   $('lq').addEventListener('input', paintList);
+  $('sel-all').addEventListener('change', function () {
+    var box = $('list'), sel = box._sel || (box._sel = {}), on = this.checked;
+    (box._shown || []).forEach(function (k) { if (on) sel[k] = 1; else delete sel[k]; });
+    selDisarm(); paintList();
+  });
+  $('sel-del').addEventListener('click', selDelete);
   /* DELETE, BUT NOT BY ACCIDENT. One tap arms the button and says Delete?,
      a second tap does it. No modal - a dialog on a phone in a delivery van is
      worse than a button that asks once. */
   $('list').addEventListener('click', function (e) {
+    var cb = e.target.closest('[data-sel]');
+    if (cb) {
+      e.stopPropagation();
+      var sel = $('list')._sel || ($('list')._sel = {});
+      if (cb.checked) sel[cb.dataset.sel] = 1; else delete sel[cb.dataset.sel];
+      cb.closest('.inv').classList.toggle('picked', cb.checked);
+      selDisarm();
+      return;
+    }
     var kill = e.target.closest('[data-kill]');
     if (kill) {
       e.stopPropagation();
