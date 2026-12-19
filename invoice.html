@@ -630,6 +630,7 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
         <div class="f"><input id="lq" placeholder="Search customer or invoice number"></div>
         <div class="sel-bar">
           <label class="sel-all"><input type="checkbox" id="sel-all"> Select all shown</label>
+          <span id="sel-total" class="muted"></span>
           <span id="sel-count" class="muted"></span>
           <button class="btn slim sel-del" id="sel-del" type="button" disabled>Delete selected</button>
         </div>
@@ -1573,7 +1574,8 @@ function loadList() {
   var box = $('list');
   if (!db) { box.innerHTML = '<p class="muted err">No database connection</p>'; return; }
   box.innerHTML = '<p class="muted">Loading…</p>';
-  db.collection('invoices').orderBy('updatedAt', 'desc').limit(200).get().then(function (snap) {
+  // EVERY receipt, not the newest 200 (12-18: Select all + Delete left 78 old receipts he never saw)
+  db.collection('invoices').orderBy('updatedAt', 'desc').get().then(function (snap) {
     var all = []; snap.forEach(function (d) { all.push(d.data()); });
     box._all = all; paintList();
   }).catch(function (e) { box.innerHTML = '<p class="muted err">Could not load: ' + esc(e.message) + '</p>'; });
@@ -1586,6 +1588,7 @@ function paintList() {
   });
   var sel = box._sel || (box._sel = {});
   box._shown = rows.map(function (d) { return d.number; });
+  $('sel-total').textContent = q ? rows.length + ' of ' + all.length + ' receipts' : all.length + ' receipts';
   selPaint();
   if (!rows.length) { box.innerHTML = '<p class="muted">Nothing here yet.</p>'; return; }
   box.innerHTML = rows.map(function (d) {
@@ -2174,7 +2177,7 @@ function emStart() {
   if (!emAddrs().length) { note('em-status', 'Put at least one email address', true); return; }
   emRemember();
   note('em-status', 'Loading receipts…');
-  db.collection('invoices').orderBy('updatedAt', 'desc').limit(500).get().then(function (snap) {
+  db.collection('invoices').orderBy('updatedAt', 'desc').get().then(function (snap) {
     var all = []; snap.forEach(function (x) { all.push(x.data()); });
     var again = $('em-again').checked;
     var q = $('lq').value.trim().toLowerCase();
@@ -2297,7 +2300,7 @@ function emZip() {
   emRemember();
   var btn = $('em-zip'); btn.disabled = true;
   note('em-status', 'Loading receipts…');
-  db.collection('invoices').orderBy('updatedAt', 'desc').limit(500).get().then(function (snap) {
+  db.collection('invoices').orderBy('updatedAt', 'desc').get().then(function (snap) {
     var all = []; snap.forEach(function (x) { all.push(x.data()); });
     var again = $('em-again').checked, q = $('lq').value.trim().toLowerCase();
     var list = all.filter(function (d) {
