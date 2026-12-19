@@ -586,6 +586,7 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
       </select>
       <button class="btn ghost slim" id="b-view">View</button>
       <button class="btn ghost slim" id="b-pdf">PDF</button>
+      <button class="btn ghost slim" id="b-pic" title="Mobile receipt as a picture, like a screenshot">Picture</button>
       <button class="btn ghost slim" id="b-share">Send</button>
       <button class="btn ghost slim" id="b-print">Print</button>
       <div class="tabs" id="tabs">
@@ -614,12 +615,13 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
       <div class="card bk-card" id="em-bar">
         <h3 class="bk-h">Bulk Email</h3>
         <p class="hint bk-hint">One email per receipt that has a WHR. The subject is the WHR (e.g. whr2117009), sent to both addresses,
-          with that receipt's PDF. Receipts already emailed are skipped and marked ✉ in the list.</p>
+          with that receipt's picture or PDF. Receipts already emailed are skipped and marked ✉ in the list.</p>
         <div class="f"><label for="em-from">Send from (your Gmail)</label><input id="em-from" type="email" inputmode="email" value="forbesshalrick@gmail.com"></div>
         <div class="em-two">
           <div class="f"><label for="em-1">Email 1</label><input id="em-1" type="email" inputmode="email" value="invoices@mrshipit.com"></div>
           <div class="f"><label for="em-2">Email 2</label><input id="em-2" type="email" inputmode="email" value="billing@mrshipit.com" placeholder="Second email"></div>
         </div>
+        <div class="f"><label for="em-fmt">Attach as</label><select id="em-fmt"><option value="jpg">Picture (mobile receipt, like a screenshot)</option><option value="pdf">PDF file</option></select></div>
         <label class="em-chk"><input type="checkbox" id="em-again"> Include receipts already emailed</label>
         <div class="row-btns em-btns"><button class="btn" id="em-start" type="button">Send All / Next Email</button>
           <button class="btn ghost" id="em-zip" type="button">Download all (ZIP)</button></div>
@@ -679,7 +681,7 @@ h4.lbl{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08
 
     <section id="view-settings" hidden>
       <div class="card">
-        <div class="f"><label for="s-name">Store name</label><input id="s-name"></div>
+        <div class="f"><label for="s-name">Store name</label><input id="s-name" placeholder="Blank = Thank you for shopping with us"></div>
         <div class="f"><label for="s-addr">Address / contact block (top right)</label><textarea id="s-addr"></textarea></div>
         <div class="f"><label for="s-logo">Logo URL (leave blank for none)</label><input id="s-logo"></div>
         <div class="f"><label for="s-pay">Payment instructions</label><textarea id="s-pay"></textarea></div>
@@ -741,7 +743,7 @@ var CATALOG = [{"id":"jordan4purple001","brand":"Jordan","name":"Air Jordan 4 Re
 var db = null, stock = [], inv = null, settings = null, dirty = false, typing = false;
 
 var DEFAULT_SETTINGS = {
-  storeName: 'Sneaker Inventory', address: '', logoUrl: '', payment: '',
+  storeName: '', address: '', logoUrl: '', payment: '',
   trackUrl: 'https://t.17track.net/en#nums={tracking}'
 };
 
@@ -1471,7 +1473,7 @@ function buildInvoicePdfBlob(mode) {
       };
       if (lbl('items')) row(lbl('items'), money(subtotal()));
       if (lbl('shipping')) row(lbl('shipping'), money(inv.shipping));
-      if (lbl('discount')) row(lbl('discount'), '\u2212' + money(inv.discount));
+      if (lbl('discount')) row(lbl('discount'), (Number(inv.discount) ? '-' : '') + money(inv.discount)); // plain '-': the PDF font has no U+2212, it printed as " and spaced the line out
       line(y); y += 18; if (lbl('total')) row(lbl('total'), money(total()), true);
 
       // tracking + payment
@@ -1503,6 +1505,81 @@ function buildInvoicePdfBlob(mode) {
 function pdfName() {
   var who = (inv.customer.name || 'Customer').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return 'Order-' + (inv.number || 'ORDER') + '-' + who + '.pdf';
+}
+
+/* PICTURE (12-19): Rodney sends a screenshot of the receipt, not the PDF file.
+   The MOBILE PDF is drawn, then painted onto a canvas with pdf.js and saved as a
+   JPG, so the picture is exactly the phone-shaped receipt. Blank paper below the
+   last line is cut off, like a screenshot would be. Always mobile, whatever the
+   Mobile/Desktop box says. */
+var PDFJS_V = '3.11.174';
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (loadPdfJs.p) return loadPdfJs.p;
+  loadPdfJs.p = new Promise(function (ok, bad) {
+    var sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_V + '/pdf.min.js';
+    sc.onload = function () {
+      if (!window.pdfjsLib) { loadPdfJs.p = null; return bad(new Error('picture library did not load')); }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_V + '/pdf.worker.min.js';
+      ok(window.pdfjsLib);
+    };
+    sc.onerror = function () { loadPdfJs.p = null; bad(new Error('picture library did not load - check the connection')); };
+    document.head.appendChild(sc);
+  });
+  return loadPdfJs.p;
+}
+function pdfBlobToJpg(blob, name) {
+  return Promise.all([loadPdfJs(), blob.arrayBuffer()]).then(function (r) {
+    return r[0].getDocument({ data: new Uint8Array(r[1]) }).promise;
+  }).then(function (pdf) { return pdf.getPage(1); }).then(function (page) {
+    var vp = page.getViewport({ scale: 3 });
+    var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    return page.render({ canvasContext: x, viewport: vp }).promise.then(function () {
+      // cut the blank paper off the bottom
+      var px = x.getImageData(0, 0, c.width, c.height).data, w = c.width, last = 0;
+      for (var yy = c.height - 1; yy >= 0 && !last; yy--) {
+        for (var xx = 0; xx < w; xx += 2) {
+          var i = (yy * w + xx) * 4;
+          if (px[i] < 235 || px[i + 1] < 235 || px[i + 2] < 235) { last = yy; break; }
+        }
+      }
+      var h = Math.min(c.height, last + 90);
+      var out = document.createElement('canvas'); out.width = w; out.height = h;
+      var o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, w, h); o.drawImage(c, 0, 0);
+      return new Promise(function (ok, bad) {
+        out.toBlob(function (b) { b ? ok(new File([b], name, { type: 'image/jpeg' })) : bad(new Error('picture failed')); }, 'image/jpeg', 0.92);
+      });
+    });
+  });
+}
+function picName() { return pdfName().replace(/\.pdf$/i, '.jpg'); }
+function receiptPicture() {
+  note('saveline', 'Making the picture…');
+  var name = picName();
+  return buildInvoicePdfBlob('mobile').then(function (blob) { return pdfBlobToJpg(blob, name); });
+}
+/* one tap: share the picture (WhatsApp, Gmail…) where the phone allows, else download it */
+var picReady = null;
+function sharePicture() {
+  var go = function (f) {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: inv.number }).then(function () { note('saveline', 'Shared the picture'); })
+        .catch(function (e) {
+          if (e && e.name === 'AbortError') { note('saveline', ''); return; }
+          // Android refuses a share that comes too long after the tap - the picture is ready now, tap again
+          picReady = f; note('saveline', 'Picture ready - tap Picture again to send it', true);
+        });
+    } else {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      note('saveline', 'Picture downloaded: ' + f.name);
+    }
+  };
+  if (picReady && picReady.name === picName()) { var f = picReady; picReady = null; go(f); return; }
+  receiptPicture().then(go).catch(function (e) { note('saveline', 'Picture failed: ' + e.message, true); });
 }
 
 function downloadPdf() {
@@ -2136,7 +2213,7 @@ function emAddrs() {
 }
 function emRemember() {
   try { localStorage.setItem('sp-em-1', $('em-1').value); localStorage.setItem('sp-em-2', $('em-2').value);
-        localStorage.setItem('sp-em-from', $('em-from').value); } catch (e) {}
+        localStorage.setItem('sp-em-from', $('em-from').value); localStorage.setItem('sp-em-fmt', $('em-fmt').value); } catch (e) {}
 }
 function emRestore() {
   try {
@@ -2144,6 +2221,7 @@ function emRestore() {
     if (a !== null && a.trim()) $('em-1').value = a;
     if (b !== null && b.trim()) $('em-2').value = b;   // blank saved value -> keep the billing@ default
     var fr = localStorage.getItem('sp-em-from'); if (fr !== null && fr.trim()) $('em-from').value = fr;
+    var fm = localStorage.getItem('sp-em-fmt'); if (fm === 'pdf' || fm === 'jpg') $('em-fmt').value = fm;
   } catch (e) {}
 }
 function emBody(d) {
@@ -2158,7 +2236,7 @@ function emBody(d) {
       ', qty ' + (it.qty || 1) + ', ' + money(it.price));
   });
   lines.push('', 'Total: ' + money(d.total));
-  lines.push('', 'Invoice PDF attached.');
+  lines.push('', 'Invoice attached.');
   return lines.join('\n');
 }
 function emPdfFor(d) {
@@ -2171,6 +2249,15 @@ function emPdfFor(d) {
   var restore = function () { inv = keep; dirty = keepDirty; };
   return buildInvoicePdfBlob(pdfMode()).then(function (blob) { restore(); return new File([blob], name, { type: 'application/pdf' }); },
                                              function (e) { restore(); throw e; });
+}
+function emKind() { return (($('em-fmt') || {}).value === 'pdf') ? 'PDF' : 'picture'; }
+function emFileFor(d) {
+  if (emKind() === 'PDF') return emPdfFor(d);
+  // the picture is always the MOBILE receipt
+  var keep = $('fmt') && $('fmt').value; if ($('fmt')) $('fmt').value = 'mobile';
+  var back = function () { if ($('fmt')) $('fmt').value = keep; };
+  return emPdfFor(d).then(function (f) { back(); return pdfBlobToJpg(f, f.name.replace(/\.pdf$/i, '.jpg')); },
+                          function (e) { back(); throw e; });
 }
 function emStart() {
   if (!db) { note('em-status', 'No database connection', true); return; }
@@ -2219,8 +2306,8 @@ function emPaint() {
       (d.emailedAt ? '<br><b>Already emailed ' + esc(prettyDate(String(d.emailedAt).slice(0, 10))) + '</b>' : '') + '</div>' +
     '<div class="row-btns">' +
       '<button class="btn slim" type="button" data-em="gmail">Open in Gmail</button>' +
-      '<button class="btn ghost slim" type="button" data-em="share">Share PDF</button>' +
-      '<button class="btn ghost slim" type="button" data-em="mail">Download PDF + Open email app</button>' +
+      '<button class="btn ghost slim" type="button" data-em="share">Share ' + emKind() + '</button>' +
+      '<button class="btn ghost slim" type="button" data-em="mail">Download ' + emKind() + ' + Open email app</button>' +
       '<button class="btn slim" type="button" data-em="sent">Sent - next ›</button>' +
       '<button class="btn ghost slim" type="button" data-em="skip">Skip</button>' +
       '<button class="btn ghost slim" type="button" data-em="stop">Stop</button>' +
@@ -2228,15 +2315,15 @@ function emPaint() {
   // A phone only lets a page open the share sheet straight from a tap, so the PDF is
   // built now, before he taps Share - building it after the tap made Android refuse.
   em.file = null; em.fileFor = d.number;
-  note('em-status', 'Preparing the PDF for ' + d.whr + '…');
+  note('em-status', 'Preparing the ' + emKind() + ' for ' + d.whr + '…');
   // one build at a time: each build lends 'inv' and puts it back, so two at once would mix them up
   em.chain = (em.chain || Promise.resolve()).catch(function () {}).then(function () {
-    return em.fileFor === d.number ? emPdfFor(d) : null;
+    return em.fileFor === d.number ? emFileFor(d) : null;
   });
   em.chain.then(function (f) {
     if (!f || em.fileFor !== d.number) return;
     em.file = f; note('em-status', 'Ready: ' + d.whr + ' · ' + (em.queue.length - em.i) + ' left to send');
-  }).catch(function (e) { if (em.fileFor === d.number) note('em-status', 'PDF failed: ' + e.message, true); });
+  }).catch(function (e) { if (em.fileFor === d.number) note('em-status', emKind() + ' failed: ' + e.message, true); });
 }
 function emFrom() { return String(($('em-from') || {}).value || '').trim(); }
 /* Gmail's own compose screen, opened IN the account he sends from (authuser), with
@@ -2264,13 +2351,13 @@ function emAct(what) {
     return;
   }
   var f = em.fileFor === d.number ? em.file : null;
-  if (!f) { note('em-status', 'The PDF is still being prepared - tap again in a second', true); return; }
+  if (!f) { note('em-status', 'The ' + emKind() + ' is still being prepared - tap again in a second', true); return; }
   if (what === 'share') {
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
       navigator.share({ files: [f], title: d.whr, text: 'To: ' + emAddrs().join(', ') + '\n\n' + emBody(d) })
         .then(function () { note('em-status', 'Shared ' + d.whr + ' - in Gmail pick ' + (emFrom() || 'your account') + ' as From, check To and Subject, send, then tap Sent - next'); })
         .catch(function (e) { if (!e || e.name !== 'AbortError') note('em-status', 'Share failed: ' + e.message, true); });
-    } else note('em-status', 'This browser cannot share files - use Download PDF + Open email', true);
+    } else note('em-status', 'This browser cannot share files - use Download + Open email', true);
     return;
   }
   if (what === 'gmail') {
@@ -2319,14 +2406,15 @@ function emZip() {
     var chain = Promise.resolve(), n = 0;
     list.forEach(function (d) {
       chain = chain.then(function () {
-        return emPdfFor(d).then(function (f) {
-          var base = f.name.replace(/\.pdf$/i, ''), name = base + '.pdf', k = 2;   // named by receipt, never by WHR
-          while (used[name]) name = base + '-' + (k++) + '.pdf';
+        return emFileFor(d).then(function (f) {
+          var ext = (f.name.match(/\.[a-z]+$/i) || ['.pdf'])[0];
+          var base = f.name.slice(0, -ext.length), name = base + ext, k = 2;   // named by receipt, never by WHR
+          while (used[name]) name = base + '-' + (k++) + ext;
           used[name] = 1;
           zip.file(name, f);
           rows.push([d.whr, d.whr, to.join(';'), from, name, d.number, d.tracking || '', (Number(d.total) || 0).toFixed(2),
                      (d.customer && d.customer.name) || '']);
-          n++; note('em-status', 'Building PDFs… ' + n + ' of ' + list.length);
+          n++; note('em-status', 'Building ' + emKind() + 's… ' + n + ' of ' + list.length);
         });
       });
     });
@@ -2339,7 +2427,7 @@ function emZip() {
         'From: ' + (from || '(your Gmail)'),
         'To: ' + to.join(' AND '),
         'Subject: exactly the "subject" value (the WHR, lowercase, no space, e.g. whr2117009)',
-        'Attach: the PDF named in the "file" column of that row - and only that one',
+        'Attach: the file named in the "file" column of that row - and only that one',
         'Body: can be empty, or "Invoice attached."',
         '',
         'Then mark them sent on 242plug.com/invoice (Saved tab) so they are not sent twice.'
@@ -2351,7 +2439,7 @@ function emZip() {
       a.href = URL.createObjectURL(blob); a.download = 'mrshipit-invoices-' + stamp + '.zip';
       document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 8000);
-      note('em-status', 'Downloaded ' + a.download + ' - ' + list.length + ' PDFs + emails.csv + README.txt');
+      note('em-status', 'Downloaded ' + a.download + ' - ' + list.length + ' ' + emKind() + 's + emails.csv + README.txt');
       btn.disabled = false;
     });
   }).catch(function (e) { btn.disabled = false; note('em-status', 'Download failed: ' + e.message, true); });
@@ -2396,6 +2484,7 @@ function wire() {
   $('em-1').addEventListener('change', emRemember);
   $('em-2').addEventListener('change', emRemember);
   $('em-from').addEventListener('change', emRemember);
+  $('em-fmt').addEventListener('change', function () { emRemember(); if (em.queue[em.i]) emPaint(); });
   $('em-step').addEventListener('click', function (e) {
     var b = e.target.closest('[data-em]'); if (b) emAct(b.dataset.em);
   });
@@ -2538,6 +2627,7 @@ function wire() {
     }).catch(function (e) { note('saveline', 'PDF failed: ' + e.message, true); });
   });
   $('b-pdf').addEventListener('click', downloadPdf);
+  $('b-pic').addEventListener('click', sharePicture);
   $('b-share').addEventListener('click', sharePdf);
   $('b-new').addEventListener('click', function () {
     inv = blankInvoice();
