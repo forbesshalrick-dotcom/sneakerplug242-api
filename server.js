@@ -11434,7 +11434,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     /* 🐶 12-12 TK 806-6099 "are the dog still available" got this guard's "What size you wear?", then "No dogs here, we sell sneakers
      * only" - a lost $500 puppy sale. A puppy question never gets the size swap, and a "no dogs / sneakers only" reply is replaced. */
     const _pupAsk = (() => { try { return /\b(?:pupp(?:y|ies)|pups?|puppie|dogs?|doggy|doggies|shih ?tzu)\b/i.test(customerWordsOnly(String(userText || ''))); } catch (_) { return false; } })();
-    if (_pupAsk && turnText && !staffName && /no dogs?|(?:sell|only)\s+(?:sneakers|shoes|kicks)\s+only|only sell (?:sneakers|shoes|kicks)|just kicks|we (?:don'?t|do not) (?:sell|have) (?:dogs?|pupp)/i.test(String(turnText))) {
+    /* 12-19 Shoebox 801-3010 "Any dogs" got 'we don't have anything with "dog" in the name 🙈' - the denial list missed it. On a
+     * puppy question, ANY reply that never mentions the puppies is replaced. */
+    if (_pupAsk && turnText && !staffName && (/no dogs?|(?:sell|only)\s+(?:sneakers|shoes|kicks)\s+only|only sell (?:sneakers|shoes|kicks)|just kicks|we (?:don'?t|do not) (?:sell|have) (?:dogs?|pupp|anything)|"dog"/i.test(String(turnText)) || !/pupp|shih|🐶|\$500|girls?|\bboy\b/i.test(String(turnText)))) {
       turnText = 'Yes, we have 4 Shih Tzu puppies 🐶 3 girls and 1 boy, $500 each, here in Nassau. When could you come see them?';
       record(req, { endpoint: 'puppy-no-dogs-replaced', sub });
     }
