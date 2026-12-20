@@ -11433,10 +11433,13 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     try { const _cw0 = customerWordsOnly(userText); _sizeSaidNow = !!sizeFromCustomerWords(_cw0) || /\b(?:size\s*)?\d{1,2}(?:\.5)?\s*(?:or|\/|&|and|-)\s*\d{1,2}(?:\.5)?\b|\bin (?:a |an )?(?:size )?\d{1,2}(?:\.5)?\b/i.test(_cw0); } catch (_) {}
     /* 🐶 12-12 TK 806-6099 "are the dog still available" got this guard's "What size you wear?", then "No dogs here, we sell sneakers
      * only" - a lost $500 puppy sale. A puppy question never gets the size swap, and a "no dogs / sneakers only" reply is replaced. */
-    const _pupAsk = (() => { try { return /\b(?:pupp(?:y|ies)|pups?|puppie|dogs?|doggy|doggies|shih ?tzu)\b/i.test(customerWordsOnly(String(userText || ''))); } catch (_) { return false; } })();
+    /* 12-20 FB4 Humble 15:10 + SG 16:02: "Hi, is this available? [about the listing: BSD500 - Shih Tzu puppies ...]" - the puppy
+     * words live only in the listing tag, which customerWordsOnly strips, so this guard never fired and Kiki said "this is a sneaker
+     * shop, that listing is for puppies, not shoes". The listing tag counts as a puppy question. */
+    const _pupAsk = (() => { try { const _u = String(userText || ''); return /\b(?:pupp(?:y|ies)|pups?|puppie|dogs?|doggy|doggies|shih ?tzu)\b/i.test(customerWordsOnly(_u)) || /\[about the listing:[^\]]*(?:pupp|shih ?tzu)/i.test(_u); } catch (_) { return false; } })();
     /* 12-19 Shoebox 801-3010 "Any dogs" got 'we don't have anything with "dog" in the name 🙈' - the denial list missed it. On a
      * puppy question, ANY reply that never mentions the puppies is replaced. */
-    if (_pupAsk && turnText && !staffName && (/no dogs?|(?:sell|only)\s+(?:sneakers|shoes|kicks)\s+only|only sell (?:sneakers|shoes|kicks)|just kicks|we (?:don'?t|do not) (?:sell|have) (?:dogs?|pupp|anything)|"dog"/i.test(String(turnText)) || !/pupp|shih|🐶|\$500|girls?|\bboy\b/i.test(String(turnText)))) {
+    if (_pupAsk && turnText && !staffName && (/no dogs?|(?:sell|only)\s+(?:sneakers|shoes|kicks)\s+only|only sell (?:sneakers|shoes|kicks)|just kicks|we (?:don'?t|do not) (?:sell|have) (?:dogs?|pupp|anything)|"dog"|sneaker (?:shop|store)|not shoes|testing my system|doesn'?t match what i do|isn'?t ours|not ours|wrong (?:chat|account|listing)/i.test(String(turnText)) || !/pupp|shih|🐶|\$500|girls?|\bboy\b/i.test(String(turnText)))) {
       turnText = 'Yes, we have 2 Shih Tzu puppies left 🐶 2 girls (White and All Black), $500 each, here in Nassau. When could you come see them?';
       record(req, { endpoint: 'puppy-no-dogs-replaced', sub });
     }
