@@ -12618,7 +12618,12 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             const _n = String(parseFloat(p.size));
             const _said = ((_thW && _thW.msgs) || []).filter(m => m && m.sender === 'customer' && Date.now() - (m.ts || 0) < 3 * 3600 * 1000).map(m => String(m.text || '')).join(' \n ');
             const _wre = new RegExp('\\b' + _n.replace('.', '\\.') + '\\s*(?:in\\s+)?(?:a\\s+)?(?:wom[ae]n\'?s?|ladies|lady\'?s|female|w)\\b|\\b(?:wom[ae]n\'?s?|ladies|female)\\s*(?:size\\s*)?' + _n.replace('.', '\\.') + '\\b', 'i');
-            if (_wre.test(_said)) { p.womens = true; record(req, { endpoint: 'womens-flag-from-thread', sub, size: p.size }); }
+            /* 12-20 TK icarly 822-3560: "size 10 woman" then "size 8 in men" - the messages were joined into one string, so "woman \n size 8"
+             * matched and her men's 8 became a women's 8 (men's 6.5) three times. Each message is tested on its own, and a line tying the
+             * number to MEN'S cancels it. */
+            const _lines = _said.split(' \n ');
+            const _mre = new RegExp('\\b' + _n.replace('.', '\\.') + '\\s*(?:in\\s+)?(?:a\\s+)?(?:m[ae]n\'?s?|male|guys?|boys?)\\b|\\b(?:m[ae]n\'?s?|male)\\s*(?:size\\s*)?' + _n.replace('.', '\\.') + '\\b', 'i');
+            if (_lines.some(l => _wre.test(l)) && !_lines.some(l => _mre.test(l))) { p.womens = true; record(req, { endpoint: 'womens-flag-from-thread', sub, size: p.size }); }
           }
         } catch (_) {}
         found = searchInventory(p);
