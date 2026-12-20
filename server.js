@@ -13423,8 +13423,41 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         try {
           if (!staffName && _idVerdict && /OURS:[^\n]*NOT IN STOCK/i.test(_idVerdict)) {
             const _cl = (String(_idVerdict).match(/CLOSEST:\s*([^\n]+)/i) || [])[1] || '';
-            const _clSh = _cl ? (stockLineIds.get(normStockLine(_cl.trim().replace(/^[\-*•\s]+/, ''))) || [])[0] : null;
+            let _clSh = _cl ? (stockLineIds.get(normStockLine(_cl.trim().replace(/^[\-*•\s]+/, ''))) || [])[0] : null;
+            /* 12-19 TK Kendra 455-5721: the reader wrote "CLOSEST: Jordan Air Jordan 4 Retro - White/Black/Grey" and our stock line carries a
+             * nickname / the reader added words after it, so the exact lookup missed, nothing was added, and she got Pizza + All Red J4s for
+             * a white/black picture. Fall back to the stock line that starts the CLOSEST text or that the CLOSEST text starts. */
+            if (!_clSh && _cl) {
+              try {
+                const _n = normStockLine(_cl.trim().replace(/^[\-*•\s]+/, '')).replace(/["“”]/g, '');
+                const _strip = k => k.replace(/\s*\([^)]*\)\s*$/, '').trim();
+                let _best = null, _bl = 0;
+                for (const [k, arr] of stockLineIds) {
+                  const k2 = _strip(k);
+                  if (k2.length > 12 && (_n.startsWith(k2) || k2.startsWith(_n)) && k2.length > _bl) { _best = arr[0]; _bl = k2.length; }
+                }
+                if (_best) { _clSh = _best; record(req, { endpoint: 'closest-pair-fuzzy', sub, shoe: String(_best.id), cl: _cl.slice(0, 80) }); }
+              } catch (_) {}
+            }
             const _cid = (_clSh && _clSh.id != null) ? String(_clSh.id) : '';
+            /* ...and pairs whose MAIN colour is not the picture's main colour are taken out (same chat: a white J4 picture got the Pizza
+             * Tan/Black/Red and the All Red). Only when the closest pair is found, so the album is never emptied. */
+            try {
+              const _CW = ['white','black','grey','gray','red','blue','green','pink','purple','yellow','orange','brown','tan','cream','sail','beige','navy','olive','silver','gold','teal','mint','volt'];
+              const _seenL0 = String((String(_idVerdict).match(/SEEN:\s*([^\n]+)/i) || [])[1] || '').toLowerCase();
+              const _main = (_seenL0.match(new RegExp('\\b(' + _CW.join('|') + ')\\b')) || [])[1] || '';
+              const _norm = c => c === 'gray' ? 'grey' : c;
+              if (_cid && _main && liveShoeMap()[_cid]) {
+                const _lmC = liveShoeMap();
+                const _first = id => { const c = String((_lmC[id] || {}).color || '').toLowerCase().replace(/^all\s+/, ''); return _norm((c.match(new RegExp('\\b(' + _CW.join('|') + ')\\b')) || [])[1] || ''); };
+                const _keep = id => String(id) === _cid || !_first(id) || _first(id) === _norm(_main);
+                const _dropped = [];
+                if (Array.isArray(inp.groups) && inp.groups.length) inp.groups.forEach(g => { const b = (g.ids || []); g.ids = b.filter(_keep); b.filter(x => !_keep(x)).forEach(x => _dropped.push(String(x))); });
+                if (Array.isArray(inp.groups) && inp.groups.length > 1) { const _ne = inp.groups.filter(g => (g.ids || []).length); inp.groups = _ne.length ? _ne : inp.groups.slice(0, 1); }
+                else if (Array.isArray(inp.ids)) { const b = inp.ids; inp.ids = b.filter(_keep); b.filter(x => !_keep(x)).forEach(x => _dropped.push(String(x))); }
+                if (_dropped.length) record(req, { endpoint: 'photo-wrong-main-colour-dropped', sub, main: _main, dropped: _dropped.slice(0, 8) });
+              }
+            } catch (_) {}
             if (_cid && liveShoeMap()[_cid]) {
               if (Array.isArray(inp.groups) && inp.groups.length) {
                 if (!inp.groups.some(g => (g.ids || []).map(String).includes(_cid))) { inp.groups[0].ids = [_cid].concat(inp.groups[0].ids || []); record(req, { endpoint: 'closest-pair-added', sub, store: ctx.store || '', shoe: _cid }); }
