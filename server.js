@@ -7740,7 +7740,7 @@ function priceRule(sh, p) {
   } catch (_) {}
   return p;
 }
-function isNewStock(id) { return ['airmax95bkwht001', 'vomero5white001', 'jordan11cdgwhite001', 'airmaxplusnapoli001', 'airmax97black001', 'co586'].includes(String(id)); }
+function isNewStock(id) { return ['airmax95bkwht001', 'vomero5white001', 'jordan11cdgwhite001', 'airmaxplusnapoli001', 'airmax97black001', 'co586', 'c0427'].includes(String(id)); }
 function adShoeIds(store) {
   try {
     const _st = String(store || '').toLowerCase().trim();
