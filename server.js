@@ -2456,6 +2456,8 @@ const INTERNAL_LEAK_RE = new RegExp([
   '\\bthe customer (?:said|says|just|is|asked|wants|sent|replied|responded|tagged|wrote)\\b', '\\bI should (?:acknowledge|wait|respond|keep|let|give|confirm|check|offer|not)\\b',
   'in response to my', "\\bthey'?re (?:looking at|browsing|just browsing)\\b", 'no new (?:shoe )?request', "\\bthey tagged\\b", "i'?m not seeing the customer",
   'not replying to the repeated',
+  // 12-21 TK Live Love and Laugh 828-6739 got "They already said 10.5 is their size 👟 — you want those two pairs..." (her note about the customer, in the third person).
+  "\\bthey already (?:said|told|asked|gave|sent)\\b", '\\b\\d+(?:\\.5)? is their size\\b',
   'standing by for what they send',
   "i'?ll reply with one (?:warm )?line",
   // Her own reasoning, sent to the customer (Raymond Neymour, TK 10-11/12: "(This is a re-delivery of their previous 👍 —
