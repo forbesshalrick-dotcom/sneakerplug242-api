@@ -8801,7 +8801,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
               } catch (_) { return ''; } })()
             + ')\n' + _pt;
           lastPickBySub.set(String(sub), { id: String(_sh.id), at: Date.now() });
-          try { tableAdd(sub, { name: displayName(_sh), id: _sh.id, price: _sh.price }); } catch (_) {}
+          try { tableAdd(sub, { name: displayName(_sh), id: _sh.id, price: priceRule(_sh, _sh.price) }); } catch (_) {}
           record(req, { endpoint: 'tag-resolved', sub, shoe: String(_sh.id), waitedMs: Date.now() - _t0 });
         }
       } else if (r && r.seenName) {
@@ -9711,7 +9711,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     if (captionPick) {
       pinnedPickIds.add(String(captionPick.id));
       lastPickBySub.set(String(sub), { id: String(captionPick.id), at: Date.now() });
-      try { tableAdd(sub, { name: displayName(captionPick), id: captionPick.id, size: knownSize || '', price: captionPick.price }); } catch (_) {}
+      try { tableAdd(sub, { name: displayName(captionPick), id: captionPick.id, size: knownSize || '', price: priceRule(captionPick, captionPick.price) }); } catch (_) {}
       const _sz = [...new Set((captionPick.sizesRaw || captionPick.sizes || []).map(String))].join(', ');
       const _has = knownSize && (captionPick.sizesRaw || captionPick.sizes || []).some(z => parseFloat(z) === parseFloat(knownSize));
       const _note = '(SYSTEM: THE CUSTOMER PICKED THIS EXACT SHOE BY NAME: ' + displayName(captionPick) + ' (shoe id ' + captionPick.id + '), $'
@@ -9778,7 +9778,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             photosSentRun = true; sentToCustomer = true; turnSentIds.add(String(_pickSh.id)); photoCompareSent = true;
             record(req, { endpoint: 'photo-shoe-sent-by-server', sub, store: ctx.store || '', shoe: String(_pickSh.id), said: _ours.slice(0, 80) });
             lastPickBySub.set(String(sub), { id: String(_pickSh.id), at: Date.now() });
-            try { tableAdd(sub, { name: displayName(_pickSh), id: _pickSh.id, price: _pickSh.price }); } catch (_) {}
+            try { tableAdd(sub, { name: displayName(_pickSh), id: _pickSh.id, price: priceRule(_pickSh, _pickSh.price) }); } catch (_) {}
             const _lu = history[history.length - 1];
             if (_lu && Array.isArray(_lu.content) && _lu.content[0] && _lu.content[0].type === 'text') {
               _lu.content[0].text = '(✅ ALREADY SENT TO THEM: "' + _lead + '"' + (_noSize ? ' (no picture - it is not in their size)' : ', then the picture of the ' + displayName(_pickSh)
@@ -9821,7 +9821,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           const _hasWords = _cw.length >= 2 && !/^(?:[\s?!.👀🤔]+|how\s*much|price|\$+|hm+)$/i.test(_cw);
           record(req, { endpoint: 'card-forwarded-pinned', sub, shoe: String(_pickSh.id), theirSize: _sz, has: !!_has, womens: _wom, words: _cw.slice(0, 80), wantsIt: _wantsIt, pickedBefore: _pickedBefore });
           lastPickBySub.set(String(sub), { id: String(_pickSh.id), at: Date.now() });
-          try { tableAdd(sub, { name: displayName(_pickSh), id: _pickSh.id, size: _sz, price: _pickSh.price }); } catch (_) {}
+          try { tableAdd(sub, { name: displayName(_pickSh), id: _pickSh.id, size: _sz, price: priceRule(_pickSh, _pickSh.price) }); } catch (_) {}
           const _lu = history[history.length - 1];
           if (_lu && Array.isArray(_lu.content) && _lu.content[0] && _lu.content[0].type === 'text') {
             _lu.content[0].text = '(SYSTEM: the picture is OUR OWN card, forwarded back: the ' + displayName(_pickSh) + ' (shoe id ' + _pickSh.id + '), $'
