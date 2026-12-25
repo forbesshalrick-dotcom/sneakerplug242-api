@@ -241,8 +241,8 @@ const DEBUG_KEY = process.env.DEBUG_KEY || 'sp242-dbg-7a013111c1a7ae7603418f01';
 /* 🚗 THE DELIVERY CAR (Rodney 2026-10-02: "you don't have to call the driver for known information like that. We're in a burgundy
    Nissan Daze. D-A-Y-Z."). Lost in the 10-12 brain reset; restored 10-29 after TK Bankzz 821-2265 asked "Kind of car" and "I don't see
    them" and got "Let me call the driver now" twice. Set DRIVER_VEHICLE in Railway to change it without a deploy. */
-// 12-22 13:55: the Nissan died (bad alternator) and was towed - Rodney is driving the black Chevy Impala until he says the Nissan is back.
-const DRIVER_VEHICLE = process.env.DRIVER_VEHICLE || 'a black Chevy Impala';
+// 12-25: Rodney is back in the burgundy Nissan Dayz ("no more Impala for now").
+const DRIVER_VEHICLE = process.env.DRIVER_VEHICLE || 'a burgundy Nissan Dayz';
 /* 🏷️ A SALE PRICE ON ONE LINE ONLY (Rodney 10-29: "Black af1 is 100" - "Sale price for trendy kicks whatsapp"; his ad shows $100 and
    customers were quoted $120). The shop price stays as it is everywhere else; on that line Kiki quotes the sale price and the photo
    card shows it. Keyed by the store name ManyChat sends. */
