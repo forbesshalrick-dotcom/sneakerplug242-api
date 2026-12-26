@@ -3181,6 +3181,7 @@ PRICE LIST — for a GENERAL price question ("how much are your sneakers", "how 
 🦂 Nike Scorpion — *$70*
 
 🏷️ NIKE SINGLES SALE $80: a NIKE shoe (Air Max, Air Force 1, Dunk, VaporMax, Air Max Plus etc. - NOT Jordans) where we have only ONE pair left is $80. If they ask about a sale, deals, discounts, anything cheaper, or the singles, tell them: "We got a sale on Nike singles - the last pair of a style is just $80 👟 What size you wear?" and send the Nike singles in their size. New Balance and ASICS stay $100; Jordans keep their price. ⛔ AIR MAX 95s ARE NOT IN THIS SALE - a last-pair Air Max 95 keeps its full price ($100, or $130 for new stock); never quote or show $80 on a 95. ⛔ AIR MAX 97s ARE $120 MINIMUM, EVEN THE LAST PAIR - even if an ad picture shows $80 on a 97, the price is $120. New stock never goes to $80: new Jordans stay $180/$200. Don't add this line to the price list unless they ask about a sale or cheaper shoes.
+💲 ONE PRICE PER SHOE (12-26): say a shoe's price ONCE, and only the price search_inventory or a system note gives you (the live price). The price printed on a card picture can be old - never read it out, and never add a second "sale price" of your own. A price the customer quotes from our ad still stands.
 Then add ONE line: "Tell me your size 👟 and I'll send pics of what we got!". IMPORTANT: if they ask the price of ONE SPECIFIC shoe, give THAT shoe's exact price from search_inventory instead of the whole list.
 ✍️ OWN YOUR SLIP: correcting a wrong price/shoe/garbled line → open with "Sorry for the typo 🙏" then the right answer. One short line, never a long apology.
 🖤 THE COLOUR THEY ASKED FOR BEATS THE MODEL: if they named a COLOUR ("all black", "white", "pink", "black and white"), every alternative must be THAT colour in their size, ANY model — never the same model in other colours. (The model-alternatives rule below applies only when they named a model and no colour.)
@@ -4259,7 +4260,10 @@ async function _sendShoePhotos(sub, ids, token, groups = null, leadIn = '', phot
       return (p && card && p < card) ? p : 0;
     } catch (_) { return 0; }
   };
-  const _saleLine = (s) => { const p = _saleOf(s); return p ? ('🔥 Sale price $' + p) : ''; };
+  /* 💲 ONE PRICE PER SHOE (12-26: a TK buyer got "...it's $80 👇", the card printed "SALE $100", then "🔥 Sale price $80" - three
+   * prices for one shoe). When the lead-in over a single picture already says its price, no second "Sale price" line goes under it. */
+  const _leadPriced = (() => { try { return _leadResolved === 1 && /\$\s?\d/.test(String(leadIn || '')); } catch (_) { return false; } })();
+  const _saleLine = (s) => { if (_leadPriced) return ''; const p = _saleOf(s); return p ? ('🔥 Sale price $' + p) : ''; };
   const photoMsg = (s) => {
     const sale = _saleLine(s);
     const txt = [showSizes ? sizesLabel + sizesOf(s) : '', sale].filter(Boolean).join('\n');
@@ -4581,6 +4585,8 @@ const lastPickBySub = new Map();
 // The women's size a customer typed: sub -> { size, at }. Foot Fetish 10-15 17:00: "I were an 10.5 in women", Kiki converted
 // it herself (9) AND passed womens:true, so the search took off another 1.5 and she was sent "women's 9".
 const womensSaid = new Map();
+const exactAsk = new Map();     // sub -> { kind: 'exact'|'none', ids, lead, groups, at }: what this turn's send_photos may send (12-26)
+const colourWant = new Map();   // sub -> { cols, at, id }: "No green" = they want the GREEN one (12-26); a picture guess never overrides it
 // (Ported back 10-16 from the pre-reset brain, 744a17e + later: lost in the 10-12 reset.)
 /* 🧾 WHAT IS ON THE TABLE — AND IT MUST NEVER ROLL OFF (Rodney 2026-10-05, twice:
  * "why ask which shoe?" then "so why ask again which shoes if the guy already picked").
@@ -6481,12 +6487,29 @@ function pickNameIn(text) {
     || t.match(/\bthe\s+((?:new balance|nb|nike|air|jordan|asics|adidas|puma|crocs)[^\n.!?,$👇👆🔥🙏]{2,70})/i);
   return m ? m[1].replace(/\s+(?:in|is|for|it'?s|comes|size|was|that)\b.*$/i, '').trim() : '';
 }
-/** Latest pick in a thread: { sh, at, how, strong } or null. opts: { until, windowMs, shoes, size } */
+/* 🎨 THE CUSTOMER'S OWN COLOUR WORD BEATS A GUESS FROM A PICTURE (12-26 a TK buyer: circled the green Hyper Jade on our ad, sent a
+ * second picture, then typed "No green" = "No, GREEN" - Kiki and the card went with the Pink/Purple she guessed off the picture).
+ * A short customer line with a colour ("No green", "the green one", "I want the green 8.5") is an explicit pick of that colour:
+ * picture guesses after it that are another colour do not replace it. Only a tag, our card sent back or an owner line does. */
+const PICK_BASIC_COLOUR_RE = /\b(?:black|white|red|blue|green|grey|gray|pink|purple|yellow|orange|brown|tan|cream|navy|silver|gold|olive|teal|beige|maroon|peach|burgundy|lilac)\b/gi;
+function _pCols(t) { return [...new Set((String(t || '').toLowerCase().match(PICK_BASIC_COLOUR_RE) || []).map(w => w === 'gray' ? 'grey' : w))]; }
+function _pFits(sh, cols) { const st = _pTok((sh && sh.color) + ' ' + ((sh && sh.nickname) || '') + ' ' + ((sh && sh.name) || '')).map(w => w === 'gray' ? 'grey' : w); return cols.every(c => st.includes(c) || (c === 'green' && st.includes('jade'))); }
+/** "No green" / "nah the green one" right after an offer = a correction TOWARD that colour. Returns the colour words or []. */
+function noColourCorrection(text) {
+  const m = String(text || '').trim().match(/^(?:no+|nah+|nope|naw|not that(?: one)?)\b[\s,.!]*(?:i\s+(?:want|said|need)\s+)?(?:the\s+|da\s+|dat\s+)?((?:[a-z]+[\s\/&]+){0,2}?[a-z]+)(?:\s+(?:one|ones|pair|1|joint))?\s*[.!]*$/i);
+  if (!m) return [];
+  const cols = _pCols(m[1]);
+  return cols.length && _pTok(m[1]).every(w => _pCols(w).length || /^(and|n)$/.test(w)) ? cols : [];
+}
+/** Latest pick in a thread: { sh, at, how, strong } or null; { sh: null, unsure: true } when their colour word fits no single shoe.
+ *  opts: { until, windowMs, shoes, size } */
 function latestPickFromMsgs(msgs, opts) {
   opts = opts || {};
   const until = opts.until || Date.now(), since = until - (opts.windowMs || 72 * 3600e3), shoes = opts.shoes || [];
-  let cur = null, lastStrong = null, pendingPic = false, custWords = '';
-  const take = p => { cur = p; if (p.strong) lastStrong = p; };
+  let cur = null, lastStrong = null, pendingPic = false, custWords = '', colourAsk = null;
+  const named = new Map();                                       // every shoe named / shown in the thread, id -> shoe
+  const take = p => { cur = p; if (p.strong) lastStrong = p; if (p.sh) named.set(String(p.sh.id), p.sh); };
+  const clash = sh => colourAsk && !_pFits(sh, colourAsk.cols);
   for (const m of (msgs || [])) {
     if (!m || m.sender === 'system' || (m.ts || 0) < since || (m.ts || 0) > until) continue;
     const txt = String(m.text || '');
@@ -6494,28 +6517,42 @@ function latestPickFromMsgs(msgs, opts) {
       const tg = txt.match(/^↩️ Tagged (.+?)(?::\s|$)/);
       if (tg && !/^(?:a picture|an old message)$/i.test(tg[1].trim())) {
         const sh = resolveShoeName(tg[1], opts.size, shoes);
-        if (sh) { take({ sh, at: m.ts, how: 'tagged', strong: true }); pendingPic = false; custWords = ''; continue; }
+        if (sh) { take({ sh, at: m.ts, how: 'tagged', strong: true }); colourAsk = null; pendingPic = false; custWords = ''; continue; }
       }
       const iid = cardIdFromImg(m.img);
       const ish = iid && shoes.find(x => x && String(x.id) === iid);
-      if (ish) { take({ sh: ish, at: m.ts, how: 'sent our card back', strong: true }); pendingPic = false; custWords = ''; continue; }
+      if (ish) { take({ sh: ish, at: m.ts, how: 'sent our card back', strong: true }); colourAsk = null; pendingPic = false; custWords = ''; continue; }
       if (m.img || /^↩️ Tagged a picture|📷 photo|sent a pin or photo/i.test(txt)) pendingPic = true;
-      custWords += ' ' + txt.replace(/^↩️ Tagged[^:]*:?/, '');
+      const words = txt.replace(/^↩️ Tagged[^:]*:?/, '').replace(/📷 photo[^\n]*|📎[^\n]*|📍[^\n]*/g, '').trim();
+      const cols = _pCols(words);
+      // a shoe's nickname is a name, not a colour ask ("I want the red thunder", "wolf grey", "black cat")
+      const nick = cols.length && shoes.some(x => { const nt = _pTok(x && x.nickname); return nt.length >= 2 && nt.some(w => _pCols(w).length) && (' ' + _pTok(words).join(' ') + ' ').includes(' ' + nt.join(' ') + ' '); });
+      if (cols.length && !nick && words.split(/\s+/).length <= 10 && !/\?\s*$/.test(words)) colourAsk = { cols, at: m.ts, words: words.slice(0, 40) };
+      custWords += ' ' + words;
       continue;
     }
+    if (m.img) { const oid = cardIdFromImg(m.img), osh = oid && shoes.find(x => x && String(x.id) === oid); if (osh) named.set(String(osh.id), osh); }
     if (!txt.trim()) continue;                                   // our picture with no words: not a pick
     const nm = pickNameIn(txt), sh = nm ? resolveShoeName(nm, opts.size, shoes) : null;
     if (sh) {
-      if (m.sender === 'rodney') take({ sh, at: m.ts, how: 'owner said it', strong: true });
-      else if (pendingPic) take({ sh, at: m.ts, how: 'named their picture', strong: true });
+      named.set(String(sh.id), sh);
+      if (m.sender === 'rodney') { take({ sh, at: m.ts, how: 'owner said it', strong: true }); if (clash(sh)) colourAsk = null; }
+      else if (pendingPic) { if (!clash(sh)) take({ sh, at: m.ts, how: 'named their picture', strong: true }); }
       else if ((custWords.match(PICK_COLOUR_RE) || []).length || PICK_MODEL_RE.test(custWords)) {
         const cw = (custWords.toLowerCase().match(PICK_COLOUR_RE) || []).map(w => w === 'gray' ? 'grey' : w);
         const ls = lastStrong && lastStrong.sh, lsCol = ls ? _pTok(ls.color + ' ' + (ls.nickname || '')) : [];
-        if (ls && String(ls.id) !== String(sh.id) && _pModel(ls).join(' ') === _pModel(sh).join(' ') && cw.every(w => lsCol.includes(w))) cur = lastStrong;
+        if (clash(sh)) { /* Kiki's guess is not the colour they said */ }
+        else if (ls && String(ls.id) !== String(sh.id) && _pModel(ls).join(' ') === _pModel(sh).join(' ') && cw.every(w => lsCol.includes(w))) cur = lastStrong;
         else take({ sh, at: m.ts, how: 'Kiki named it for their words', strong: false });
       }
     }
     pendingPic = false; custWords = '';
+  }
+  // Their latest colour word against the pick: a pick of another colour gives way to the one shoe in this chat in their colour.
+  if (colourAsk && (!cur || (clash(cur.sh) && (cur.at || 0) <= colourAsk.at + 15 * 60e3))) {
+    const fit = [...named.values()].filter(sh => _pFits(sh, colourAsk.cols));
+    if (fit.length === 1) return { sh: fit[0], at: colourAsk.at, how: 'customer said "' + colourAsk.words + '"', strong: true };
+    if (cur) return { sh: null, unsure: true, at: colourAsk.at, how: 'customer said "' + colourAsk.words + '" - ' + (fit.length ? fit.length + ' shoes in that colour' : 'no shoe in that colour named') };
   }
   return cur;
 }
@@ -6527,6 +6564,31 @@ function womenNumbers(texts) {
   }
   return out;
 }
+/* 👠 A WOMEN'S CUSTOMER STAYS WOMEN'S (12-26 a TK buyer: "your women's 8.5" was said on 12-25, on 12-26 she typed "I want the green
+ * 8.5" and Kiki confirmed a MEN'S 8.5 - the driver went with a shoe two sizes too big). The thread remembers: she said women's /
+ * ladies (with or without a number, e.g. "Women's" to "is it women's or men's?"), or we wrote "your women's X". That number stays her
+ * women's number; "men's" from her ends it. Returns { size, at, how } or null. */
+function threadWomen(msgs, until) {
+  until = until || Date.now();
+  let res = null, lastNum = null;
+  for (const m of (msgs || [])) {
+    if (!m || m.sender === 'system' || !m.text || (m.ts || 0) > until || until - (m.ts || 0) > 14 * 86400e3) continue;
+    const t = String(m.text);
+    if (m.dir === 'in') {
+      const wn = [...womenNumbers([t])];
+      const short = t.trim().split(/\s+/).length <= 8 && !/\b(?:am|pm|o'?clock|mins?|minutes?|hours?|hrs?|dollars?|bucks)\b|\$|:\d/i.test(t);
+      const nums = short ? (t.match(/(?<![\d.$])\d{1,2}(?:\.5)?(?![\d.])/g) || []).map(parseFloat).filter(n => n >= 4 && n <= 14) : [];
+      if (wn.length) res = { size: wn[wn.length - 1], at: m.ts, how: 'she said "' + t.slice(0, 40) + '"' };
+      else if (/\b(?:wom[ae]n[’']?s?|ladies|lady[’']?s?|female)\b/i.test(t)) res = { size: nums.length ? nums[nums.length - 1] : lastNum, at: m.ts, how: 'she said "' + t.slice(0, 40) + '"' };
+      else if (/\bm[ae]n[’']?s\b|\bmen\b/i.test(t)) res = null;
+      if (nums.length) lastNum = nums[nums.length - 1];
+    } else {
+      const mm = t.match(/\byour\s+wom[ae]n[’']?s\s+(?:size\s+)?(\d{1,2}(?:\.5)?)\b/i);
+      if (mm) res = { size: parseFloat(mm[1]), at: m.ts, how: 'we wrote "your women\'s ' + mm[1] + '"' };
+    }
+  }
+  return res;
+}
 /** Everything a card needs about the shoe, the sizes, the picture and the pin, from the thread. */
 function cardFix(o) {
   const inp = o.inp || {}, shoes = o.shoes || [], msgs = o.msgs || [], until = o.until || Date.now();
@@ -6535,8 +6597,11 @@ function cardFix(o) {
   const multi = /\s(?:\+|&)\s|\s+and\s+(?:the\s+)?(?:nike|air|jordan|new balance|nb|asics|adidas)\b/i.test(shoeTxt);
   const orGuess = /\bor\b/i.test(shoeTxt.replace(/\(.*?\)/g, ''));
   const firstNum = parseFloat((r.size.match(/\d{1,2}(?:\.5)?/) || [])[0]);
-  const pick = latestPickFromMsgs(msgs, { until, shoes, size: firstNum });
-  r.pick = pick ? { id: pick.sh.id, how: pick.how, at: pick.at } : null;
+  let pick = latestPickFromMsgs(msgs, { until, shoes, size: firstNum });
+  // Their colour word fits no single shoe here (or several): nobody loads a guess.
+  if (pick && !pick.sh && multi) pick = null;
+  if (pick && !pick.sh) { r.unsure = true; r.notes.push('shoe unknown: ' + pick.how); r.pick = { id: null, how: pick.how, at: pick.at }; pick = null; }
+  else r.pick = pick ? { id: pick.sh.id, how: pick.how, at: pick.at } : null;
   let curSh = (!multi && !orGuess && shoeTxt) ? resolveShoeName(shoeTxt, firstNum, shoes) : null;
   if (!curSh && !multi && !orGuess && inp.shoe_id != null) {
     const byId = shoes.find(x => x && String(x.id) === String(inp.shoe_id));
@@ -6555,6 +6620,7 @@ function cardFix(o) {
   }
   if (!r.override && curSh) r.shoe_id = curSh.id;
   if (!multi && !r.shoe_id && (orGuess || !shoeTxt.trim())) { r.unsure = true; r.notes.push('shoe unknown: ' + (shoeTxt || '(none)')); }
+  if (r.unsure) { r.shoe_id = null; r.override = false; }
   r.confirmed = !!(r.override ? pick.strong : (pick && curSh && String(pick.sh.id) === String(curSh.id) && pick.strong));
   // ✌️ BRING BOTH: the latest "bring (both) the 7 and the 8" we said holds both sizes on the card.
   try {
@@ -6567,6 +6633,8 @@ function cardFix(o) {
   try {
     const texts = [shoeTxt, r.size].concat(msgs.filter(m => m && m.sender !== 'system' && m.text && (m.ts || 0) <= until && until - (m.ts || 0) < 72 * 3600e3).map(m => m.text));
     const wn = womenNumbers(texts);
+    const tw = threadWomen(msgs, until);
+    if (tw) { const tn = tw.size || firstNum; if (tn >= 4 && tn <= 14) wn.add(tn); }
     if (wn.size) r.size = r.size.replace(/(^|[^\d.])(\d{1,2}(?:\.5)?)(?![\d.])/g, (all, pre, n) => {
       const v = parseFloat(n); if (v < 4 || v > 14) return all;
       if (wn.has(v)) { r.women[String(v - 1.5)] = v; return pre + String(v - 1.5); }
@@ -6583,6 +6651,20 @@ function cardFix(o) {
     if (u && !SHOP_PIN_RE.test(u)) r.pinUrl = u;
   }
   r.img = r.unsure ? null : cardImgFor(r.shoe_id);
+  // ⚠️ SIZE MISMATCH (12-26): a women's customer's card shoe does not come in the men's size she needs (women's - 1.5) -
+  // the drivers get a do-not-drive line, never DELIVERY READY.
+  r.mismatch = '';
+  try {
+    const shM = !r.unsure && r.shoe_id != null ? shoes.find(x => x && String(x.id) === String(r.shoe_id)) : null;
+    const have = shM ? [...new Set(_pSizes(shM).map(parseFloat).filter(n => !isNaN(n)))].sort((a, b) => a - b) : [];
+    const need = [...new Set((r.size.match(/\d{1,2}(?:\.5)?/g) || []).map(parseFloat).filter(n => n >= 3 && n <= 16))];
+    // women's customers only: a plain size missing from the shelf is the existing NOT ON THE SHELF note (stock counts can lag)
+    if (Object.keys(r.women).length && have.length && need.length && !need.some(n => have.includes(n))) {
+      r.mismatch = '⚠️ SIZE MISMATCH: ' + (o.name || 'customer') + ' needs ' + need.map(n => 'MEN ' + n + (r.women[String(n)] != null ? ' (WOMEN ' + r.women[String(n)] + ')' : '')).join(' or ')
+        + ', shoe is MEN ' + have.join('/') + ' - do not drive';
+      r.notes.push('size mismatch');
+    }
+  } catch (_) {}
   return r;
 }
 /** "8" / "WOMEN 11 = MEN 9.5" - the size as the driver reads it. */
@@ -9211,7 +9293,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           _prevReady = [..._msO].reverse().find(m => m && m.sender === 'system' && /DELIVERY READY/.test(m.text || '') && Date.now() - (m.ts || 0) < 12 * 3600 * 1000) || null;
           const _sl0 = _o ? (String(_o.text).split('\n').find(l => /^\s*👟/.test(l)) || '').replace(/^\s*👟\s*/, '') : '';
           const _multi = /\s(?:\+|&)\s/.test(_sl0);
-          _fixP = cardFix({ msgs: _msO, inp: { shoe: _sl0.replace(/\s+—\s+size\b.*$/i, '').replace(/^⚠️ SHOE NOT CONFIRMED.*$/, ''), size: ((_sl0.match(/—\s+size\s+(.+)$/i) || [])[1] || '').replace(/WOMEN\s+[\d.]+\s*=\s*MEN\s+/g, '') }, shoes: Object.values(liveShoeMap()) });
+          _fixP = cardFix({ name: ctx.name || (_thO && _thO.name) || '', msgs: _msO, inp: { shoe: _sl0.replace(/\s+—\s+size\b.*$/i, '').replace(/^⚠️ SHOE NOT CONFIRMED.*$/, ''), size: ((_sl0.match(/—\s+size\s+(.+)$/i) || [])[1] || '').replace(/WOMEN\s+[\d.]+\s*=\s*MEN\s+/g, '') }, shoes: Object.values(liveShoeMap()) });
           _shoeL = cardShoeLine(_fixP) || '';
           if (_shoeL) _ordLines = _shoeL;
           const _money = _o ? String(_o.text).split('\n').filter(l => /^\s*💰/.test(l)).join('\n') : '';
@@ -9229,7 +9311,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // 🔁 ONE SHORT LINE, NOT A NEW CARD (12-26): a customer already carded (DELIVERY READY in the last 12 h) who sends a pin or a
         // small update gets one line naming them and the shoe; the same pin twice is nothing.
         let _short = null;
-        if (_prevReady && _shoeL) {
+        if (_prevReady && _shoeL && !(_fixP && _fixP.mismatch)) {
           if (_pin) _short = cardUpdateLine(_prevReady.text, _shoeL, _fixP && _fixP.pinUrl, _who, _ph);
           else _short = '🤝 ' + _who + ' (' + _shortShoe + ')' + (_when ? ' wants it LATER (' + _when + ')' : '') + ' says: "' + String(_w || _allW).slice(0, 160) + '"';
           if (_short === null && _pin) _short = '📍 ' + _who + ' (' + _shortShoe + ') sent their location again' + (_fixP && _fixP.pinUrl ? ': ' + _fixP.pinUrl : '');
@@ -9241,7 +9323,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         if (_short === '') record(req, { endpoint: 'paused-pin-duplicate-skipped', sub });
         else if (_short) waSendManager(_short, token).catch(() => {});
         else {
-          const _full = (_isJob ? '🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY* — please facilitate\n👤 ' + _who
+          const _full = (_isJob && _fixP && _fixP.mismatch ? '*' + _fixP.mismatch + '*\n👤 ' + _who
+            : _isJob ? '🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY* — please facilitate\n👤 ' + _who
             : '📍 *' + _who + (_pin ? ' just sent a LOCATION PIN' : _when ? ' wants delivery LATER (' + _when + ') — not now' : ' is ready for delivery') + '* — you\'re handling this chat, Kiki is paused')
             + (ctx.store ? '\n🏬 ' + ctx.store : '') + (_ph ? '\n📞 ' + _ph : '')
             + (_allW && !_pin ? '\n💬 "' + _allW.slice(0, 300) + '"' : '')
@@ -9250,7 +9333,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             + (ctx.chatUrl ? '\n💬 Open the chat: ' + ctx.chatUrl : '');
           waSendManager(_full, token, _ordImgs[0] || undefined).catch(() => {});
           for (const _im of _ordImgs.slice(1)) waSendManager('📷 ' + _who + ' - pair ' + (_ordImgs.indexOf(_im) + 1) + ' of ' + _ordImgs.length, token, _im).catch(() => {});
-          if (_isJob) try { inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: ['🛵 DELIVERY READY', _shoeL, '📍 ' + _fixP.pinUrl].filter(Boolean).join('\n'), name: ctx.name || '' }); } catch (_) {}
+          if (_isJob) try { inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: [(_fixP && _fixP.mismatch) || '🛵 DELIVERY READY', _shoeL, '📍 ' + _fixP.pinUrl].filter(Boolean).join('\n'), name: ctx.name || '' }); } catch (_) {}
         }
       }
     } catch (_) {}
@@ -9649,6 +9732,55 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     } catch (_) {}
     // Her own women's number, kept apart: a search overwrites custSize with whatever Kiki passed.
     if (saidNow && /\b(wom[ae]n'?s?|ladies|lady|female|girls?|for her|my (?:wife|girl|daughter|mom|mother|sister))\b/i.test(customerWordsOnly(userText))) womensSaid.set(String(sub), { size: parseFloat(saidNow), at: Date.now() });
+    /* 👠 SHE IS STILL A WOMEN'S CUSTOMER (12-26 a TK buyer: "your women's 8.5" on 12-25, then "I want the green 8.5" on 12-26 - Kiki
+     * confirmed a MEN'S 8.5 and the driver went out with it). The thread remembers (threadWomen): her plain number is her women's
+     * number, converted (men's = women's - 1.5) before stock is checked and before anyone says "we have it". */
+    if (!staffName) {
+      const _thWm = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+      const _tw = threadWomen((_thWm && _thWm.msgs) || []);
+      const _cwW = customerWordsOnly(userText);
+      const _csW = custSize.get(sub);
+      const _numW = parseFloat(saidNow || (_csW && _csW.fromCustomer && Date.now() - (_csW.ts || 0) < 48 * 3600e3 ? _csW.size : '') || (_tw && _tw.size) || '');
+      // only her women's number itself (a different number - e.g. the men's size she was told to ask for - is left alone)
+      if (_tw && _tw.size && _numW === parseFloat(_tw.size) && _numW >= 5 && _numW <= 14 && !/\bm[ae]n[’']?s\b|\bmen\b/i.test(_cwW)) {
+        const _wNow = womensSaid.get(String(sub));
+        if (!(_wNow && Date.now() - (_wNow.at || 0) < 12 * 3600e3 && parseFloat(_wNow.size) === _numW)) { womensSaid.set(String(sub), { size: _numW, at: Date.now() }); record(req, { endpoint: 'womens-from-thread', sub, size: _numW, how: _tw.how }); }
+        if (!custSize.get(sub) || parseFloat(custSize.get(sub).size) !== _numW) custSize.set(sub, { size: String(_numW), ts: Date.now(), fromCustomer: true });
+        userText = '(SYSTEM: this customer wears WOMEN\'S sizes (' + _tw.how + '). Her ' + _numW + ' is a WOMEN\'S ' + _numW + ' = a MEN\'S ' + (_numW - 1.5)
+          + '. Our stock is in men\'s: check men\'s ' + (_numW - 1.5) + ' (search_inventory and send_photos with womens=true and HER number ' + _numW + '). Never say we have her ' + _numW
+          + ' unless a men\'s ' + (_numW - 1.5) + ' is on the shelf - a men\'s ' + _numW + ' is two sizes too big for her. Call it "your women\'s ' + _numW + '".)\n' + userText;
+      }
+    }
+  } catch (_) {}
+  /* 🎨 "NO GREEN" = "NO, GREEN" (12-26 a TK buyer: offered the Pink/Purple, he typed "No green" - Kiki answered "Okay, just let me know
+   * when you're ready" and the driver went out with Pink/Purple). A short "no/nah <colour>" right after our offer is a correction
+   * TOWARD that colour: the shoe of that colour already in this chat becomes the pick. */
+  try {
+    const _ncC = !staffName ? noColourCorrection(customerWordsOnly(userText)) : [];
+    if (_ncC.length) {
+      const _thN = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+      const _msN = (_thN && _thN.msgs) || [];
+      const _offer = [..._msN].reverse().find(m => m && m.dir === 'out' && m.sender !== 'system' && Date.now() - (m.ts || 0) < 3 * 3600e3);
+      if (_offer) {
+        const _lmN = Object.values(liveShoeMap());
+        const _seenN = new Map();
+        for (const m of _msN) {
+          if (!m || m.dir !== 'out' || m.sender === 'system' || Date.now() - (m.ts || 0) > 6 * 3600e3) continue;
+          const _iid = cardIdFromImg(m.img); const _a = _iid && _lmN.find(x => x && String(x.id) === _iid); if (_a) _seenN.set(String(_a.id), _a);
+          const _nm = pickNameIn(m.text); const _b = _nm && resolveShoeName(_nm, NaN, _lmN); if (_b) _seenN.set(String(_b.id), _b);
+        }
+        const _fitN = [..._seenN.values()].filter(x => _pFits(x, _ncC));
+        const _one = _fitN.length === 1 ? _fitN[0] : null;
+        const _col = _ncC.join('/');
+        colourWant.set(String(sub), { cols: _ncC, at: Date.now(), id: _one ? String(_one.id) : null });
+        if (_one) lastPickBySub.set(String(sub), { id: String(_one.id), at: Date.now() });
+        record(req, { endpoint: 'no-colour-is-a-correction', sub, colour: _col, shoe: _one ? String(_one.id) : null, candidates: _fitN.length });
+        userText = '(SYSTEM: "' + customerWordsOnly(userText).trim().slice(0, 40) + '" means "No - the ' + _col.toUpperCase() + ' one". It is a CORRECTION toward ' + _col + ', NOT a no and NOT "not now". '
+          + (_one ? 'The ' + _col + ' shoe in this chat is the ' + displayName(_one) + ' (id ' + _one.id + ', $' + adPrice(_one, ctx.store, sub) + ', sizes ' + (sizesOf(_one) || 'none') + '). That is their pick now: confirm it in ONE short line, e.g. "Got you 🙏 the ' + displayName(_one) + ' - want it? 👟" (say plainly if it is not in their size). '
+                  : 'More than one ' + _col + ' shoe (or none) has been shown: ask which ' + _col + ' one they mean, with search_inventory colour ' + _col + ' in their size. ')
+          + 'Never carry on with the other colour, and a picture you guess at later does not change it.)\n' + userText;
+      }
+    }
   } catch (_) {}
   let sizeCtx = '';
   /* 📏 THE ORDER CARD REMEMBERS THE SIZE (11-28 Shoebox Og Doe 819-8409: two Jordan 4s in size 8 ordered 11-27, next morning "Where you
@@ -9968,16 +10100,36 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         let _pickSh = pickTwin(_cands, sub);
         // 📢 the ad's own pair beats a same-name lookalike (see ad-twin-swap above)
         try { if (_pickSh && adTwinSwap.has(String(_pickSh.id))) { const _tw = liveShoeMap()[adTwinSwap.get(String(_pickSh.id))]; if (_tw) _pickSh = _tw; } } catch (_) {}
+        // 🎨 12-26: they told us the colour ("No green"); a picture that reads as another colour is a guess - ask, never switch.
+        try {
+          const _cwant = colourWant.get(String(sub));
+          if (_pickSh && _cwant && Date.now() - (_cwant.at || 0) < 2 * 3600e3 && !_pFits(_pickSh, _cwant.cols)) {
+            const _alt = _cwant.id ? Object.values(liveShoeMap()).find(x => x && String(x.id) === _cwant.id) : null;
+            const _lu0 = history[history.length - 1];
+            const _n0 = '(SYSTEM: they already told us they want the ' + _cwant.cols.join('/').toUpperCase() + ' one' + (_alt ? ' (the ' + displayName(_alt) + ')' : '') + '. This picture looks like the ' + displayName(_pickSh)
+              + ' - that is a guess from a picture and does NOT change their pick. Send no picture. Ask in ONE short line: "Just to be sure 🙏 you want the ' + (_alt ? displayName(_alt) : _cwant.cols.join('/') + ' one') + ', not the ' + (_pickSh.color || displayName(_pickSh)) + '? 👟")\n\n';
+            if (_lu0 && Array.isArray(_lu0.content) && _lu0.content[0] && _lu0.content[0].type === 'text') _lu0.content[0].text = _n0 + _lu0.content[0].text;
+            else if (_lu0 && typeof _lu0.content === 'string') _lu0.content = _n0 + _lu0.content;
+            record(req, { endpoint: 'photo-guess-vs-colour-word', sub, guess: String(_pickSh.id), want: _cwant.cols.join('/') });
+            _pickSh = null;
+          }
+        } catch (_) {}
         if (_pickSh && _pickSh.id != null) {
           const _csz0 = custSize.get(sub);
           const _szKnown = !!(_csz0 && _csz0.size && (Date.now() - (_csz0.ts || 0)) < 12 * 60 * 60 * 1000);
           // "got it in your 8.5" only when it really comes in their size (2026-10-14: it was said blind).
-          const _hasTheirs = _szKnown && (_pickSh.sizesRaw || []).some(x => parseFloat(x) === parseFloat(_csz0.size));
+          // 👠 12-26: a women's customer's 8.5 is a men's 7 - check the men's size, say "your women's 8.5", never print men's sizes to her.
+          const _wS0 = womensSaid.get(String(sub));
+          const _wom0 = !!(_szKnown && _wS0 && Date.now() - (_wS0.at || 0) < 12 * 3600e3 && parseFloat(_wS0.size) === parseFloat(_csz0.size));
+          const _want0 = _wom0 ? (sizesToSend(_csz0.size, true) || [parseFloat(_csz0.size) - 1.5]).map(parseFloat) : [parseFloat(_szKnown ? _csz0.size : NaN)];
+          const _say0 = _szKnown ? (_wom0 ? 'your women\'s ' + _csz0.size : 'the ' + String(_csz0.size)) : '';
+          const _hasTheirs = _szKnown && (_pickSh.sizesRaw || []).some(x => _want0.includes(parseFloat(x)));
+          if (_wom0) record(req, { endpoint: 'photo-pick-womens-checked', sub, size: _csz0.size, has: !!_hasTheirs, shoe: String(_pickSh.id) });
           // Said the way a person says it (Rodney 10-22, FF 814-7995): the size answer first, then the name and price, once.
           // A photo of the sale shoe IS the ad being shown to us: that customer gets the sale price (Rodney 10-31).
           try { if (image && ((LINE_SALES[ctx.store || ''] || {})[String(_pickSh.id)])) saleAsked.set(String(sub), Date.now()); } catch (_) {}
-          const _lead = _hasTheirs ? 'Yeah we got the ' + _csz0.size + ' in that 🔥 That\'s the ' + displayName(_pickSh) + ', it\'s $' + adPrice(_pickSh, ctx.store, sub) + ' 👇'
-              : _szKnown ? 'We don\'t have the ' + _csz0.size + ' in that one right now 🙏 That\'s the ' + displayName(_pickSh) + ', it\'s $' + adPrice(_pickSh, ctx.store, sub) + ' — it comes in ' + (sizesOf(_pickSh) || 'other sizes') + '.'
+          const _lead = _hasTheirs ? 'Yeah we got ' + _say0 + ' in that 🔥 That\'s the ' + displayName(_pickSh) + ', it\'s $' + adPrice(_pickSh, ctx.store, sub) + ' 👇'
+              : _szKnown ? 'We don\'t have ' + _say0 + ' in that one right now 🙏 That\'s the ' + displayName(_pickSh) + ', it\'s $' + adPrice(_pickSh, ctx.store, sub) + (_wom0 ? '.' : ' — it comes in ' + (sizesOf(_pickSh) || 'other sizes') + '.')
               : 'That\'s the ' + displayName(_pickSh) + ' 🔥 it\'s $' + adPrice(_pickSh, ctx.store, sub) + ' — these are the sizes we got 👇';
           /* 🚫 NOT IN THEIR SIZE = NO PICTURE (Rodney 11-03, TK 824-6487: "said it was not available but still sent it" - a Jordan 5
            * Black University Blue card went under "We don't have the 8 in that one"). They already have the picture; the line alone answers. */
@@ -10009,6 +10161,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // 📢 the ad's own pair beats a same-name lookalike (see ad-twin-swap above)
         try { if (_pickSh && adTwinSwap.has(String(_pickSh.id))) { const _tw = liveShoeMap()[adTwinSwap.get(String(_pickSh.id))]; if (_tw) _pickSh = _tw; } } catch (_) {}
         if (_pickSh && _pickSh.id != null) {
+          colourWant.delete(String(sub));          // our own card sent back is an explicit pick
           pinnedPickIds.add(String(_pickSh.id));   // the size-claim guard checks this shoe; nothing else may be sent this turn
           const _csz0 = custSize.get(sub);
           let _sz = (_csz0 && _csz0.size && (Date.now() - (_csz0.ts || 0)) < 12 * 60 * 60 * 1000) ? String(_csz0.size) : '';
@@ -10749,12 +10902,13 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
               global.__autoReady.add(_key3);
               let _shoeLine = ((_lastNew.text || '').match(/👟[^\n]*/) || [''])[0], _imgA;
               // 12-26: the customer's latest pick (cardFix), not the NEW ORDER card's guess; an unknown shoe says so.
-              try { const _sl0 = _shoeLine.replace(/^👟\s*/, ''); const _fa = cardFix({ msgs: _ms3, inp: { shoe: _sl0.replace(/\s+—\s+size\b.*$/i, '').replace(/^⚠️ SHOE NOT CONFIRMED.*$/, ''), size: ((_sl0.match(/—\s+size\s+(.+)$/i) || [])[1] || '').replace(/WOMEN\s+[\d.]+\s*=\s*MEN\s+/g, '') }, shoes: Object.values(liveShoeMap()) });
-                if (!/\s(?:\+|&)\s/.test(_sl0)) { _shoeLine = cardShoeLine(_fa) || '👟 ⚠️ SHOE NOT CONFIRMED - read chat'; _imgA = _fa.img || undefined; } } catch (_) {}
-              const _card = ['🛵 DELIVERY READY', _shoeLine, '📍 ' + (_pinUrl || 'pin in the chat - open WhatsApp'), '(filed by code: Kiki said "we got your location" without alerting)'].filter(Boolean).join('\n');
+              let _mmA = '';
+              try { const _sl0 = _shoeLine.replace(/^👟\s*/, ''); const _fa = cardFix({ name: ctx.name || (_th2 && _th2.name) || '', msgs: _ms3, inp: { shoe: _sl0.replace(/\s+—\s+size\b.*$/i, '').replace(/^⚠️ SHOE NOT CONFIRMED.*$/, ''), size: ((_sl0.match(/—\s+size\s+(.+)$/i) || [])[1] || '').replace(/WOMEN\s+[\d.]+\s*=\s*MEN\s+/g, '') }, shoes: Object.values(liveShoeMap()) });
+                if (!/\s(?:\+|&)\s/.test(_sl0)) { _shoeLine = cardShoeLine(_fa) || '👟 ⚠️ SHOE NOT CONFIRMED - read chat'; _imgA = _fa.img || undefined; _mmA = _fa.mismatch || ''; } } catch (_) {}
+              const _card = [_mmA || '🛵 DELIVERY READY', _shoeLine, '📍 ' + (_pinUrl || 'pin in the chat - open WhatsApp'), '(filed by code: Kiki said "we got your location" without alerting)'].filter(Boolean).join('\n');
               const _who = (ctx.name || (_th2 && _th2.name) || 'Customer') + (ctx.store ? ' (' + ctx.store + ')' : '');
-              waSendManager('🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY*\n👤 ' + _who + '\n' + _card.split('\n').slice(1).join('\n'), token, _imgA).catch(() => {});
-              try { require('./shop').addAlert('🛵 DELIVERY READY - ' + _who + '\n' + _card, 'Kiki 🤖', { sub: String(sub), account: ctx.store || '' }); } catch (_) {}
+              waSendManager((_mmA ? '*' + _mmA + '*' : '🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY*') + '\n👤 ' + _who + '\n' + _card.split('\n').slice(1).join('\n'), token, _imgA).catch(() => {});
+              try { require('./shop').addAlert((_mmA ? '⚠️ SIZE MISMATCH - ' : '🛵 DELIVERY READY - ') + _who + '\n' + _card, 'Kiki 🤖', { sub: String(sub), account: ctx.store || '' }); } catch (_) {}
               inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: _card, name: ctx.name || '' });
               record(req, { endpoint: 'auto-delivery-ready-on-pin', sub, store: ctx.store || '', pin: _pinUrl.slice(0, 80) });
             }
@@ -12906,8 +13060,64 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             return _bwRe.test(_nm) && !(_bw === 'white' ? /\bblack\b/i : /\bwhite\b/i).test(_nm.replace(/black\/white|white\/black/ig, ''))
               ? (sh.sizesRaw || []).some(z => Math.abs(parseFloat(z) - _w) <= 1) : false; });
         } catch (_) { return false; } })();
+        /* 🎯 EXACT MATCH ONLY / SAY "WE DON'T HAVE IT" FIRST (12-26). (a) The exact shoe + colour they asked for is in their size
+         * (a Jordan 5 Wolf Grey in a 7): send ONLY that - no "other all grey options too". (b) They asked for ALL one colour ("tns all
+         * white") and nothing of that model is all that colour in their size (a TK buyer, size 8, got one White/Purple card under "This is
+         * what we have in size 8"): open with "We don't have an all-white TN in your 8 🙏", then the closest, then every shoe of that
+         * model in their size. send_photos is held to this below. */
+        exactAsk.delete(String(sub));
+        let _noExact = false, _exactHit = false;
+        try {
+          const _CB = { black: ['black'], white: ['white'], grey: ['grey', 'gray'], gray: ['grey', 'gray'], red: ['red'], blue: ['blue'], green: ['green'], pink: ['pink'], purple: ['purple'], orange: ['orange'], yellow: ['yellow'], brown: ['brown'], cream: ['cream'], navy: ['navy'], tan: ['tan'] };
+          const _CALL = new Set(Object.values(_CB).flat().concat(['gold', 'silver', 'beige', 'teal', 'volt', 'burgundy', 'maroon', 'olive', 'multi', 'sail', 'jade', 'lilac', 'peach', 'mint']));
+          // their words this turn + the last 15 min of the thread ("tns all white" ... "8 but ok")
+          const _thX = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          const _cwX = (((_thX && _thX.msgs) || []).filter(m => m && m.dir === 'in' && m.sender !== 'system' && m.text && Date.now() - (m.ts || 0) < 15 * 60e3).map(m => String(m.text)).join(' ')
+            + ' ' + String(customerWordsOnly(String(userText || '')) || '')).replace(/\(SYSTEM[\s\S]*?\)/g, ' ');
+          // the colour of THIS search; an "all <colour>" counts only when it is that same colour
+          const _cX = (() => { const w = String((p.color || '') + ' ' + stripNicknames(p.query || '')).toLowerCase().split(/[^a-z]+/).find(t => _CB[t]); return w ? (w === 'gray' ? 'grey' : w) : ''; })();
+          const _ALLRE = /\b(?:all|triple|full|fully|plain|whole)[\s-]*(black|white|grey|gray|red|blue|green|pink|purple|orange|yellow|brown|cream|navy|tan)\b/g;
+          const _allM = [...(String(p.color || '') + ' ' + stripNicknames(p.query || '') + ' ' + _cwX).toLowerCase().matchAll(_ALLRE)].map(m => m[1] === 'gray' ? 'grey' : m[1]).includes(_cX);
+          const _pureX = (x) => { const t = String((x && x.color) || '').toLowerCase().split(/[^a-z]+/).filter(w => _CALL.has(w)); return t.length > 0 && t.every(w => (_CB[_cX] || []).includes(w)); };
+          const _szX = p.size != null ? String(p.size) : [].concat(p.sizes || []).join(' & ');
+          if (_sized && _cX && (p.query || p.brand) && !staffName) {
+            const _isTN = /\btns?\b|air ?max ?plus/i.test(String(p.query || '') + ' ' + _cwX);
+            const _model = _isTN ? 'TN' : String(p.query || p.brand || '').replace(/\b(?:all|triple|full|fully|plain|whole)\b/ig, ' ').replace(/\b(?:black|white|grey|gray|red|blue|green|pink|purple|orange|yellow|brown|cream|navy|tan)\b/ig, ' ').replace(/\s+/g, ' ').trim();
+            const _sayWomX = p.womens === true ? 'women\'s ' : '';
+            const _pureFound = found.filter(_pureX);
+            if (_pureFound.length) {
+              // (a) exact: only the pure-colour match(es) go out
+              _exactHit = true;
+              found = _pureFound; result.shoes = (result.shoes || []).filter(x => _pureFound.some(y => String(y.id) === String(x && x.id)));
+              lastSearchIds = _pureFound.map(x => x.id); lastSearchCount = _pureFound.length;
+              result.note = (result.note ? result.note + ' ' : '') + 'EXACT MATCH in their size: send ONLY ' + (_pureFound.length === 1 ? 'this shoe' : 'these') + ' - no other options, no "other ' + _cX + ' options too". Alternatives only if they ask.';
+              exactAsk.set(String(sub), { kind: 'exact', ids: _pureFound.map(x => String(x.id)), at: Date.now() });
+              record(req, { endpoint: 'exact-match-only', sub, colour: _cX, ids: _pureFound.map(x => x.id).slice(0, 6) });
+            } else if (_allM && _model) {
+              // (b) no all-<colour> of that model in their size
+              const _mq = _isTN ? 'air max plus' : _model;
+              const _every = searchInventory({ query: _mq, brand: p.brand, size: p.size, sizes: p.sizes, size_match: p.size_match, womens: p.womens, sneakers_only: true })
+                .filter(x => x && (!_isTN || /air ?max ?plus|\btn/i.test(String(x.name || '') + ' ' + String(x.nickname || ''))));
+              const _closest = found.filter(x => x && _every.some(y => String(y.id) === String(x.id))).slice(0, 2);
+              const _closest2 = _closest.length ? _closest : _every.filter(x => String((x && x.color) || '').toLowerCase().includes(_cX)).slice(0, 2);
+              const _rest = _every.filter(x => x && !_closest2.some(y => String(y.id) === String(x.id)));
+              if (_closest2.length || _rest.length) {
+                _noExact = true;
+                const _lead = 'We don\'t have an all-' + _cX + ' ' + _model + ' in your ' + _sayWomX + _szX + ' 🙏';
+                const _groups = [];
+                if (_closest2.length) _groups.push({ label: 'The closest is the ' + _closest2.map(x => x.color || x.name).join(' and the ') + ' 👇', ids: _closest2.map(x => x.id) });
+                if (_rest.length) _groups.push({ label: (_closest2.length ? 'And here\'s every ' : 'Here\'s every ') + _model + ' we have in your ' + _sayWomX + _szX + ' 👇', ids: _rest.map(x => x.id) });
+                found = _closest2.concat(_rest); result = { shoes: found, closest: _closest2, every_same_model_in_size: _rest };
+                result.note = 'NO all-' + _cX + ' ' + _model + ' in their ' + _sayWomX + _szX + '. Say that FIRST. Call send_photos ONCE with lead_in "' + _lead + '" and groups: ' + JSON.stringify(_groups) + '. Never send the closest one silently as if it were what they asked for.';
+                lastSearchIds = found.map(x => x.id); lastSearchCount = found.length;
+                exactAsk.set(String(sub), { kind: 'none', ids: found.map(x => String(x.id)), lead: _lead, groups: _groups, at: Date.now() });
+                record(req, { endpoint: 'no-exact-say-it-first', sub, colour: _cX, model: _model, size: _szX, closest: _closest2.length, rest: _rest.length });
+              }
+            }
+          }
+        } catch (_) {}
         if (_nearSame) record(req, { endpoint: 'colour-fallback-bw-skipped-near-size', sub, asked: p });
-        if (!found.length && _sized && _bw && (p.query || p.brand) && !_nearSame) {
+        if (!found.length && _sized && _bw && (p.query || p.brand) && !_nearSame && !_noExact) {
           try {
             const base = { size: p.size, sizes: p.sizes, size_match: p.size_match, womens: p.womens, sneakers_only: true };
             const other = _bw === 'black' ? 'white' : 'black';
@@ -12934,7 +13144,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           pink: ['pink'], purple: ['purple'], orange: ['orange'], yellow: ['yellow'], brown: ['brown'], cream: ['cream'], navy: ['navy'], tan: ['tan'] };
         const _ALLBASE = new Set(Object.values(_BASE).flat().concat(['gold', 'silver', 'beige', 'teal', 'volt', 'burgundy', 'maroon', 'olive', 'multi']));
         const _askColour = _bw || (() => { const w = String((p.color || '') + ' ' + (p.query || '')).toLowerCase().split(/[^a-z]+/).find(t => _BASE[t]); return w ? (w === 'gray' ? 'grey' : w) : ''; })();
-        if (found.length && _sized && _askColour && (p.query || p.brand) && !staffName) {
+        if (found.length && _sized && _askColour && (p.query || p.brand) && !staffName && !_exactHit && !_noExact) {
           try {
             const _have = new Set(found.map(x => String(x && x.id)));
             const _al = _BASE[_askColour];
@@ -13542,6 +13752,27 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             }
           }
         }
+        /* 🎯 12-26: this turn's search decided what may go out - the exact match ONLY, or "we don't have it" first + closest + every
+         * shoe of that model in their size (see exactAsk in search_inventory). */
+        try {
+          const _ex = exactAsk.get(String(sub));
+          if (_ex && !staffName && Date.now() - (_ex.at || 0) < 5 * 60e3) {
+            const _sent = (Array.isArray(inp.groups) && inp.groups.length) ? inp.groups.flatMap(g => (g && g.ids) || []) : (inp.ids || []);
+            const _hit = _sent.some(id => _ex.ids.includes(String(id)));
+            if (_hit && _ex.kind === 'exact') {
+              const _keep = _sent.filter(id => _ex.ids.includes(String(id)));
+              if (_keep.length < _sent.length) record(req, { endpoint: 'exact-match-only-extras-dropped', sub, dropped: _sent.length - _keep.length });
+              const _lbl = (Array.isArray(inp.groups) && inp.groups[0] && inp.groups[0].label) || '';
+              if (Array.isArray(inp.groups) && inp.groups.length) { inp.groups = null; if (!(inp.lead_in && String(inp.lead_in).trim()) && _lbl) inp.lead_in = _lbl; }
+              inp.ids = [...new Set(_keep)];
+              if (inp.lead_in && /\b(?:other|too|as well|also)\b[^👇]*👇?\s*$/i.test(String(inp.lead_in)) && /options|ones|pairs/i.test(String(inp.lead_in))) inp.lead_in = '';
+            } else if (_hit && _ex.kind === 'none') {
+              inp.lead_in = _ex.lead; inp.groups = _ex.groups; inp.ids = _ex.ids.slice();
+              record(req, { endpoint: 'no-exact-lead-enforced', sub });
+            }
+            exactAsk.delete(String(sub));
+          }
+        } catch (_) {}
         // Lead-in: prefer an explicit lead_in arg, else any text the model wrote this turn.
         let leadIn = (inp.lead_in && String(inp.lead_in).trim()) ? String(inp.lead_in).trim() : turnText;
         leadIn = fixWomensMislabel(leadIn, lastSearchSize, record, req, sub);
@@ -14032,7 +14263,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         let _fix = null;
         if (!staffName) try {
           const _thF = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
-          _fix = cardFix({ msgs: (_thF && _thF.msgs) || [], inp, shoes: Object.values(liveShoeMap()) });
+          _fix = cardFix({ msgs: (_thF && _thF.msgs) || [], inp, shoes: Object.values(liveShoeMap()), name: inp.customer_name || ctx.name || (_thF && _thF.name) || '' });
+          if (_fix.mismatch) { record(req, { endpoint: 'card-size-mismatch', sub, line: _fix.mismatch.slice(0, 160) }); inp._shelfNote = (inp._shelfNote ? inp._shelfNote + ' ' : '') + 'SIZE MISMATCH - the driver is NOT coming: ' + _fix.mismatch.replace(/^⚠️ SIZE MISMATCH:\s*/, '') + '. Tell the customer plainly that this shoe is not in her/his size (say the women\'s number to a women\'s customer) and offer what we have in the size they need. Never say the driver is bringing it.'; }
           if (_fix.override) { record(req, { endpoint: 'card-shoe-from-pick', sub, was: String(inp.shoe || '').slice(0, 80), now: _fix.shoe, how: _fix.pick && _fix.pick.how }); inp.shoe = _fix.shoe; inp.shoe_id = _fix.shoe_id; }
           else if (_fix.shoe_id && inp.shoe_id == null) inp.shoe_id = _fix.shoe_id;
           if (_fix.size && _fix.size !== String(inp.size == null ? '' : inp.size)) { record(req, { endpoint: 'card-size-from-thread', sub, was: inp.size, now: _fix.size }); inp.size = _fix.size; }
@@ -14046,7 +14278,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
            * they name in this turn's own words wins over the one they typed before. */
           const _turnWords = String(userText || '').split('(SYSTEM NOTE')[0];
           const _namesCardSize = inp.size != null && new RegExp('(^|[^\\d.])' + String(parseFloat(inp.size)).replace('.', '\\.') + '(?!\\.?\\d)').test(_turnWords);
-          if (_cs && _cs.fromCustomer && !_namesCardSize && Date.now() - (_cs.ts || 0) < 48 * 3600 * 1000 && inp.size != null
+          // 12-26: a women's customer's typed 8.5 is a WOMEN'S 8.5 - the card already holds her men's size (cardFix); never swap it back.
+          if (_cs && _cs.fromCustomer && !_namesCardSize && !(_fix && Object.keys(_fix.women || {}).length) && Date.now() - (_cs.ts || 0) < 48 * 3600 * 1000 && inp.size != null
               && !/\band\b|\/|,/.test(String(inp.size)) && parseFloat(inp.size) !== parseFloat(_cs.size)) {
             const _words = String(inp.shoe || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1);
             const _lm = liveShoeMap();
@@ -14276,7 +14509,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           && !/https?:\/\/|-?\d{1,2}\.\d{3,},\s*-?\d{1,3}\.\d{3,}/.test(String(inp.location || ''))
           && !/\b(shipment|ship(?:ping)? to|via (?:plane|boat)|by (?:plane|boat)|freeport|exuma|abaco|eleuthera|andros|bimini)\b/i.test(String(inp.location || '') + ' ' + String(inp.payment || ''));
         const lines = [
-          _morningRun && !_laterDay && !earlyStage ? (_bahHr < 10 ? "🌅 *8 AM RUN — DELIVER THIS MORNING* ✅ pin is in, customer confirmed" : "🌅 *8 AM RUN — FIRST THING TOMORROW MORNING* ✅ pin is in, deliver from 8 AM")
+          _fix && _fix.mismatch && !forLater ? '*' + _fix.mismatch + '*'
+          : _morningRun && !_laterDay && !earlyStage ? (_bahHr < 10 ? "🌅 *8 AM RUN — DELIVER THIS MORNING* ✅ pin is in, customer confirmed" : "🌅 *8 AM RUN — FIRST THING TOMORROW MORNING* ✅ pin is in, deliver from 8 AM")
           : _laterDay && !forLater ? "📅 *ORDER FOR " + _laterDay.toUpperCase() + " — NOT TODAY* — booked, don't drive yet; Kiki chases the customer on the day"
           : forLater ? "📅 *ORDER SET FOR LATER — NOTHING TO DO NOW* — Kiki has it booked and will chase the customer on the day"
                    : earlyStage ? "🛒 *YOU'VE GOT AN ORDER!* 🆕 — customer is buying now (location still coming)"
@@ -14405,7 +14639,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _cardShoeL = cardShoeLine({ unsure: _shoeUnsure, shoe: inp.shoe, size: inp.size == null ? '' : String(inp.size), women: (_fix && _fix.women) || {} }) || '';
         let _upd = null;
         try {
-          if (!earlyStage && !forLater && !staffName) {
+          if (!earlyStage && !forLater && !staffName && !(_fix && _fix.mismatch)) {
             const _thR = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
             const _prevR = ((_thR && _thR.msgs) || []).slice().reverse().find(m => m && m.sender === 'system' && /DELIVERY READY/.test(m.text || '') && Date.now() - (m.ts || 0) < 12 * 3600e3);
             const _pinNow = (_fix && _fix.pinUrl) || (String(inp.location || '').match(/https?:\/\/maps\.\S+/) || [''])[0];
@@ -14426,7 +14660,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // raises an unread badge and Rodney is notified right in the chat where it belongs.
         try {
           const inboxLine = [
-            earlyStage ? '🆕 NEW ORDER — buying now (location still coming)' : '🛵 DELIVERY READY',
+            _fix && _fix.mismatch && !forLater ? _fix.mismatch : earlyStage ? '🆕 NEW ORDER — buying now (location still coming)' : '🛵 DELIVERY READY',
             _cardShoeL,
             (inp.price || inp.payment) ? `💰 ${inp.price || ''}${inp.payment ? ` (${inp.payment})` : ''}`.trim() : '',
             `📍 ${inp.location || '(no location given)'}` + (_fix && _fix.pinUrl && !String(inp.location || '').includes(_fix.pinUrl) ? ' ' + _fix.pinUrl : ''),
