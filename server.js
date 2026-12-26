@@ -2098,7 +2098,7 @@ async function sendChunk(subscriberId, messages, token, logOpts) {
    * Any early branch can do that, so the last door is here: while a chat is paused for 50+ more minutes (Rodney's hand or a
    * handover), Kiki's own text lines are dropped. Rodney's sends and inbox albums still go. */
   try {
-    if (!(logOpts && logOpts.sender === 'rodney') && !inboxAlbumInFlight.has(String(subscriberId)) && (pausedUntilOf(subscriberId) - Date.now()) > 50 * 60 * 1000) {
+    if (!(logOpts && logOpts.sender === 'rodney') && !inboxAlbumInFlight.has(String(subscriberId)) && ((pausedUntilOf(subscriberId) - Date.now()) > 50 * 60 * 1000 || (ownerSentRecently(subscriberId) && isHumanPaused(subscriberId)))) {
       const _n = (messages || []).filter(mm => mm && mm.type === 'text').length;
       if (_n) {
         messages = (messages || []).filter(mm => !(mm && mm.type === 'text'));
@@ -5514,6 +5514,14 @@ const SHOW_SHOE_BOX = /^(1|true|yes|on)$/i.test(process.env.SHOW_SHOE_BOX || '')
 const humanPaused = new Map();    // sub -> pauseUntil ts: a human is handling this chat; Kiki stays SILENT
 let inboxRev = 1;                 // bumped on every change — cheap /inbox/rev polling (mirrors /shop/rev)
 const HUMAN_PAUSE_MS = 45 * 60 * 1000; // default hand-off window; refreshed on each human reply
+/* ✋ A HAND SEND = KIKI OFF THAT CHAT FOR 60 MIN (Rodney 12-26: he told a buyer "your New Balance 9060 White 11 swap", 3 min later Kiki
+ * answered "Which one is he bringing" with the OLD NB 2000 Blue/Grey). A message Rodney or the driver sends by hand (inbox send, or
+ * typed on the phone = YCloud echo) pauses Kiki 60 min, and the last door in sendChunk drops any Kiki text in that hour, whatever
+ * early branch produced it. The album-done hand-back no longer ends it. ✅ resume (/inbox/resume) ends it at once. */
+const OWNER_SEND_PAUSE_MS = 60 * 60 * 1000;
+const ownerSentAt = new Map();    // sub -> ts of the last hand send
+function noteOwnerSend(sub) { try { ownerSentAt.set(String(sub), Date.now()); if (ownerSentAt.size > 2000) ownerSentAt.delete(ownerSentAt.keys().next().value); setHumanPause(sub, OWNER_SEND_PAUSE_MS); } catch (_) {} }
+function ownerSentRecently(sub) { return Date.now() - (ownerSentAt.get(String(sub)) || 0) < OWNER_SEND_PAUSE_MS; }
 const INBOX_MAX_MSGS = 400;       // per thread
 const INBOX_MAX_THREADS = 400;
 function threadKey(account, sub) { return (account || '?') + '|' + String(sub); }
@@ -5539,7 +5547,7 @@ function setHumanPause(sub, ms) {
   if (humanPaused.size > 1000) { const f = humanPaused.keys().next().value; humanPaused.delete(f); }
   inboxRev++; saveInbox();
 }
-function clearHumanPause(sub) { if (humanPaused.delete(String(sub))) { inboxRev++; saveInbox(); } }
+function clearHumanPause(sub) { ownerSentAt.delete(String(sub)); if (humanPaused.delete(String(sub))) { inboxRev++; saveInbox(); } }
 /* ⏰ NOBODY SITS UNANSWERED (Rodney 11-10, "4 chats sat overnight"). TK ☺️ 816-6619 got the brain-down line "Give me one sec, I'll be
  * right with you" on 11-08 12:22 and 11-09 17:11, then NOTHING - his "Cani get that" and "both of them" were never answered because the
  * fallback is once per 30 min and no one ever came back. TK the boss 827-3479's "K" got no reply either. Every 2 minutes: any WhatsApp
@@ -6425,6 +6433,182 @@ function orderShoesFromText(line) {
   } catch (_) {}
   return out;
 }
+// >>> CARD-PICK HELPERS (12-26) - pure functions; test/card-pick-harness.js runs them against live threads.
+/* 🎯 THE CARD'S SHOE IS THE CUSTOMER'S LATEST PICK (Rodney 12-25 "ok fix it", 12-26 "why didn't you still fix the cards?").
+ * 12-26 a TK buyer: sent the 9060 Black Gloss picture, Kiki named it, then guessed "Black/White" off his typed "Black" - the card
+ * said Black/White. 12-26 a Shoe Lacky buyer: tagged the 9060 White - the card still said the old NB 2000 Blue/Grey. 12-25
+ * 448-6925: card said "VaporMax Utility or VaporMax Plus - size 7"; the chat had agreed VaporMax Plus Black/Orange, 7 AND 8.
+ * The pick is read from the thread itself, newest wins: a tagged card (its name), one of our card pictures sent back, our "That's
+ * the X" right after their picture, a hand (owner) send naming the shoe, else Kiki's last "That's the X" for words they typed.
+ * A typed colour that fits the picture they picked ("Black" after the Black Gloss picture) keeps the picture's shoe. */
+const CARD_FRAMES = 'https://raw.githubusercontent.com/forbesshalrick-dotcom/Sp242-frames/master/';
+function cardImgFor(id) { return id ? CARD_FRAMES + String(id) + '-card.jpg' : null; }
+function cardIdFromImg(url) {
+  const m = String(url || '').match(/Sp242-frames(?:@[^\/\s]+|\/[^\/\s]+)\/([A-Za-z0-9_]+?)-(?:card|thumb)(?:-sb)?\.(?:jpe?g|png|webp)/i);
+  return m ? m[1] : null;
+}
+const PICK_COLOUR_RE = /\b(?:black|white|red|blue|green|grey|gray|pink|purple|yellow|orange|brown|tan|cream|navy|silver|gold|olive|khaki|teal|volt|beige|maroon|peach|burgundy|gloss|wavy|panda|bred|triple|sail|bone|mocha|lilac)\b/gi;
+const PICK_MODEL_RE = /\b(?:jordans?|j ?\d{1,2}s?|aj ?\d{1,2}|dunks?|force|forces|af1|air ?max|tns?|vapor ?max|vomero|nb|new ?balance|asics|kayano|gel|crocs|yeezy|samba|campus|adidas|puma|nike|scorpion|cdg|\d{3,4})\b/i;
+const SHOP_PIN_RE = /25\.00656\d*,\s*-77\.41442/;
+function _pTok(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean); }
+function _pModel(sh) { return _pTok(sh && sh.name).filter(w => !/^(nike|air|retro|the|new|balance|og|low|high|mid)$/.test(w)); }
+function _pSizes(sh) { const z = sh && (sh.sizesRaw || sh.sizes); return Array.isArray(z) ? z : []; }
+/** The one live shoe a name means ("New Balance 9060 — Black Gloss"), or null when none / a tie. */
+function resolveShoeName(text, size, shoes) {
+  const toks = _pTok(text); if (!toks.length) return null;
+  const pt = new Set(toks), joined = ' ' + toks.join(' ') + ' ', want = parseFloat(size);
+  let best = null, bestScore = -1e9, tie = false;
+  for (const sh of (shoes || [])) {
+    if (!sh) continue;
+    const ct = _pTok(sh.color), kt = _pTok(sh.nickname), nt = _pModel(sh);
+    const colourOk = (ct.length && ct.every(w => pt.has(w))) || (kt.length && kt.every(w => pt.has(w)));
+    if (!colourOk || !nt.length) continue;
+    const nHit = nt.filter(w => pt.has(w)).length;
+    if (nHit < Math.min(2, nt.length)) continue;
+    let score = nHit * 3 - (nt.length - nHit) * 3 + Math.max(ct.length, kt.length);
+    if (ct.length && joined.includes(' ' + ct.join(' ') + ' ')) score += 2;          // colour words in the same order (Black/White vs White/Black)
+    const sz = _pSizes(sh);
+    if (!isNaN(want) && sz.some(z => parseFloat(z) === want)) score += 1.5; else if (sz.length) score += 0.5;
+    if (score > bestScore) { best = sh; bestScore = score; tie = false; } else if (score === bestScore) tie = true;
+  }
+  return tie ? null : best;
+}
+/** The shoe name inside one of our lines: "That's the X", "your X", "the <brand> X". */
+function pickNameIn(text) {
+  const t = String(text || '');
+  const m = t.match(/\b(?:that'?s|that is|thats|it'?s|here'?s|here is)\s+(?:the|your|a)\s+([^\n.!?,$👇👆🔥🙏]{4,80})/i)
+    || t.match(/\byour\s+((?:new balance|nb|nike|air|jordan|asics|adidas|puma|crocs|vomero|dunk)[^\n.!?,$👇👆🔥🙏]{2,70})/i)
+    || t.match(/\bthe\s+((?:new balance|nb|nike|air|jordan|asics|adidas|puma|crocs)[^\n.!?,$👇👆🔥🙏]{2,70})/i);
+  return m ? m[1].replace(/\s+(?:in|is|for|it'?s|comes|size|was|that)\b.*$/i, '').trim() : '';
+}
+/** Latest pick in a thread: { sh, at, how, strong } or null. opts: { until, windowMs, shoes, size } */
+function latestPickFromMsgs(msgs, opts) {
+  opts = opts || {};
+  const until = opts.until || Date.now(), since = until - (opts.windowMs || 72 * 3600e3), shoes = opts.shoes || [];
+  let cur = null, lastStrong = null, pendingPic = false, custWords = '';
+  const take = p => { cur = p; if (p.strong) lastStrong = p; };
+  for (const m of (msgs || [])) {
+    if (!m || m.sender === 'system' || (m.ts || 0) < since || (m.ts || 0) > until) continue;
+    const txt = String(m.text || '');
+    if (m.dir === 'in') {
+      const tg = txt.match(/^↩️ Tagged (.+?)(?::\s|$)/);
+      if (tg && !/^(?:a picture|an old message)$/i.test(tg[1].trim())) {
+        const sh = resolveShoeName(tg[1], opts.size, shoes);
+        if (sh) { take({ sh, at: m.ts, how: 'tagged', strong: true }); pendingPic = false; custWords = ''; continue; }
+      }
+      const iid = cardIdFromImg(m.img);
+      const ish = iid && shoes.find(x => x && String(x.id) === iid);
+      if (ish) { take({ sh: ish, at: m.ts, how: 'sent our card back', strong: true }); pendingPic = false; custWords = ''; continue; }
+      if (m.img || /^↩️ Tagged a picture|📷 photo|sent a pin or photo/i.test(txt)) pendingPic = true;
+      custWords += ' ' + txt.replace(/^↩️ Tagged[^:]*:?/, '');
+      continue;
+    }
+    if (!txt.trim()) continue;                                   // our picture with no words: not a pick
+    const nm = pickNameIn(txt), sh = nm ? resolveShoeName(nm, opts.size, shoes) : null;
+    if (sh) {
+      if (m.sender === 'rodney') take({ sh, at: m.ts, how: 'owner said it', strong: true });
+      else if (pendingPic) take({ sh, at: m.ts, how: 'named their picture', strong: true });
+      else if ((custWords.match(PICK_COLOUR_RE) || []).length || PICK_MODEL_RE.test(custWords)) {
+        const cw = (custWords.toLowerCase().match(PICK_COLOUR_RE) || []).map(w => w === 'gray' ? 'grey' : w);
+        const ls = lastStrong && lastStrong.sh, lsCol = ls ? _pTok(ls.color + ' ' + (ls.nickname || '')) : [];
+        if (ls && String(ls.id) !== String(sh.id) && _pModel(ls).join(' ') === _pModel(sh).join(' ') && cw.every(w => lsCol.includes(w))) cur = lastStrong;
+        else take({ sh, at: m.ts, how: 'Kiki named it for their words', strong: false });
+      }
+    }
+    pendingPic = false; custWords = '';
+  }
+  return cur;
+}
+/** Women's sizes said in these texts: Set of numbers ("Woman's 11", "women's 7", "7 ladies"). */
+function womenNumbers(texts) {
+  const out = new Set();
+  for (const t of (texts || [])) for (const mm of String(t || '').matchAll(/\b(?:wom[ae]n[’']?s?|ladies|lady[’']?s)\s*(?:size\s*)?(\d{1,2}(?:\.5)?)\b|\b(\d{1,2}(?:\.5)?)\s*(?:in\s+)?(?:wom[ae]n[’']?s?|ladies)\b/gi)) {
+    const n = parseFloat(mm[1] || mm[2]); if (n >= 4 && n <= 14) out.add(n);
+  }
+  return out;
+}
+/** Everything a card needs about the shoe, the sizes, the picture and the pin, from the thread. */
+function cardFix(o) {
+  const inp = o.inp || {}, shoes = o.shoes || [], msgs = o.msgs || [], until = o.until || Date.now();
+  const r = { shoe: inp.shoe ? String(inp.shoe) : '', shoe_id: null, size: inp.size == null ? '' : String(inp.size), women: {}, unsure: false, override: false, pick: null, img: null, pinUrl: null, notes: [] };
+  const shoeTxt = String(inp.shoe || '');
+  const multi = /\s(?:\+|&)\s|\s+and\s+(?:the\s+)?(?:nike|air|jordan|new balance|nb|asics|adidas)\b/i.test(shoeTxt);
+  const orGuess = /\bor\b/i.test(shoeTxt.replace(/\(.*?\)/g, ''));
+  const firstNum = parseFloat((r.size.match(/\d{1,2}(?:\.5)?/) || [])[0]);
+  const pick = latestPickFromMsgs(msgs, { until, shoes, size: firstNum });
+  r.pick = pick ? { id: pick.sh.id, how: pick.how, at: pick.at } : null;
+  let curSh = (!multi && !orGuess && shoeTxt) ? resolveShoeName(shoeTxt, firstNum, shoes) : null;
+  if (!curSh && !multi && !orGuess && inp.shoe_id != null) {
+    const byId = shoes.find(x => x && String(x.id) === String(inp.shoe_id));
+    if (byId && _pTok(byId.color).every(w => _pTok(shoeTxt).includes(w))) curSh = byId;
+  }
+  if (!multi && pick && (!curSh || String(curSh.id) !== String(pick.sh.id))) {
+    // They moved on: their own words after the pick name the card's shoe (its colour and its model) -> the card stands.
+    const after = msgs.filter(m => m && m.dir === 'in' && m.sender !== 'system' && (m.ts || 0) > (pick.at || 0) && (m.ts || 0) <= until).map(m => String(m.text || '').toLowerCase()).join(' ');
+    const movedOn = curSh && _pTok(curSh.color).every(w => new RegExp('\\b' + w + '\\b').test(after)) && (_pModel(curSh).some(w => new RegExp('\\b' + w + '\\b').test(after)) || (/force/.test(_pModel(curSh).join(' ')) && /\baf1|forces?\b/.test(after)));
+    if (!movedOn) {
+      const keep = (shoeTxt.match(/\((?:[^)]*\b(?:exchange|swap|women|ladies)\b[^)]*)\)/i) || [''])[0];
+      r.notes.push('shoe from the customer\'s pick (' + pick.how + '): was "' + shoeTxt + '"');
+      r.shoe = pick.sh.name + (pick.sh.color && !String(pick.sh.name).toLowerCase().includes(String(pick.sh.color).toLowerCase()) ? ' — ' + pick.sh.color : '') + (keep ? ' ' + keep : '');
+      r.shoe_id = pick.sh.id; r.override = true; curSh = pick.sh;
+    }
+  }
+  if (!r.override && curSh) r.shoe_id = curSh.id;
+  if (!multi && !r.shoe_id && (orGuess || !shoeTxt.trim())) { r.unsure = true; r.notes.push('shoe unknown: ' + (shoeTxt || '(none)')); }
+  r.confirmed = !!(r.override ? pick.strong : (pick && curSh && String(pick.sh.id) === String(curSh.id) && pick.strong));
+  // ✌️ BRING BOTH: the latest "bring (both) the 7 and the 8" we said holds both sizes on the card.
+  try {
+    const outs = msgs.filter(m => m && m.dir === 'out' && m.text && (m.ts || 0) <= until && until - (m.ts || 0) < 72 * 3600e3);
+    let bm = null; for (const m of outs) { const x = [...String(m.text).matchAll(/\bbring (?:you )?(?:both )?(?:the )?(\d{1,2}(?:\.5)?) and (?:the )?(\d{1,2}(?:\.5)?)/gi)].pop(); if (x) bm = x; }
+    const nums = r.size.match(/\d{1,2}(?:\.5)?/g) || [];
+    if (bm && nums.length <= 1 && (!nums.length || [bm[1], bm[2]].includes(String(parseFloat(nums[0]))))) { r.size = bm[1] + ' and ' + bm[2] + ' (bring both)'; r.notes.push('both sizes from "' + bm[0] + '"'); }
+  } catch (_) {}
+  // 👠 WOMEN'S: men's = women's - 1.5. A women's size said in the chat shows as "WOMEN 7 = MEN 5.5"; the stored size stays men's.
+  try {
+    const texts = [shoeTxt, r.size].concat(msgs.filter(m => m && m.sender !== 'system' && m.text && (m.ts || 0) <= until && until - (m.ts || 0) < 72 * 3600e3).map(m => m.text));
+    const wn = womenNumbers(texts);
+    if (wn.size) r.size = r.size.replace(/(^|[^\d.])(\d{1,2}(?:\.5)?)(?![\d.])/g, (all, pre, n) => {
+      const v = parseFloat(n); if (v < 4 || v > 14) return all;
+      if (wn.has(v)) { r.women[String(v - 1.5)] = v; return pre + String(v - 1.5); }
+      if (wn.has(v + 1.5)) r.women[String(v)] = v + 1.5;
+      return all;
+    });
+  } catch (_) {}
+  // 📍 THE PIN: a real maps link on the location, else the newest pin they sent (never our shop pin).
+  const lm = String(inp.location || '').match(/https?:\/\/(?:maps\.google\.com\/\?q=|www\.google\.com\/maps\?q=|maps\.apple\.com\/\S*?(?:q|ll|coordinate)=)-?\d+\.\d+,-?\d+\.\d+/i);
+  if (lm && !SHOP_PIN_RE.test(lm[0])) r.pinUrl = lm[0];
+  if (!r.pinUrl) {
+    const pm = msgs.filter(m => m && m.dir === 'in' && (m.ts || 0) <= until && until - (m.ts || 0) < 6 * 3600e3 && (m.loc || /maps\.google\.com\/\?q=-?\d/.test(m.text || ''))).pop();
+    const u = pm && (String(pm.loc || '').match(/https?:\/\/\S+/) || String(pm.text || '').match(/https?:\/\/maps\.google\.com\/\?q=[-\d.,]+/) || [])[0];
+    if (u && !SHOP_PIN_RE.test(u)) r.pinUrl = u;
+  }
+  r.img = r.unsure ? null : cardImgFor(r.shoe_id);
+  return r;
+}
+/** "8" / "WOMEN 11 = MEN 9.5" - the size as the driver reads it. */
+function cardSizeText(size, women) {
+  return String(size || '').replace(/(^|[^\d.])(\d{1,2}(?:\.5)?)(?![\d.])/g, (all, pre, n) => women && women[String(parseFloat(n))] != null ? pre + 'WOMEN ' + women[String(parseFloat(n))] + ' = MEN ' + parseFloat(n) : all);
+}
+/** The 👟 line. Never an "A or B" guess: an unknown shoe says so. */
+function cardShoeLine(fix) {
+  const sz = fix.size ? ' — size ' + cardSizeText(fix.size, fix.women) : '';
+  return fix.unsure ? '👟 ⚠️ SHOE NOT CONFIRMED - read chat' + sz : (fix.shoe ? '👟 ' + fix.shoe + sz : (fix.size ? '👟 ⚠️ SHOE NOT CONFIRMED - read chat' + sz : null));
+}
+/** Same customer, same shoe + size: a pin / small change is ONE short line, a true duplicate is nothing.
+ *  Returns null (send the full card), '' (duplicate - send nothing) or the short line. */
+function cardUpdateLine(prevCardText, newShoeLine, newPinUrl, who, phone) {
+  if (!prevCardText) return null;
+  const norm = s => String(s || '').toLowerCase().replace(/⚠️.*$/, '').replace(/[^a-z0-9.]+/g, '');
+  const prevShoe = (String(prevCardText).match(/👟[^\n]*/) || [''])[0];
+  if (!prevShoe || norm(prevShoe) !== norm(newShoeLine)) return null;
+  const co = u => { const g = String(u || '').match(/(-?\d{1,2}\.\d{3})\d*,\s*(-?\d{1,3}\.\d{3})/); return g ? g[1] + ',' + g[2] : ''; };
+  const prevPin = co(prevCardText), newPin = co(newPinUrl);
+  if (prevPin === newPin) return '';
+  const short = String(newShoeLine || '').replace(/^👟\s*/, '').replace(/\s+—\s+size\s+/, ' ');
+  return newPin ? '📍 ' + (who || 'Customer') + ' (' + short + ') sent a new location: ' + newPinUrl
+    : '📍 ' + (who || 'Customer') + ' (' + short + ') NO PIN YET - call ' + (phone || 'them');
+}
+// <<< CARD-PICK HELPERS
 async function waSendManager(text, token, image) {
   if (isIgnoredOrderCard(text)) return { ok: true, ignored: true };
   let ok = false;
@@ -9017,35 +9201,57 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _allW = _prevC.concat(_w ? [_w] : []).join(' / ');
         const _when = (_allW.match(/\b(?:after|around|by|at|before)\s+\d{1,2}(?::\d{2})?\s*(?:am|pm|o'?clock)?|\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\btomorrow\b|\btonight\b|\blater\b|\bthis (?:evening|afternoon)\b|\bwhen i (?:get|reach) (?:home|back|off)\b/i) || [])[0];
         const _lastK = [..._hc].reverse().find(m => m && m.role === 'assistant' && typeof m.content === 'string' && !/^\(not answered/.test(m.content));
-        // The ORDER itself (shoe, size, price) and each shoe's picture, from the last order card in this chat.
-        let _ordLines = '', _ordImgs = [];
+        // The ORDER itself (shoe, size, price) and each shoe's picture. 12-26: the shoe is the customer's LATEST pick from the thread
+        // (cardFix), not just the last card's - and every message here carries the shoe ("📍 <name> is ready for delivery" had none).
+        let _ordLines = '', _ordImgs = [], _prevReady = null, _fixP = null, _shoeL = '';
         try {
           const _thO = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
-          const _o = [...((_thO && _thO.msgs) || [])].reverse().find(m => m && m.sender === 'system' && /NEW ORDER|DELIVERY READY/.test(m.text || '') && Date.now() - (m.ts || 0) < 24 * 3600 * 1000);
-          if (_o) {
-            _ordLines = String(_o.text).split('\n').filter(l => /^\s*(?:👟|💰)/.test(l)).join('\n');
-            const _shoeLine = (String(_o.text).split('\n').find(l => /^\s*👟/.test(l)) || '').replace(/^\s*👟\s*/, '').replace(/\s+—\s+size\b.*$/i, '');
-            _ordImgs = orderShoesFromText(_shoeLine).map(sh => sh.image).filter(Boolean).slice(0, 4);
-          }
+          const _msO = (_thO && _thO.msgs) || [];
+          const _o = [..._msO].reverse().find(m => m && m.sender === 'system' && /NEW ORDER|DELIVERY READY/.test(m.text || '') && Date.now() - (m.ts || 0) < 24 * 3600 * 1000);
+          _prevReady = [..._msO].reverse().find(m => m && m.sender === 'system' && /DELIVERY READY/.test(m.text || '') && Date.now() - (m.ts || 0) < 12 * 3600 * 1000) || null;
+          const _sl0 = _o ? (String(_o.text).split('\n').find(l => /^\s*👟/.test(l)) || '').replace(/^\s*👟\s*/, '') : '';
+          const _multi = /\s(?:\+|&)\s/.test(_sl0);
+          _fixP = cardFix({ msgs: _msO, inp: { shoe: _sl0.replace(/\s+—\s+size\b.*$/i, '').replace(/^⚠️ SHOE NOT CONFIRMED.*$/, ''), size: ((_sl0.match(/—\s+size\s+(.+)$/i) || [])[1] || '').replace(/WOMEN\s+[\d.]+\s*=\s*MEN\s+/g, '') }, shoes: Object.values(liveShoeMap()) });
+          _shoeL = cardShoeLine(_fixP) || '';
+          if (_shoeL) _ordLines = _shoeL;
+          const _money = _o ? String(_o.text).split('\n').filter(l => /^\s*💰/.test(l)).join('\n') : '';
+          if (_money) _ordLines += (_ordLines ? '\n' : '') + _money;
+          _ordImgs = _multi ? orderShoesFromText(_sl0.replace(/\s+—\s+size\b.*$/i, '')).map(sh => cardImgFor(sh.id)).filter(Boolean).slice(0, 4) : (_fixP.img ? [_fixP.img] : []);
           // 12-09 Rodney: "the card still has no dam location" - Valencia typed her directions; the card cut them at 300 chars.
-          const _ins = ((_thO && _thO.msgs) || []).filter(m => m && m.dir === 'in' && m.sender !== 'system' && Date.now() - (m.ts || 0) < 24 * 3600 * 1000);
-          const _locM = [..._ins].reverse().find(m => m.loc || /maps\.google|q=-?\d/.test(m.text || ''));
+          // 12-26: typed directions are shown as typed - never turned into a maps SEARCH link.
+          const _ins = _msO.filter(m => m && m.dir === 'in' && m.sender !== 'system' && Date.now() - (m.ts || 0) < 24 * 3600 * 1000);
           const _addrM = [..._ins].reverse().find(m => /\b(?:street|st|road|rd|close|corner|lane|drive|ave|avenue|house|roundabout|left|right|trim|gate|apartment|apt|near|by the|behind|across|opposite|subdivision|estate|heading)\b/i.test(m.text || '') && String(m.text || '').length > 25);
-          if (_locM) _ordLines += '\n📍 ' + (_locM.loc || (String(_locM.text).match(/https?:\/\/\S+/) || [''])[0]);
-          if (_addrM) _ordLines += '\n🏠 ' + String(_addrM.text).slice(0, 700) + '\n🗺️ https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(_addrM.text).slice(0, 120) + ', Nassau, Bahamas');
+          _ordLines += '\n📍 ' + (_fixP.pinUrl || ('NO PIN YET - call ' + (_ph ? '+' + String(_ph).replace(/\D/g, '') : 'the customer')));
+          if (_addrM) _ordLines += '\n🏠 ' + String(_addrM.text).slice(0, 700);
         } catch (_) {}
+        const _who = ctx.name || 'Customer';
+        const _shortShoe = _shoeL.replace(/^👟\s*/, '').replace(/\s+—\s+size\s+/, ' ');
+        // 🔁 ONE SHORT LINE, NOT A NEW CARD (12-26): a customer already carded (DELIVERY READY in the last 12 h) who sends a pin or a
+        // small update gets one line naming them and the shoe; the same pin twice is nothing.
+        let _short = null;
+        if (_prevReady && _shoeL) {
+          if (_pin) _short = cardUpdateLine(_prevReady.text, _shoeL, _fixP && _fixP.pinUrl, _who, _ph);
+          else _short = '🤝 ' + _who + ' (' + _shortShoe + ')' + (_when ? ' wants it LATER (' + _when + ')' : '') + ' says: "' + String(_w || _allW).slice(0, 160) + '"';
+          if (_short === null && _pin) _short = '📍 ' + _who + ' (' + _shortShoe + ') sent their location again' + (_fixP && _fixP.pinUrl ? ': ' + _fixP.pinUrl : '');
+        }
         // 12-11 Rodney: "if location ready why not send the card dude wtf" - Mitchell's pin landed while Kiki was paused and the group got
         // "just sent a LOCATION PIN - you're handling this chat", which does not read as a job. A pin on a chat that has an order (shoe
         // line) is a full DELIVERY READY card, same headline as an unpaused chat.
-        const _isJob = _pin && /👟/.test(_ordLines) && /📍/.test(_ordLines) && !_when;
-        waSendManager((_isJob ? '🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY* — please facilitate\n👤 ' + (ctx.name || 'Customer')
-          : '📍 *' + (ctx.name || 'Customer') + (_pin ? ' just sent a LOCATION PIN' : _when ? ' wants delivery LATER (' + _when + ') — not now' : ' is ready for delivery') + '* — you\'re handling this chat, Kiki is paused')
-          + (ctx.store ? '\n🏬 ' + ctx.store : '') + (_ph ? '\n📞 ' + _ph : '')
-          + (_allW && !_pin ? '\n💬 "' + _allW.slice(0, 300) + '"' : '')
-          + (_lastK ? '\n🗣️ We last said: "' + String(_lastK.content).slice(0, 200) + '"' : '')
-          + (_ordLines ? '\n' + _ordLines : (_rs && _rs.names && _rs.names.length ? '\n👟 Last shown: ' + _rs.names.slice(0, 2).join(', ') : ''))
-          + (ctx.chatUrl ? '\n💬 Open the chat: ' + ctx.chatUrl : ''), token, _ordImgs[0] || undefined).catch(() => {});
-        for (const _im of _ordImgs.slice(1)) waSendManager('📷 ' + (ctx.name || 'Customer') + ' - pair ' + (_ordImgs.indexOf(_im) + 1) + ' of ' + _ordImgs.length, token, _im).catch(() => {});
+        const _isJob = _pin && /👟/.test(_ordLines) && !!(_fixP && _fixP.pinUrl) && !_when;
+        if (_short === '') record(req, { endpoint: 'paused-pin-duplicate-skipped', sub });
+        else if (_short) waSendManager(_short, token).catch(() => {});
+        else {
+          const _full = (_isJob ? '🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY* — please facilitate\n👤 ' + _who
+            : '📍 *' + _who + (_pin ? ' just sent a LOCATION PIN' : _when ? ' wants delivery LATER (' + _when + ') — not now' : ' is ready for delivery') + '* — you\'re handling this chat, Kiki is paused')
+            + (ctx.store ? '\n🏬 ' + ctx.store : '') + (_ph ? '\n📞 ' + _ph : '')
+            + (_allW && !_pin ? '\n💬 "' + _allW.slice(0, 300) + '"' : '')
+            + (_lastK ? '\n🗣️ We last said: "' + String(_lastK.content).slice(0, 200) + '"' : '')
+            + '\n' + (_ordLines || '👟 ⚠️ SHOE NOT CONFIRMED - read chat')
+            + (ctx.chatUrl ? '\n💬 Open the chat: ' + ctx.chatUrl : '');
+          waSendManager(_full, token, _ordImgs[0] || undefined).catch(() => {});
+          for (const _im of _ordImgs.slice(1)) waSendManager('📷 ' + _who + ' - pair ' + (_ordImgs.indexOf(_im) + 1) + ' of ' + _ordImgs.length, token, _im).catch(() => {});
+          if (_isJob) try { inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: ['🛵 DELIVERY READY', _shoeL, '📍 ' + _fixP.pinUrl].filter(Boolean).join('\n'), name: ctx.name || '' }); } catch (_) {}
+        }
       }
     } catch (_) {}
     // Keep Kiki's memory in sync while a human handles it: fold the customer's words
@@ -9192,6 +9398,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // 12-07 TK Dior 451-5139: picked between two pairs with "The black an white" and got "the driver will meet you at The black an white".
           // A reply that is only colour words picks a shoe, never a place.
           && !/^\W*(?:the\s+)?(?:(?:all|triple|black|white|red|blue|green|grey|gray|pink|purple|yellow|orange|brown|tan|cream|navy|silver|gold|panda|an|and|&|n|one|ones|pair)\s*)+\W*$/i.test(_ans)
+          // 12-25: "3000" (FB Jay), "Go up on the one" (TK 1gunz = pick that shoe) and "Yh you have WhatsApp" (FB Çhøp) all became
+          // "the driver will meet you at ..." - a bare number, "the one", or a WhatsApp/contact question is never a place.
+          && !/^\W*\d+\W*$/.test(_ans)
+          && !/\b(?:the|that|this) one\b|\bwhats ?app\b|\b(?:you|u) (?:have|got|get)\b|\bnumber\b|\bcall me\b/i.test(_ans)
           && !/\b(?:check|checking|lemme|let me|my (?:brother|sister|cousin|mom|mother|dad|father|wife|husband|girl|man|friend|people)|collect|collecting|int[ea]?r[ea]?st(?:ed)?|purchas\w*|buy|buying|take|get it|want|wanted|else|sorry|yes|yea|need|only|just|please|pls|them|thank|thanks|morning|evening|night|today|tonight|tomorrow|nothing|anything|asked|ask|ordered|order|human|real person|agent|weekend|week|pre ?-?orde?r?a?|ready|following|next|later|cool|any ?time|whenever|any ?hour|all day|soon|asap|now)\b/i.test(_ans)
           && !/^(?:also|then|after|afterwards?|maybe|perhaps|anyway|so|and|but|well|hmm+|um+|uh+|alright then|ok then|same|same thing|same place|same location|that|this|there|over there|nothing|anything|whatever|either|both|true|facts|copy|noted|understood|got it|i see|i hear)[\s!.,?]*$/i.test(_ans)
           && !/^(?:year|y+e*h+|yh+|y+a+h*|y+u+h*|ye+a+h*|y+e+s*|ya+s+|yup+|yep+|ok+|okay+|k+|kk+||brother|bro|bredda|hey+|hi+|hello+|helo|yo+|sup|wassup|wa ?gwan|good ?(?:morning|afternoon|evening|night|day)|morning|gm|gn|thanks?|thank you|ty|cool|cool cool|alright|ight|aight|nice|lol|ok cool)[\s!.,🙏👋]*$/i.test(_ans)
@@ -10537,10 +10747,13 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             const _key3 = String(sub) + ':' + String((_lastNew && _lastNew.ts) || '');
             if (_lastNew && !_readyAfter && Date.now() - (_lastNew.ts || 0) < 4 * 3600e3 && !global.__autoReady.has(_key3)) {
               global.__autoReady.add(_key3);
-              const _shoeLine = ((_lastNew.text || '').match(/👟[^\n]*/) || [''])[0];
+              let _shoeLine = ((_lastNew.text || '').match(/👟[^\n]*/) || [''])[0], _imgA;
+              // 12-26: the customer's latest pick (cardFix), not the NEW ORDER card's guess; an unknown shoe says so.
+              try { const _sl0 = _shoeLine.replace(/^👟\s*/, ''); const _fa = cardFix({ msgs: _ms3, inp: { shoe: _sl0.replace(/\s+—\s+size\b.*$/i, '').replace(/^⚠️ SHOE NOT CONFIRMED.*$/, ''), size: ((_sl0.match(/—\s+size\s+(.+)$/i) || [])[1] || '').replace(/WOMEN\s+[\d.]+\s*=\s*MEN\s+/g, '') }, shoes: Object.values(liveShoeMap()) });
+                if (!/\s(?:\+|&)\s/.test(_sl0)) { _shoeLine = cardShoeLine(_fa) || '👟 ⚠️ SHOE NOT CONFIRMED - read chat'; _imgA = _fa.img || undefined; } } catch (_) {}
               const _card = ['🛵 DELIVERY READY', _shoeLine, '📍 ' + (_pinUrl || 'pin in the chat - open WhatsApp'), '(filed by code: Kiki said "we got your location" without alerting)'].filter(Boolean).join('\n');
               const _who = (ctx.name || (_th2 && _th2.name) || 'Customer') + (ctx.store ? ' (' + ctx.store + ')' : '');
-              waSendManager('🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY*\n👤 ' + _who + '\n' + _card.split('\n').slice(1).join('\n'), token).catch(() => {});
+              waSendManager('🛵 *YOU\'VE GOT AN ORDER — DELIVERY READY*\n👤 ' + _who + '\n' + _card.split('\n').slice(1).join('\n'), token, _imgA).catch(() => {});
               try { require('./shop').addAlert('🛵 DELIVERY READY - ' + _who + '\n' + _card, 'Kiki 🤖', { sub: String(sub), account: ctx.store || '' }); } catch (_) {}
               inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: _card, name: ctx.name || '' });
               record(req, { endpoint: 'auto-delivery-ready-on-pin', sub, store: ctx.store || '', pin: _pinUrl.slice(0, 80) });
@@ -13814,6 +14027,16 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       }
       else if (tu.name === 'notify_manager') {
         const inp = tu.input || {};
+        /* 🎯 THE CARD'S SHOE = THE CUSTOMER'S LATEST PICK (12-26, see CARD-PICK HELPERS). Kiki's shoe/size is checked against the
+         * thread before anything else reads it: a newer tag / picture / owner line replaces it, an "A or B" guess never prints. */
+        let _fix = null;
+        if (!staffName) try {
+          const _thF = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+          _fix = cardFix({ msgs: (_thF && _thF.msgs) || [], inp, shoes: Object.values(liveShoeMap()) });
+          if (_fix.override) { record(req, { endpoint: 'card-shoe-from-pick', sub, was: String(inp.shoe || '').slice(0, 80), now: _fix.shoe, how: _fix.pick && _fix.pick.how }); inp.shoe = _fix.shoe; inp.shoe_id = _fix.shoe_id; }
+          else if (_fix.shoe_id && inp.shoe_id == null) inp.shoe_id = _fix.shoe_id;
+          if (_fix.size && _fix.size !== String(inp.size == null ? '' : inp.size)) { record(req, { endpoint: 'card-size-from-thread', sub, was: inp.size, now: _fix.size }); inp.size = _fix.size; }
+        } catch (_) { _fix = null; }
         /* 📏 THE CARD CARRIES THE SIZE THE CUSTOMER SAID (11-24 TK chef 437-1149: said "8.5" at 15:24 and again at 16:22; the 16:26
          * DELIVERY READY card still said "SB Navy - size 5.5" off last night's wrong card). If they typed a size in the last 48 h,
          * the card uses it - when that shoe comes in that size - and records the swap. */
@@ -13920,7 +14143,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             const _msgs = ((_th && _th.msgs) || []); let _confirmed = false;
             for (let i = _msgs.length - 1; i >= 0; i--) { const m = _msgs[i]; if (!m || m.sender === 'system') continue;
               if (m.dir === 'out' && /just to be sure|is this the right shoe|this is the one you (?:want|picked)/i.test(m.text || '')) { _confirmed = _msgs.slice(i + 1).some(x => x && x.dir === 'in' && /^\s*(?:yes|yeah|yea|yep|yup|ya|ok|okay|that one|correct|right)\b/i.test(x.text || '')); break; } }
-            if (!_confirmed && _clash.length && _card.length && !_card.some(k => _asked.includes(k))) {
+            if (!(_fix && _fix.confirmed) && !_confirmed && _clash.length && _card.length && !_card.some(k => _asked.includes(k))) {
               record(req, { endpoint: 'card-shoe-vs-asked', sub, card: _cardTxt.slice(0, 80), asked: _clash });
               inp.shoe = String(inp.shoe || '') + ' ⚠️ CHECK: customer asked for ' + _clash.join(' / ').toUpperCase() + ' - confirm the exact shoe before driving';
               inp._shelfNote = (inp._shelfNote ? inp._shelfNote + ' ' : '') + 'The customer earlier asked for ' + _clash.join(' / ') + ', but this order is for a different shoe. Before anything else, send the customer the picture of the shoe you booked and ask plainly "Just to be sure, this is the one you want? 👇" - never assume a bare "this one" pointed at it.';
@@ -14024,9 +14247,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
          * loaded the wrong pair; Sean's card said J4 "Wet Cement", a shoe we don't stock.) Kiki names the shoe from a picture she was
          * pointed at. If none of the customer's own words in the last 40 min name that shoe, and they only pointed ("this", a photo,
          * a quoted reply), the card says the shoe is NOT CONFIRMED so nobody loads a guess. */
-        let _shoeUnsure = false;
+        let _shoeUnsure = !!(_fix && _fix.unsure);
         try {
-          if (inp.shoe && !staffName) {
+          if (inp.shoe && !staffName && !(_fix && _fix.confirmed) && !_shoeUnsure) {
             const _thU = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
             const _cm = ((_thU && _thU.msgs) || []).filter(m => m && m.sender === 'customer' && Date.now() - (m.ts || 0) < 40 * 60 * 1000);
             const _ctext = (_cm.map(m => m.text || '').join(' ') + ' ' + String(userText || '').replace(/\(SYSTEM:[\s\S]*?\)/g, ' ')).toLowerCase();
@@ -14048,6 +14271,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           }
         } catch (_) {}
         if (_laterDay) record(req, { endpoint: 'card-later-day', sub, day: _laterDay });
+        // 📍 A delivery card with no pin anywhere (not on the location, not in the thread, not received) says NO PIN YET + the phone.
+        const _noPinLine = !earlyStage && !forLater && !_morningRun && !!_fix && !_fix.pinUrl && !_pinIn
+          && !/https?:\/\/|-?\d{1,2}\.\d{3,},\s*-?\d{1,3}\.\d{3,}/.test(String(inp.location || ''))
+          && !/\b(shipment|ship(?:ping)? to|via (?:plane|boat)|by (?:plane|boat)|freeport|exuma|abaco|eleuthera|andros|bimini)\b/i.test(String(inp.location || '') + ' ' + String(inp.payment || ''));
         const lines = [
           _morningRun && !_laterDay && !earlyStage ? (_bahHr < 10 ? "🌅 *8 AM RUN — DELIVER THIS MORNING* ✅ pin is in, customer confirmed" : "🌅 *8 AM RUN — FIRST THING TOMORROW MORNING* ✅ pin is in, deliver from 8 AM")
           : _laterDay && !forLater ? "📅 *ORDER FOR " + _laterDay.toUpperCase() + " — NOT TODAY* — booked, don't drive yet; Kiki chases the customer on the day"
@@ -14056,8 +14283,8 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
                      : "🛵 *YOU'VE GOT AN ORDER — DELIVERY READY* — please facilitate",
           inp.customer_name ? `👤 ${inp.customer_name}` : null,
           custPhone ? `📞 ${custPhone}  (wa.me/${custPhone.replace(/[^0-9]/g,'')})` : null,
-          _shoeUnsure ? `⚠️ SHOE NOT CONFIRMED — DO NOT LOAD YET. Kiki's guess: ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''}. The customer only pointed at a picture; check the chat for the exact shoe first.`
-          : inp.shoe ? `👟 ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''}` : (inp.size ? `👟 size ${inp.size}` : null),
+          // 12-26: never a guess on the card - an unknown shoe says so; every card carries the shoe line (sizes as the driver reads them).
+          cardShoeLine({ unsure: _shoeUnsure, shoe: inp.shoe, size: inp.size == null ? '' : String(inp.size), women: (_fix && _fix.women) || {} }),
           inp.price ? (() => { try {
             // ✈️ ISLAND SHIPMENT: the card shows the TOTAL with the plane/boat (11-24 lesleyrolle74 Freeport card said "$100 (plane shipping)" for a $135 order)
             const _shipTxt = String(inp.payment || '') + ' ' + String(inp.location || '');
@@ -14087,7 +14314,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             }
             if (_also.length) { record(req, { endpoint: 'card-other-line-items', sub, n: _also.length }); return '⚠️ ALSO BRING - same customer, other line: ' + _also.join(' | '); }
           } catch (_) {} return null; })(),
-          `📍 ${inp.location || '(no location given)'}`,
+          // 📍 NO PIN = SAY SO AND GIVE THE NUMBER (12-26). A typed place is shown as typed, never turned into a maps search.
+          _noPinLine ? '📍 NO PIN YET - call ' + (custPhone || 'the customer') : `📍 ${inp.location || '(no location given)'}`,
+          _noPinLine && !/\b(?:attached|audio|voice|photo|image|sticker|not sent|no location|pin (?:to come|coming))\b/i.test(String(inp.location || '')) && /[a-z]{3}/i.test(String(inp.location || '')) ? '📝 they typed: "' + String(inp.location).slice(0, 160) + '"' : null,
           // 🗺️ THE PIN ITSELF, when we have its coordinates (Rodney 10-16: the Foot Fetish phone died and the card only said "open
           // the chat to see it" — nobody could). A pin that reached us as coordinates (YCloud, Graph) rides on the card as a maps link.
           (() => { try {
@@ -14101,8 +14330,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             const _loc = String(inp.location || '').trim();
             // an island SHIPMENT has no Nassau address to drive to (11-24: Freeport card searched '..., Nassau, Bahamas')
             if (/\b(shipment|ship(?:ping)? to|via (?:plane|boat)|by (?:plane|boat))\b/i.test(_loc)) return null;
-            if (_loc && !/https?:\/\//.test(_loc) && !/\b(no location|not sent|pin (?:to come|coming)|location (?:to come|still coming)|open the chat|scheduled|awaiting|not confirmed|check with the customer|before driving)\b/i.test(_loc) && !/[⏰⚠️]/u.test(_loc) && /[a-z]{3}/i.test(_loc))
-              return '🗺️ https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(_loc.replace(/[—–-]\s*(?:location|pin).*$/i, '').trim() + ', Nassau, Bahamas');
+            // 12-26: NO MAPS SEARCH LINK FROM CUSTOMER TEXT ("query=One audio file attached" sent the driver nowhere). No pin = the
+            // 📍 line says NO PIN YET with the phone number; only real coordinates become a link.
+            if (_fix && _fix.pinUrl && !String(inp.location || '').includes(_fix.pinUrl)) return '🗺️ ' + _fix.pinUrl;
           } catch (_) {} return null; })(),
           // The "pin" may actually have been a photo/sticker WhatsApp couldn't deliver
           // (2026-07-14: a shoe PHOTO arrived as a text-replay → "Got your pin!" → driver
@@ -14110,7 +14340,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // 📍 NO PIN = SAY SO (Rodney 10-22, TK 821-2265: "did this location come from [the] person?" The card read "Lyford Cay area" with
           // a maps link and "auto-detected from an attachment" - the customer had only TYPED "I'm in the Lyford cay area" and the attachments
           // were two shoe cards; no pin ever came.) A place they typed is labelled as typed, and the driver is told to get the pin first.
-          (!earlyStage && !forLater && !_pinIn && inp.location
+          (!_noPinLine && !earlyStage && !forLater && !_pinIn && inp.location
             && !/\b(shipment|ship(?:ping)? to|via (?:plane|boat)|by (?:plane|boat))\b/i.test(String(inp.location) + ' ' + String(inp.payment || ''))   // nobody drives to Freeport
             && !history.slice(-24).some(h => h && h.role === 'user' && /https?:\/\/maps\.google\.com\/\?q=-?[\d.]+,/.test(typeof h.content === 'string' ? h.content : JSON.stringify(h.content || '')))   // a YCloud pin earlier in the chat
             && !/https?:\/\/maps\.google\.com\/\?q=|\b(pin|open the chat|shared|sent (?:a |their |the )?location)\b/i.test(String(inp.location))
@@ -14127,17 +14357,21 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // this link opens the chat with the pin on screen).
           ctx.chatUrl ? `💬 Open the chat / see the pin: ${ctx.chatUrl}` : null,
         ].filter(Boolean).join('\n');
+        // 📸 THE PICTURE IS THE CARD OF THE EXACT STOCK ID ON THE CARD (12-26). One shoe: the id the pick/name resolved to. Several
+        // pairs: each shoe written on the card (12-09 Rodney: AF1 High picture on an AF1 low order). No id = no picture.
         let alertImg = null;
-        try { const sh = liveShoeMap()[inp.shoe_id]; if (sh && sh.image) alertImg = sh.image; } catch (_) {}
-        // 12-09 Rodney: the card showed the AF1 High for an AF1 low order, and a 2-pair order carried one picture. The shoes written on
-        // the card win over the id Kiki tagged, and every pair gets its picture.
         let _extraImgs = [];
         try {
-          const _ts = orderShoesFromText(String(inp.shoe || '')).filter(x => x && x.image);
-          if (_ts.length) {
-            if (!_ts.some(x => String(x.id) === String(inp.shoe_id))) record(req, { endpoint: 'card-img-from-text', sub, tagged: inp.shoe_id || null, used: _ts.map(x => x.id) });
-            alertImg = _ts[0].image; _extraImgs = _ts.slice(1, 4).map(x => x.image);
+          const _ts = orderShoesFromText(String(inp.shoe || '')).filter(x => x && x.id != null);
+          if (_ts.length >= 2) {
+            alertImg = cardImgFor(_ts[0].id); _extraImgs = _ts.slice(1, 4).map(x => cardImgFor(x.id));
+          } else if (_fix && _fix.shoe_id && String(_fix.shoe_id) === String(inp.shoe_id)) {
+            alertImg = cardImgFor(_fix.shoe_id);
+          } else {
+            const _one = resolveShoeName(String(inp.shoe || ''), parseFloat((String(inp.size || '').match(/\d{1,2}(?:\.5)?/) || [])[0]), Object.values(liveShoeMap()));
+            if (_one) alertImg = cardImgFor(_one.id);
           }
+          if (alertImg && inp.shoe_id != null && !alertImg.includes('/' + inp.shoe_id + '-card')) record(req, { endpoint: 'card-img-from-text', sub, tagged: inp.shoe_id || null, used: alertImg });
         } catch (_) {}
         if (_shoeUnsure) { alertImg = null; _extraImgs = []; }   // a guessed shoe's picture is what made drivers load it
         if (!forLater && !staffName) noteOrderForCheckin(sub, { shoe: inp.shoe, size: inp.size, price: inp.price, store: ctx.store, phone: custPhone, ready: !earlyStage });
@@ -14166,21 +14400,38 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
             // decide whether we bother asking.
           } catch (_) {}
         }
+        /* 🔁 ONE CARD PER ORDER (12-26). The same customer re-filed with the same shoe + size: a new pin is ONE short line naming the
+         * customer and shoe, the same pin again is nothing. A different shoe or size is a real change and gets the full card. */
+        const _cardShoeL = cardShoeLine({ unsure: _shoeUnsure, shoe: inp.shoe, size: inp.size == null ? '' : String(inp.size), women: (_fix && _fix.women) || {} }) || '';
+        let _upd = null;
+        try {
+          if (!earlyStage && !forLater && !staffName) {
+            const _thR = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+            const _prevR = ((_thR && _thR.msgs) || []).slice().reverse().find(m => m && m.sender === 'system' && /DELIVERY READY/.test(m.text || '') && Date.now() - (m.ts || 0) < 12 * 3600e3);
+            const _pinNow = (_fix && _fix.pinUrl) || (String(inp.location || '').match(/https?:\/\/maps\.\S+/) || [''])[0];
+            _upd = cardUpdateLine(_prevR && _prevR.text, _cardShoeL, _pinNow, inp.customer_name || ctx.name || (_thR && _thR.name), custPhone);
+            if (_upd != null) record(req, { endpoint: _upd ? 'card-repeat-short-line' : 'card-repeat-skipped', sub });
+          }
+        } catch (_) { _upd = null; }
         let waOk = false;
-        try { waOk = await waSendManager(lines, token, alertImg); } catch (_) {}
-        for (const [_xi, _xim] of _extraImgs.entries()) { try { await waSendManager('📷 ' + (inp.customer_name || ctx.name || 'Customer') + ' - pair ' + (_xi + 2) + ' of ' + (_extraImgs.length + 1) + ' (same order)', token, _xim); } catch (_) {} }
-        try { require('./shop').addAlert(lines, 'Kiki 🤖', { sub: String(sub), account: ctx.store || '', img: alertImg || '' }); } catch (_) {} // shows on the website Tasks board
+        if (_upd === '') waOk = true;                                   // a true duplicate: the drivers already have this card
+        else if (_upd) { try { waOk = await waSendManager(_upd, token); } catch (_) {} }
+        else {
+          try { waOk = await waSendManager(lines, token, alertImg); } catch (_) {}
+          for (const [_xi, _xim] of _extraImgs.entries()) { try { await waSendManager('📷 ' + (inp.customer_name || ctx.name || 'Customer') + ' - pair ' + (_xi + 2) + ' of ' + (_extraImgs.length + 1) + ' (same order)', token, _xim); } catch (_) {} }
+        }
+        if (_upd !== '') try { require('./shop').addAlert(_upd || lines, 'Kiki 🤖', { sub: String(sub), account: ctx.store || '', img: _upd ? '' : (alertImg || '') }); } catch (_) {} // shows on the website Tasks board
         // 📥 Drop the order/delivery straight into the customer's Inbox thread too, so the
         // unified Inbox shows deliveries (not just WhatsApp + the Tasks board). dir:'in' so it
         // raises an unread badge and Rodney is notified right in the chat where it belongs.
         try {
           const inboxLine = [
             earlyStage ? '🆕 NEW ORDER — buying now (location still coming)' : '🛵 DELIVERY READY',
-            _shoeUnsure ? `⚠️ SHOE NOT CONFIRMED (Kiki's guess: ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''})` : inp.shoe ? `👟 ${inp.shoe}${inp.size ? ` — size ${inp.size}` : ''}` : (inp.size ? `👟 size ${inp.size}` : ''),
+            _cardShoeL,
             (inp.price || inp.payment) ? `💰 ${inp.price || ''}${inp.payment ? ` (${inp.payment})` : ''}`.trim() : '',
-            `📍 ${inp.location || '(no location given)'}`,
+            `📍 ${inp.location || '(no location given)'}` + (_fix && _fix.pinUrl && !String(inp.location || '').includes(_fix.pinUrl) ? ' ' + _fix.pinUrl : ''),
           ].filter(Boolean).join('\n');
-          inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: inboxLine, name: inp.customer_name || '' });
+          if (_upd !== '') inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: inboxLine, name: inp.customer_name || '' });
         } catch (_) {}
         // WhatsApp alert bounced (usually the 24h window closed — "Subscriber is not
         // active", 2026-07-14: two order alerts silently never reached Rodney): flag it
@@ -14190,7 +14441,7 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         // off-duty phone should not buzz for a delivery. Nobody rostered = the Manager covers
         // it; outside opening hours it goes to the Manager, not to someone asleep.
         let staffWa = [];
-        try { staffWa = await require('./shop').blastOnDuty(lines, null); } catch (_) {}
+        if (_upd !== '') try { staffWa = await require('./shop').blastOnDuty(_upd || lines, null); } catch (_) {}
         const staffOk = Array.isArray(staffWa) && staffWa.some(r => r && r.ok);
         record(req, { endpoint: 'notify-manager', sub, store: ctx.store, stage: inp.stage || 'delivery_ready', remindH: inp.remind_in_hours || null, waOk, staffWa, staffOk });
         if (inp.shoe_id && !staffName) lastPickBySub.set(String(sub), { id: String(inp.shoe_id), at: Date.now() });
@@ -18086,7 +18337,8 @@ app.post('/ycloud/webhook', async (req, res) => {
         let _hp = 0;
         try {
           const _to = String(_wm.to || '').replace(/\D/g, '');
-          if (_to && _to.length >= 10) { _hp = /8454031330$/.test(String(_wm.from || '').replace(/\D/g, '')) ? 24 * 60 : 45;
+          if (_to && _to.length >= 10) { _hp = /8454031330$/.test(String(_wm.from || '').replace(/\D/g, '')) ? 24 * 60 : 60;
+            try { ownerSentAt.set(_to, Date.now()); } catch (_) {}
             /* 🧊 HIS OWN OUTREACH (Rodney 11-30, selling an LG fridge $250 from a shop line: the buyer answered "good evening" 9 h later and
              * got Kiki's sneaker greeting - "I'm trying to message a few people for the fridge"). A chat HE started - nobody on that number
              * ever wrote the shop - stays his for 48 h; anything about a fridge/appliance stays his for 72 h, so Kiki never pitches shoes. */
@@ -19310,8 +19562,8 @@ app.post('/inbox/send', async (req, res) => {
     || lastToken || process.env.MANYCHAT_TOKEN || null;
   if (!token && !waChannel.get(sub) && !isYcloudSub(sub)) return res.json({ ok: false, error: 'No account token learned for this customer yet — have them message the bot once, then reply.' });
   // The moment we reply as a human, Kiki pauses for this customer (refreshed each reply)
-  // and any pending nudge is cancelled so she never talks over us.
-  setHumanPause(sub);
+  // and any pending nudge is cancelled so she never talks over us. 12-26: 60 min, and the hand send is remembered (noteOwnerSend).
+  noteOwnerSend(sub);
   clearFollowUp(sub);
   // Voice-note delivery depends on the channel: the DIRECT WhatsApp line (Graph API) delivers a
   // native ogg/opus voice note; ManyChat (TK/OSC) silently DROPS audio (returns ok but the customer
@@ -19718,7 +19970,7 @@ app.post('/inbox/send-shoe', async (req, res) => {
       // 🔓 THE ALBUM IS DONE = KIKI IS BACK (Rodney 11-17 "why wasn't the card ever sent?": Shoebox 455-2569 got the 8.5 album from
       // the inbox, then sent his picks - the J13 Bred - and "I am here" while the send's 45-min pause was still on: no answer, no
       // order card). The pause only keeps her quiet while the pictures go out; it ends with the last batch.
-      try { if (!isManualPause(sub)) { clearHumanPause(sub); checkResumedUnanswered(sub); } } catch (_) {}
+      try { if (!isManualPause(sub) && !ownerSentRecently(sub)) { clearHumanPause(sub); checkResumedUnanswered(sub); } } catch (_) {}
       record(req, { endpoint: 'inbox-send-shoe', sub, account, what, found: allIds.length, sent: totalSent, batches: batches.length, stopped });
     }
   })();
