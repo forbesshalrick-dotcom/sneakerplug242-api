@@ -3180,7 +3180,7 @@ PRICE LIST — for a GENERAL price question ("how much are your sneakers", "how 
 🔥 Nike Dunk High — *$60*
 🦂 Nike Scorpion — *$70*
 
-🏷️ NIKE SINGLES SALE $80: a NIKE shoe (Air Max, Air Force 1, Dunk, VaporMax, Air Max Plus etc. - NOT Jordans) where we have only ONE pair left is $80. If they ask about a sale, deals, discounts, anything cheaper, or the singles, tell them: "We got a sale on Nike singles - the last pair of a style is just $80 👟 What size you wear?" and send the Nike singles in their size. New Balance and ASICS stay $100; Jordans keep their price. ⛔ AIR MAX 95s ARE NOT IN THIS SALE - a last-pair Air Max 95 keeps its full price ($100, or $130 for new stock); never quote or show $80 on a 95. ⛔ AIR MAX 97s ARE $120 MINIMUM, EVEN THE LAST PAIR - even if an ad picture shows $80 on a 97, the price is $120. New stock never goes to $80: new Jordans stay $180/$200. Don't add this line to the price list unless they ask about a sale or cheaper shoes.
+🏷️ LAST-PAIR (SINGLES) PRICES: every shoe's price is the one in the stock list - Rodney sets each last pair's price himself (some are $40-$80, some stay $100+). NEVER assume a last pair is $80; quote exactly the listed price. If they ask about a sale, deals, discounts, anything cheaper, or the singles, tell them: "We got a sale on our last pairs 👟 What size you wear?" and send the singles in their size with their listed prices. ⛔ AIR MAX 97s ARE $120 MINIMUM, even if an ad picture shows less. New stock never drops: new Jordans stay $180/$200. Don't add this line to the price list unless they ask about a sale or cheaper shoes.
 💲 ONE PRICE PER SHOE (12-26): say a shoe's price ONCE, and only the price search_inventory or a system note gives you (the live price). The price printed on a card picture can be old - never read it out, and never add a second "sale price" of your own. A price the customer quotes from our ad still stands.
 Then add ONE line: "Tell me your size 👟 and I'll send pics of what we got!". IMPORTANT: if they ask the price of ONE SPECIFIC shoe, give THAT shoe's exact price from search_inventory instead of the whole list.
 ✍️ OWN YOUR SLIP: correcting a wrong price/shoe/garbled line → open with "Sorry for the typo 🙏" then the right answer. One short line, never a long apology.
@@ -3661,7 +3661,8 @@ function liveShoeMap() {
       // $100, so Kiki quoted Small-J $100 for the last AF1 Red/White 7 straight off the $80 singles ad. NB/ASICS/Jordans unchanged.
       // AIR MAX 95s NEVER drop (Rodney 12-19: "All last pairs are $80 except the 95s"). Only the $100 Nikes drop to $80 - 12-11 Rodney: "lol that airmax 95 sells for 130" (Brown/Pink/Red 11, one pair left).
       let _pr = o.price != null ? +o.price : 100;
-      if (sizesRaw.length === 1 && /^nike$/i.test(String(o.brand || '').trim()) && !/jordan/i.test(String(o.name || '')) && !/\b95\b/.test(String(o.name || '')) && !isNewStock(o.id) && _pr > 80 && _pr <= 100) _pr = 80;
+      // 12-26 Rodney: the blanket $80 drop is OFF - he now sets each last pair's price himself on the singles price page
+      // ("some of them were $80 that were not supposed to be 80"). The stock price is the price.
       _pr = priceRule(o, _pr);
       map[k] = { id: o.id, brand: o.brand || '', name: o.name, color: o.color || '', nickname: o.nickname || '', image: img,
         price: _pr, sizes: sizesRaw.slice(), sizesRaw, advertised: !!o.advertised, sale: !!o.sale, wasPrice: o.wasPrice != null ? o.wasPrice : null };
@@ -8053,7 +8054,7 @@ function adPrice(sh, store, sub) {
     // count the LIVE pairs for that id.
     let _live = null; try { _live = sh && Object.values(liveShoeMap()).find(x => x && String(x.id) === String(sh.id)); } catch (_) {}
     const _one = ((_live || sh) && ((_live || sh).sizesRaw || (_live || sh).sizes) || []); const _n = Array.isArray(_one) ? _one.length : 0;
-    if (_n === 1 && /^nike$/i.test(String(sh.brand || '').trim()) && !/jordan/i.test(String(sh.name || '')) && !/\b95\b/.test(String(sh.name || '')) && !isNewStock(sh.id) && _p > 80 && _p <= 100) return priceRule(sh, 80);
+    void _n; // 12-26: blanket Nike-singles $80 drop removed - the stock price (set by Rodney per shoe) is the price.
   } catch (_) {}
   return priceRule(sh, _p);
 }
