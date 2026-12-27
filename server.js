@@ -8787,14 +8787,29 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       if (_card) {
         readyNowSentAt.set(String(sub), Date.now());
         const _lines = String(_card.text).split('\n');
-        const _shoe = (_lines.find(l => /👟/.test(l)) || '').trim();
+        let _shoe = (_lines.find(l => /👟/.test(l)) || '').trim();
         const _money = (_lines.find(l => /💰/.test(l)) || '').trim();
+        /* 🎯 READY NOW CARD = THE CUSTOMER'S LATEST PICK + A PIN (Rodney 12-27 "dude I thought cards were fixed" - TK buyer: the NEW
+         * ORDER card said NB 1906 Black/Green, a minute later she sent the 9060 Green/Black and Kiki named it; the READY NOW card copied
+         * the old card's 1906 and went to the group with "no pin yet" - "no info, no location"). The shoe goes through cardFix like
+         * every other card, with its picture; with NO pin the drivers' group gets nothing (the DELIVERY READY card goes when the pin
+         * lands) - only Rodney's alert, saying no pin yet. */
+        let _img = null, _pin = null;
+        try {
+          const _sl0 = _shoe.replace(/^\s*👟\s*/, '');
+          const _fx = cardFix({ name: ctx && ctx.name || '', msgs: _th.msgs || [], inp: { shoe: _sl0.replace(/\s+—\s+size\b.*$/i, '').replace(/^⚠️ SHOE NOT CONFIRMED.*$/, ''), size: ((_sl0.match(/—\s+size\s+(.+)$/i) || [])[1] || '').replace(/WOMEN\s+[\d.]+\s*=\s*MEN\s+/g, '') }, shoes: Object.values(liveShoeMap()) });
+          _shoe = cardShoeLine(_fx) || _shoe; _img = _fx.img || null; _pin = _fx.pinUrl || null;
+        } catch (_) {}
         const _pr = pinReceived.get(String(sub));
-        const _loc = (_pr && _pr.maps) || ((String(_card.text).match(/https?:\/\/maps\.\S+/) || [])[0]) || '📍 no pin yet - ask for it';
-        const _who = (ctx && ctx.name ? ctx.name : 'Customer') + ' (' + (getPhone(req) || sub) + ', ' + (ctx && ctx.store || '') + ')';
-        const _m = '🛵 *READY NOW — GO*\n👤 ' + _who + '\n' + _shoe + (_money ? '\n' + _money : '') + '\n📍 ' + _loc + '\n💬 "' + _c.slice(0, 80) + '"';
-        waSendManager(_m, token).catch(() => {});
-        try { require('./shop').blastOnDuty(_m, null).catch(() => {}); } catch (_) {}
+        const _pinUrl = (_pr && _pr.maps) || _pin || ((String(_card.text).match(/https?:\/\/maps\.\S+/) || [])[0]) || null;
+        const _ph = getPhone(req);
+        const _loc = _pinUrl || ('NO PIN YET - Kiki is asking. Call +' + String(_ph || sub).replace(/\D/g, ''));
+        const _who = (ctx && ctx.name ? ctx.name : 'Customer') + ' (' + (_ph || sub) + ', ' + (ctx && ctx.store || '') + ')';
+        const _m = (_pinUrl ? '🛵 *READY NOW — GO*' : '⏳ *WANTS IT NOW - NO PIN YET (don\'t drive)*') + '\n👤 ' + _who + '\n' + _shoe + (_money ? '\n' + _money : '') + '\n📍 ' + _loc + '\n💬 "' + _c.slice(0, 80) + '"';
+        if (_pinUrl) {
+          waSendManager(_m, token, _img || undefined).catch(() => {});
+          try { require('./shop').blastOnDuty(_m, null).catch(() => {}); } catch (_) {}
+        }
         try { require('./shop').addAlert(_m, 'Kiki 🤖', { sub, account: ctx && ctx.store, pushTitle: '🛵 Ready now', pushBody: _who }); } catch (_) {}
         try { inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: _m.replace(/\*/g, ''), name: ctx.name }); } catch (_) {}
         record(req, { endpoint: 'ready-now-card', sub });
