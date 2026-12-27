@@ -2092,6 +2092,20 @@ async function sendChunk(subscriberId, messages, token, logOpts) {
     // A lead-in that ends in a lone quote mark - the model closing a quote it never opened (11-30 TK 908-469479: "Ready to Order!\"").
     for (const mm of (messages || [])) if (mm && mm.type === 'text' && mm.text && /["\u201d]\s*$/.test(mm.text) && ((mm.text.match(/["\u201c\u201d]/g) || []).length % 2 === 1)) mm.text = mm.text.replace(/\s*["\u201d]\s*$/, '');
     messages = (messages || []).filter(mm => !(mm && mm.type === 'text' && !String(mm.text || '').trim()));
+    /* 🤫 KNOW WHEN TO STOP (Rodney 12-27 "you gotta know when to stop. Sometimes it can smell like the last word" - a TK buyer sent
+     * "ok" x6 and stickers, Kiki answered every one with 👍 for two days). A bare ack (👍 / ok / thanks) is dropped when our last
+     * line in the chat was already a bare ack: they said ok to our 👍, the chat is over. */
+    try {
+      const _ACK = /^\s*(?:👍|🙏|👌|🙌|ok(?:ay)?|k|cool|bet|thanks?|thank you|you'?re welcome|np|no problem)[\s!.👍🙏👌🙌🏽🏾🏿]*$/iu;
+      if ((messages || []).length && messages.every(mm => mm && mm.type === 'text' && _ACK.test(String(mm.text || '')))) {
+        const _thK = inboxThreads.get(inboxSubIndex.get(String(subscriberId)) || '');
+        const _lastOut = [...(((_thK && _thK.msgs) || []))].reverse().find(m => m && m.dir === 'out');
+        if (_lastOut && _ACK.test(String(_lastOut.text || '')) && !_lastOut.img) {
+          try { record(null, { endpoint: 'last-word-ack-dropped', sub: String(subscriberId) }); } catch (_) {}
+          return { ok: true, status: 0, body: 'last word - ack dropped' };
+        }
+      }
+    } catch (_) {}
   }
   /* ✋ A PAUSED CHAT GETS NO KIKI TEXT (11-26 12:12 TK Big Abe 827-1684, refund in progress, Kiki paused 4h: his "ok" hit the
    * just-looking branch, which runs before the pause check, and she sent "Take your time. Just let me know when you're ready.").
