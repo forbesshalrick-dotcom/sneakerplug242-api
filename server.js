@@ -8317,6 +8317,18 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       userText = '(SYSTEM: deliveries run 8 AM to 10 PM only. If they want it after 10 PM, say we deliver until 10 PM and offer before 10 tonight or tomorrow from 8 AM. Never say "anytime".)\n' + userText;
       record(req, { endpoint: 'after-10-note', sub, store: ctx.store || '' });
     }
+    /* 📍 ORDER + NO PIN + "COME NOW / I'M GOING TO WORK" = ASK FOR THE PIN NOW (Rodney 12-27 "kiki should know to ask for a location by now" -
+     * TK buyer with an NB order said "You are not coming yet" / "Because I am going to work" and Kiki said "let me know when you're ready"). */
+    try {
+      const _thL = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+      const _msL = (_thL && _thL.msgs) || [];
+      const _ordL = [..._msL].reverse().find(m => m && m.sender === 'system' && /NEW ORDER|DELIVERY READY|READY NOW/.test(m.text || '') && Date.now() - (m.ts || 0) < 12 * 3600 * 1000);
+      const _hasPin = pinReceived.has(String(sub)) || _msL.some(m => m && m.dir === 'in' && m.loc && Date.now() - (m.ts || 0) < 12 * 3600 * 1000);
+      if (_ordL && !_hasPin && /\b(?:come now|you can come|can come now|come (?:right )?now|going (?:to|2) work|going out|leaving|heading out|i'?m out|not coming|you(?:'re| are)? not coming|where (?:is|are) (?:the driver|you|he)|ready now|i'?m ready|im ready|i'?m home|im home|at work|on my way to work|going (?:to|2) (?:my )?job)\b/i.test(_b)) {
+        userText = '(SYSTEM: 📍 THEY HAVE AN ORDER AND NO PIN YET, and they want it now or are leaving. Your reply MUST ask for their CURRENT LOCATION pin now - home, work, or wherever they will be - so the driver can come straight there: e.g. "The driver can come to you 🚗 Send your current location pin 📍 (your work is fine). Not live location - we can\'t see live." Never "let me know when you\'re ready", never wait.)\n' + userText;
+        record(req, { endpoint: 'no-pin-ask-now-note', sub, store: ctx.store || '' });
+      }
+    } catch (_) {}
     /* 🧾 WHAT THEY ALREADY BOUGHT (11-23 TK Plug 819-6381: "the shoes run small" was about yesterday's AM97 White/Blue 9.5, but Kiki
      * only knew tonight's 3-pair order - she mapped "White blue" to the Silver/Red and said "you good"). Any talk of a past buy, a
      * swap or a fit problem gets their earlier order cards from this chat (last 10 days) so she can tell an old pair from a new one. */
@@ -8806,10 +8818,10 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
         const _loc = _pinUrl || ('NO PIN YET - Kiki is asking. Call +' + String(_ph || sub).replace(/\D/g, ''));
         const _who = (ctx && ctx.name ? ctx.name : 'Customer') + ' (' + (_ph || sub) + ', ' + (ctx && ctx.store || '') + ')';
         const _m = (_pinUrl ? '🛵 *READY NOW — GO*' : '⏳ *WANTS IT NOW - NO PIN YET (don\'t drive)*') + '\n👤 ' + _who + '\n' + _shoe + (_money ? '\n' + _money : '') + '\n📍 ' + _loc + '\n💬 "' + _c.slice(0, 80) + '"';
-        if (_pinUrl) {
-          waSendManager(_m, token, _img || undefined).catch(() => {});
-          try { require('./shop').blastOnDuty(_m, null).catch(() => {}); } catch (_) {}
-        }
+        // 12-27 Rodney: "I don't mind getting the true info in the group, just not a false alarm" - the group always gets the
+        // card (with no pin it says so: don't drive); the on-duty blast only goes when there IS a pin.
+        waSendManager(_m, token, _img || undefined).catch(() => {});
+        if (_pinUrl) { try { require('./shop').blastOnDuty(_m, null).catch(() => {}); } catch (_) {} }
         try { require('./shop').addAlert(_m, 'Kiki 🤖', { sub, account: ctx && ctx.store, pushTitle: '🛵 Ready now', pushBody: _who }); } catch (_) {}
         try { inboxRecord(ctx.store, sub, { dir: 'in', sender: 'system', text: _m.replace(/\*/g, ''), name: ctx.name }); } catch (_) {}
         record(req, { endpoint: 'ready-now-card', sub });
