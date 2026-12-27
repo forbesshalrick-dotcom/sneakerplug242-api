@@ -8317,6 +8317,20 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
       userText = '(SYSTEM: deliveries run 8 AM to 10 PM only. If they want it after 10 PM, say we deliver until 10 PM and offer before 10 tonight or tomorrow from 8 AM. Never say "anytime".)\n' + userText;
       record(req, { endpoint: 'after-10-note', sub, store: ctx.store || '' });
     }
+    /* 🏷️ THE PRICE ON OUR AD STANDS (Rodney 12-27 "did you fix kiki?" - TK buyer circled the Air Max Plus Black/White on our
+     * "FINAL PAIRS - ALL $80" ad, asked "They for $80" and Kiki said "We can't do $80, it's $120", then "two different shoes, $200").
+     * A customer who sent a picture in the last hour and names $80/$100/$120 is reading it off our ad: that price is the price. */
+    try {
+      const _pm = _b.match(/\$\s?(80|100|120)\b|\bfor\s+(80|100|120)\b/i);
+      const _lpA = lastInboundPhoto.get(String(sub));
+      const _thA = inboxThreads.get(inboxSubIndex.get(String(sub)) || '');
+      const _picA = (_lpA && Date.now() - _lpA.at < 60 * 60 * 1000) || ((_thA && _thA.msgs) || []).some(m => m && m.dir === 'in' && (m.img || /sent a pin or photo|Tagged a picture/i.test(m.text || '')) && Date.now() - (m.ts || 0) < 60 * 60 * 1000);
+      if (_pm && _picA) {
+        const _n = _pm[1] || _pm[2];
+        userText = '(SYSTEM: they are quoting $' + _n + ' - the price printed on OUR ad/picture they sent. That price STANDS for the shoe they picked: say yes plainly ("Yes, $' + _n + ' for these 👟"). NEVER "we can\'t do $' + _n + '", never a higher price, and never say it is two different shoes or add up a total unless THEY named two pairs.)\n' + userText;
+        record(req, { endpoint: 'ad-price-quote-note', sub, price: _n });
+      }
+    } catch (_) {}
     /* 📍 ORDER + NO PIN + "COME NOW / I'M GOING TO WORK" = ASK FOR THE PIN NOW (Rodney 12-27 "kiki should know to ask for a location by now" -
      * TK buyer with an NB order said "You are not coming yet" / "Because I am going to work" and Kiki said "let me know when you're ready"). */
     try {
