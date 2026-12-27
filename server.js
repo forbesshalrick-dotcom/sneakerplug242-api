@@ -12465,6 +12465,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     try {
       const _ask = customerWordsOnly(String(userText || '')).trim();
       if (turnText && !staffName && _ask.split(/\s+/).length <= 6 && /\b(?:number|phone|contact|digits|location|where (?:yall|y'?all|you|u) (?:at|located)|address)\b/i.test(_ask) && !/803-?3126/.test(turnText) && !/\b(?:my|mine)\b/i.test(_ask)
+          // 12-27 a TK buyer: "I got your number from facebook" is telling us how she found us, not asking for it - she got
+          // "Our number is 242-803-3126" twice (the 2nd on her photo turn) instead of an answer about her shoes.
+          && !/\b(?:got|have|had|saw|seen|found|get)\s+(?:your|ur|yall|y'?all|the)\s+(?:number|contact|digits)\b|\bfrom (?:facebook|fb|instagram|ig|tiktok|marketplace)\b|sent a pin or photo|📎/i.test(_ask)
           // 12-01 OSC Socktakular 395-2289: "Sending the location" (HIS pin, coming) got our shop pin twice. Sending/dropping = theirs.
           // 12-01 TK Jaden 448-2947: "Here’s the location" (curly apostrophe) slipped past and got our shop pin.
           && !/\b(?:send|sending|sent|sendin|drop|dropping|dropped|share|sharing|shared|here['’]?s|here is|coming|gonna send|will send|ill send|i['’]?ll send|did (?:u|you|yall|y'?all) (?:get|got|receive|see)|you got (?:it|my)|got my)\b/i.test(_ask)) {
