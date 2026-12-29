@@ -250,7 +250,7 @@
   },
   {
    "id": "d1218-sandbar",
-   "label": "\"LAST PAIRS\" — ALL $100, free delivery (sandbar scene, 6 single pairs each with its size sticker)",
+   "label": "\"LAST PAIRS\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (sandbar scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $100 · FREE DELIVERY",
    "shoes": [
     {
@@ -287,60 +287,60 @@
   },
   {
    "id": "d1218-strawmarket",
-   "label": "\"ONE PAIR LEFT\" — ALL $80, free delivery (strawmarket scene, 6 single pairs each with its size sticker)",
+   "label": "\"ONE PAIR LEFT\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (strawmarket scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "c0422",
      "name": "Air Max Plus Grey/Black (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "p50",
      "name": "Air Force 1 Red/White (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "p73",
      "name": "Air Max 21 2021 (size 6.5)",
-     "price": 80
+     "price": 70
     },
     {
      "id": "p64",
      "name": "Air Max 97 Orange/Blue (size 5.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "p57",
      "name": "Air Max Plus 3 TN3 Black/Green (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0448",
      "name": "Air Max Plus 3 Red/Blue (size 7)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-lighthouse",
-   "label": "\"FINAL PAIRS\" — ALL $80, free delivery (lighthouse scene, 6 single pairs each with its size sticker)",
+   "label": "\"FINAL PAIRS\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (lighthouse scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "p65",
      "name": "Huarache White/Blue (size 11)",
-     "price": 80
+     "price": 60
     },
     {
      "id": "airmax97white001",
      "name": "Air Max 97 White (size 5.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "airmaxplus3001",
      "name": "Air Max Plus 3 White (size 5.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "vapormaxbkgrn001",
@@ -355,13 +355,13 @@
     {
      "id": "airmaxplusgrb001",
      "name": "Air Max Plus Grey/Blue/Black (size 7)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-foodtruck",
-   "label": "\"80 SINGLES\" — ALL $80, free delivery (foodtruck scene, 6 single pairs each with its size sticker)",
+   "label": "\"80 SINGLES\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (foodtruck scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
@@ -377,12 +377,12 @@
     {
      "id": "p59",
      "name": "Air Max Plus TN Pink/Yellow (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "p53",
      "name": "Air Max Plus TN White/Black (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0364",
@@ -392,177 +392,177 @@
     {
      "id": "c0371",
      "name": "Air Max 97 Rainbow Glitter/Sail (size 6.5)",
-     "price": 120
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-bowling",
-   "label": "\"STRIKE A DEAL\" — ALL $80, free delivery (bowling scene, 6 single pairs each with its size sticker)",
+   "label": "\"STRIKE A DEAL\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (bowling scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "c0363",
      "name": "Air Max 270 Blue/Purple/Yellow (size 7)",
-     "price": 80
+     "price": 70
     },
     {
      "id": "p49",
      "name": "Air Max 90 Light Brown (size 5.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "p62",
      "name": "Dunk Low Team Red/White (size 13)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0458",
      "name": "Air Max 90 All Black (size 5.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "airmax97bkrbow001",
      "name": "Air Max 97 Black/Rainbow (size 7)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "c0453",
      "name": "Air Max Plus Blue/Black (size 7)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-arcade",
-   "label": "\"GAME OVER PRICES\" — ALL $80, free delivery (arcade scene, 6 single pairs each with its size sticker)",
+   "label": "\"GAME OVER PRICES\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (arcade scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "airmax97crm001",
      "name": "Air Max 97 Cream/Peach/Gold (size 7)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "c0464",
      "name": "Air Max Plus Teal/Black (size 8.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0460",
      "name": "Air Max 270 All Black (size 5.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0340",
      "name": "Air Max Plus Black/White (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0343",
      "name": "Air Max DN Black/Orange (size 10)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0339",
      "name": "Dunk Low Red/White (size 13)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-icerink",
-   "label": "\"HOLIDAY STEAL\" — ALL $80, free delivery (icerink scene, 6 single pairs each with its size sticker)",
+   "label": "\"HOLIDAY STEAL\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (icerink scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "c0429",
      "name": "Air Max Plus 3 Purple (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "p56",
      "name": "Nike Drift All Black (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0437",
      "name": "Air VaporMax Plus Triple Red (size 5.5)",
-     "price": 80
+     "price": 60
     },
     {
      "id": "airmaxpluspurp001",
      "name": "Air Max Plus Purple (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "vapormax2020grey001",
      "name": "Air VaporMax 2020 Grey (size 6.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "airmax270001",
      "name": "Air Max 270 React White/Black (size 8)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-court",
-   "label": "\"BALL OUT FOR LESS\" — ALL $80, free delivery (court scene, 6 single pairs each with its size sticker)",
+   "label": "\"BALL OUT FOR LESS\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (court scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "c0341",
      "name": "Air Max DN Black/Orange (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0360",
      "name": "Nike Lunar Force 1 Duckboot Cream (size 6.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "airmax90bkyel001",
      "name": "Air Max 90 Black/Yellow (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0342",
      "name": "Air Force 1 Teal/Green (size 6.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0347",
      "name": "Air Max Plus Black/Silver (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0354",
      "name": "Air Max 270 Pink/Orange (size 7)",
-     "price": 80
+     "price": 70
     }
    ]
   },
   {
    "id": "d1218-laundromat",
-   "label": "\"FRESH DEALS\" — ALL $80, free delivery (laundromat scene, 6 single pairs each with its size sticker)",
+   "label": "\"FRESH DEALS\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (laundromat scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "c0334",
      "name": "Air Max Plus 3 Grey/Green (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0358",
      "name": "Air Max Zero White (size 6.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0332",
      "name": "Dunk Low Olive Green (size 13)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0356",
@@ -572,145 +572,145 @@
     {
      "id": "airmaxplusbkbr001",
      "name": "Air Max Plus Black/Blue/Red (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0445",
      "name": "Air Max Plus Pink/Black (size 8.5)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-conchshack",
-   "label": "\"GRAB YOURS\" — ALL $80, free delivery (conchshack scene, 6 single pairs each with its size sticker)",
+   "label": "\"GRAB YOURS\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (conchshack scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "airtrainer001",
      "name": "Air Trainer 1 All Black (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0335",
      "name": "Air Max Plus Purple/Yellow (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0361",
      "name": "Air Max Plus TN Black/Blue (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co524",
      "name": "Nike Air Max Plus Blue/Purple (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co531",
      "name": "Nike Dunk Low Green/White (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co485",
      "name": "Nike Air Max Plus Olive/Green (size 8.5)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-studio",
-   "label": "\"ON SALE NOW\" — ALL $80, free delivery (studio scene, 6 single pairs each with its size sticker)",
+   "label": "\"ON SALE NOW\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (studio scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co525",
      "name": "Nike Air Max 90 Green/Black/White (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co532",
      "name": "Nike Air Max 97 Blue/Brown/White (size 6.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "co581",
      "name": "Nike Air Max Plus Pink/Purple (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co583",
      "name": "Nike Air Force 1 Aqua/White (size 11)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co586",
      "name": "Nike Air Max Plus Yellow/Black (size 9.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co494",
      "name": "Nike Dunk Blue Pink (size 10)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-skatepark",
-   "label": "\"LAST CHANCE\" — ALL $80, free delivery (skatepark scene, 5 single pairs each with its size sticker)",
+   "label": "\"LAST CHANCE\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (skatepark scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co507",
      "name": "Nike Dunk Low Grey/White (size 10)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co490",
      "name": "Nike Air Max Plus Grey Pink (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co481",
      "name": "Nike Air Max 97 Blue/White (size 5.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "co496",
      "name": "Nike Air Max Plus Grey/Green (size 8.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co520",
      "name": "Nike Air Max 97 White/Pink/Purple/Blue (size 5.5)",
-     "price": 120
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-cinema",
-   "label": "\"NOW SHOWING\" — ALL $80, free delivery (cinema scene, 5 single pairs each with its size sticker)",
+   "label": "\"NOW SHOWING\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (cinema scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co534",
      "name": "Nike Air Max 97  (size 6.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "co529",
      "name": "Nike Air Max Plus Blue (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co516",
      "name": "Nike Air Max 97 Rainbow Glitter/Sail (size 6.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "co515",
      "name": "Nike Air Max Plus White (size 5.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co497",
@@ -721,7 +721,7 @@
   },
   {
    "id": "d1218-carousel",
-   "label": "\"FLY OUT IN THESE\" — ALL $80, free delivery (carousel scene, 5 single pairs each with its size sticker)",
+   "label": "\"FLY OUT IN THESE\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (carousel scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
@@ -732,34 +732,34 @@
     {
      "id": "co502",
      "name": "Nike Air Max Drift Blue White (size 8)",
-     "price": 80
+     "price": 60
     },
     {
      "id": "co506",
      "name": "Nike Air Max 97 Pink (size 5.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "co514",
      "name": "Nike Air Max Terrascape Plus Black/Grey (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co479",
      "name": "Air Max 97 Yellow/Black (size 5.5)",
-     "price": 120
+     "price": 70
     }
    ]
   },
   {
    "id": "d1218-candyshop",
-   "label": "\"SWEET DEALS\" — ALL $80, free delivery (candyshop scene, 5 single pairs each with its size sticker)",
+   "label": "\"SWEET DEALS\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (candyshop scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co486",
      "name": "Nike Air Max Plus Blue/Green (size 7)",
-     "price": 80
+     "price": 70
     },
     {
      "id": "co541",
@@ -769,23 +769,23 @@
     {
      "id": "co510",
      "name": "Nike Air Max Plus Grey (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co512",
      "name": "Nike Air Max Plus Black/Silver (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co488",
      "name": "Nike Air Max 200 Aqua Pink (size 5.5)",
-     "price": 80
+     "price": 70
     }
    ]
   },
   {
    "id": "d1218-sailboat",
-   "label": "\"SAIL AWAY SALE\" — ALL $80, free delivery (sailboat scene, 5 single pairs each with its size sticker)",
+   "label": "\"SAIL AWAY SALE\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (sailboat scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
@@ -796,7 +796,7 @@
     {
      "id": "co554",
      "name": "Nike Air Max Drift Cream/Brown/Blue (size 8.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co509",
@@ -806,18 +806,18 @@
     {
      "id": "airmaxpluspnkblk002",
      "name": "Nike Air Max Plus Pink/Black (size 8.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "airmax97bluewhite001",
      "name": "Air Max 97 Blue/White (size 9.5)",
-     "price": 120
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-recordstore",
-   "label": "\"70 ONLY\" — ALL $70, free delivery (recordstore scene, 5 single pairs each with its size sticker)",
+   "label": "\"70 ONLY\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (recordstore scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $70 · FREE DELIVERY",
    "shoes": [
     {
@@ -838,24 +838,24 @@
     {
      "id": "c0357",
      "name": "Air VaporMax Plus Pink/Black (size 5.5)",
-     "price": 70
+     "price": 60
     },
     {
      "id": "vapormaxbkred001",
      "name": "Air VaporMax Plus Black/Red (size 7)",
-     "price": 70
+     "price": 60
     }
    ]
   },
   {
    "id": "d1218-barbershop",
-   "label": "\"FRESH CUT PRICES\" — ALL $70, free delivery (barbershop scene, 5 single pairs each with its size sticker)",
+   "label": "\"FRESH CUT PRICES\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (barbershop scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $70 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co533",
      "name": "Nike Air VaporMax Pink/Grey (size 6.5)",
-     "price": 70
+     "price": 60
     },
     {
      "id": "co487",
@@ -865,23 +865,23 @@
     {
      "id": "co500",
      "name": "Nike Air VaporMax Plus Pink/Purple/Black (size 7)",
-     "price": 70
+     "price": 60
     },
     {
      "id": "co503",
      "name": "Nike Air VaporMax Grey (size 7)",
-     "price": 70
+     "price": 60
     },
     {
      "id": "co495",
      "name": "Nike Air VaporMax Evo  (size 7)",
-     "price": 70
+     "price": 80
     }
    ]
   },
   {
    "id": "d1218-cabin",
-   "label": "\"50 STEAL\" — ALL $50, free delivery (cabin scene, 3 single pairs each with its size sticker)",
+   "label": "\"50 STEAL\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (cabin scene, 3 single pairs each with its size sticker)",
    "caption": "ALL $50 · FREE DELIVERY",
    "shoes": [
     {
@@ -903,92 +903,92 @@
   },
   {
    "id": "d1218-junkanoo",
-   "label": "\"RUSH OUT\" — ALL $80, free delivery (junkanoo scene, 5 single pairs each with its size sticker)",
+   "label": "\"RUSH OUT\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (junkanoo scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "c0422",
      "name": "Air Max Plus Grey/Black (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co515",
      "name": "Nike Air Max Plus White (size 5.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0445",
      "name": "Air Max Plus Pink/Black (size 8.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co490",
      "name": "Nike Air Max Plus Grey Pink (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co583",
      "name": "Nike Air Force 1 Aqua/White (size 11)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-rooftop",
-   "label": "\"TOP FLOOR PRICES\" — ALL $80, free delivery (rooftop scene, 6 single pairs each with its size sticker)",
+   "label": "\"TOP FLOOR PRICES\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (rooftop scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "p59",
      "name": "Air Max Plus TN Pink/Yellow (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "p73",
      "name": "Air Max 21 2021 (size 6.5)",
-     "price": 80
+     "price": 70
     },
     {
      "id": "airmax270001",
      "name": "Air Max 270 React White/Black (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co554",
      "name": "Nike Air Max Drift Cream/Brown/Blue (size 8.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0339",
      "name": "Dunk Low Red/White (size 13)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co529",
      "name": "Nike Air Max Plus Blue (size 8)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-poolside",
-   "label": "\"DIVE IN\" — ALL $80, free delivery (poolside scene, 5 single pairs each with its size sticker)",
+   "label": "\"DIVE IN\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (poolside scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co586",
      "name": "Nike Air Max Plus Yellow/Black (size 9.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0363",
      "name": "Air Max 270 Blue/Purple/Yellow (size 7)",
-     "price": 80
+     "price": 70
     },
     {
      "id": "airmaxpluspurp001",
      "name": "Air Max Plus Purple (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0461",
@@ -998,19 +998,19 @@
     {
      "id": "vapormax2020grey001",
      "name": "Air VaporMax 2020 Grey (size 6.5)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-hammock",
-   "label": "\"CHILL PRICES\" — ALL $70, free delivery (hammock scene, 5 single pairs each with its size sticker)",
+   "label": "\"CHILL PRICES\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (hammock scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $70 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co500",
      "name": "Nike Air VaporMax Plus Pink/Purple/Black (size 7)",
-     "price": 70
+     "price": 60
     },
     {
      "id": "co487",
@@ -1020,7 +1020,7 @@
     {
      "id": "co503",
      "name": "Nike Air VaporMax Grey (size 7)",
-     "price": 70
+     "price": 60
     },
     {
      "id": "nikescorpion001",
@@ -1030,34 +1030,34 @@
     {
      "id": "c0357",
      "name": "Air VaporMax Plus Pink/Black (size 5.5)",
-     "price": 70
+     "price": 60
     }
    ]
   },
   {
    "id": "d1218-jitney",
-   "label": "\"NEXT STOP DEALS\" — ALL $80, free delivery (jitney scene, 6 single pairs each with its size sticker)",
+   "label": "\"NEXT STOP DEALS\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (jitney scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "c0437",
      "name": "Air VaporMax Plus Triple Red (size 5.5)",
-     "price": 80
+     "price": 60
     },
     {
      "id": "c0371",
      "name": "Air Max 97 Rainbow Glitter/Sail (size 6.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "co510",
      "name": "Nike Air Max Plus Grey (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "p64",
      "name": "Air Max 97 Orange/Blue (size 5.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "c0364",
@@ -1067,19 +1067,19 @@
     {
      "id": "c0358",
      "name": "Air Max Zero White (size 6.5)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-garage",
-   "label": "\"PIT STOP PRICES\" — ALL $80, free delivery (garage scene, 6 single pairs each with its size sticker)",
+   "label": "\"PIT STOP PRICES\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (garage scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co520",
      "name": "Nike Air Max 97 White/Pink/Purple/Blue (size 5.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "co541",
@@ -1089,7 +1089,7 @@
     {
      "id": "p56",
      "name": "Nike Drift All Black (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0435",
@@ -1099,34 +1099,34 @@
     {
      "id": "airmax97white001",
      "name": "Air Max 97 White (size 5.5)",
-     "price": 120
+     "price": 100
     },
     {
      "id": "co532",
      "name": "Nike Air Max 97 Blue/Brown/White (size 6.5)",
-     "price": 120
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-library",
-   "label": "\"CHECK THESE OUT\" — ALL $80, free delivery (library scene, 6 single pairs each with its size sticker)",
+   "label": "\"CHECK THESE OUT\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (library scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co512",
      "name": "Nike Air Max Plus Black/Silver (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0429",
      "name": "Air Max Plus 3 Purple (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co479",
      "name": "Air Max 97 Yellow/Black (size 5.5)",
-     "price": 120
+     "price": 70
     },
     {
      "id": "co497",
@@ -1141,34 +1141,34 @@
     {
      "id": "c0340",
      "name": "Air Max Plus Black/White (size 7)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-greenhouse",
-   "label": "\"FRESH PICKS\" — ALL $80, free delivery (greenhouse scene, 5 single pairs each with its size sticker)",
+   "label": "\"FRESH PICKS\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (greenhouse scene, 5 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co494",
      "name": "Nike Dunk Blue Pink (size 10)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co496",
      "name": "Nike Air Max Plus Grey/Green (size 8.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co531",
      "name": "Nike Dunk Low Green/White (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co507",
      "name": "Nike Dunk Low Grey/White (size 10)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "vapormaxbkgrn001",
@@ -1179,75 +1179,75 @@
   },
   {
    "id": "d1218-fishfry",
-   "label": "\"FRY DAY DEALS\" — ALL $80, free delivery (fishfry scene, 6 single pairs each with its size sticker)",
+   "label": "\"FRY DAY DEALS\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (fishfry scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "c0458",
      "name": "Air Max 90 All Black (size 5.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0354",
      "name": "Air Max 270 Pink/Orange (size 7)",
-     "price": 80
+     "price": 70
     },
     {
      "id": "c0448",
      "name": "Air Max Plus 3 Red/Blue (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0334",
      "name": "Air Max Plus 3 Grey/Green (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co525",
      "name": "Nike Air Max 90 Green/Black/White (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0335",
      "name": "Air Max Plus Purple/Yellow (size 8)",
-     "price": 80
+     "price": 100
     }
    ]
   },
   {
    "id": "d1218-bakery",
-   "label": "\"FRESH OUT THE OVEN\" — ALL $80, free delivery (bakery scene, 6 single pairs each with its size sticker)",
+   "label": "\"FRESH OUT THE OVEN\" — each pair at its STOCK price (Rodney 12-29: the old flat sale price is gone), free delivery (bakery scene, 6 single pairs each with its size sticker)",
    "caption": "ALL $80 · FREE DELIVERY",
    "shoes": [
     {
      "id": "co581",
      "name": "Nike Air Max Plus Pink/Purple (size 8)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0453",
      "name": "Air Max Plus Blue/Black (size 7)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "c0342",
      "name": "Air Force 1 Teal/Green (size 6.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "co486",
      "name": "Nike Air Max Plus Blue/Green (size 7)",
-     "price": 80
+     "price": 70
     },
     {
      "id": "airmaxpluspnkblk002",
      "name": "Nike Air Max Plus Pink/Black (size 8.5)",
-     "price": 80
+     "price": 100
     },
     {
      "id": "airmaxplusgrb001",
      "name": "Air Max Plus Grey/Blue/Black (size 7)",
-     "price": 80
+     "price": 100
     }
    ]
   }
