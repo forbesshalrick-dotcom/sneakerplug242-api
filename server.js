@@ -8676,7 +8676,11 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
     {
       const _pm = String(_b || '').match(/\$\s?(\d{2,3})\b|\b(\d{2,3})\s?(?:dollars?|bucks)\b|\b(?:for|under|around|about|budget(?: is)?|got|have)\s+(\d{2,3})\b(?!\s*(?:\.\d|and a half|1\/2))/i);
       const _amt = _pm ? parseInt(_pm[1] || _pm[2] || _pm[3], 10) : 0;
-      if (!image && _amt >= 40 && _amt <= 300 && (/\b(see|show|send|pics?|pictures?|photos?|what (?:u|you|yall|y'all) (?:got|have))\b/i.test(_b) || /\ban?\s+\$?\s?\d{2,3}\s*(?:dollars?\s+)?(?:one|pair|shoe|sneakers?|tennis)\b/i.test(_b)) && !/\b(paid|sent you|transfer(?:red)?|deposit|owe)\b|\b(?:the|that|this)\s+\$?\s?\d{2,3}\s+(?:one|pair)\b/i.test(_b)) {
+      /* 12-29 Rodney (Shoe Lacky Mycol 437-0396: "not $80 eh? But I have $80." got "We can't do $80" and nothing else): "When they
+       * say anything about 80, show them everything you have for $80 in their size." A low price named ($90 and under: the singles
+       * tiers on his list) is a search even without "show me". */
+      const _lowTier = _amt >= 40 && _amt <= 90;
+      if (!image && _amt >= 40 && _amt <= 300 && (_lowTier || /\b(see|show|send|pics?|pictures?|photos?|what (?:u|you|yall|y'all) (?:got|have))\b/i.test(_b) || /\ban?\s+\$?\s?\d{2,3}\s*(?:dollars?\s+)?(?:one|pair|shoe|sneakers?|tennis)\b/i.test(_b)) && !/\b(paid|sent you|transfer(?:red)?|deposit|owe)\b|\b(?:the|that|this)\s+\$?\s?\d{2,3}\s+(?:one|pair)\b/i.test(_b)) {
         const _csz = custSize.get(sub);
         userText = '(SYSTEM: they named a price - $' + _amt + '. Search NOW with max_price ' + _amt + (_csz && _csz.size ? ' in their size ' + _csz.size : '') + ' and send_photos of what fits. Do not ask "which one" before they have seen them.)\n' + userText;
         record(req, { endpoint: 'price-named-is-a-search', sub, store: ctx.store || '', amt: _amt });
