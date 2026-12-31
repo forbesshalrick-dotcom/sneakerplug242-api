@@ -2331,6 +2331,14 @@ function emFrom() { return String(($('em-from') || {}).value || '').trim(); }
    link, so the PDF is downloaded first for him to attach with the paperclip. */
 function emGmailUrl(d) {
   var to = emAddrs().join(',');
+  /* Android (12-31): mail.google.com on a phone ignores view=cm and lands on the
+     mobile inbox, and a plain mailto: goes to the phone's own Email app. An intent:
+     link names the Gmail app itself, so it opens Gmail's compose with To/Subject/body. */
+  if (/Android/i.test(navigator.userAgent)) {
+    var mt = emMailto(d).replace(/^mailto:/, '');
+    return 'intent:' + mt + '#Intent;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=' +
+      encodeURIComponent(emMailto(d)) + ';end';
+  }
   return 'https://mail.google.com/mail/?' + (emFrom() ? 'authuser=' + encodeURIComponent(emFrom()) + '&' : '') +
     'view=cm&fs=1&to=' + encodeURIComponent(to) + '&su=' + encodeURIComponent(d.whr) + '&body=' + encodeURIComponent(emBody(d));
 }
