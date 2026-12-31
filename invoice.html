@@ -2336,10 +2336,12 @@ function emGmailUrl(d) {
   var to = emAddrs().join(',');
   /* Android (12-31): mail.google.com on a phone ignores view=cm and lands on the
      mobile inbox, and a plain mailto: goes to the phone's own Email app. An intent:
-     link names the Gmail app itself, so it opens Gmail's compose with To/Subject/body. */
+     link names the Gmail app itself, so it opens Gmail's compose with To/Subject/body.
+     launchFlags NEW_TASK|CLEAR_TASK: without it Gmail kept bringing back the previous
+     (whr2119473) email for every receipt instead of a fresh one (12-31). */
   if (/Android/i.test(navigator.userAgent)) {
     var mt = emMailto(d).replace(/^mailto:/, '');
-    return 'intent:' + mt + '#Intent;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=' +
+    return 'intent:' + mt + '#Intent;scheme=mailto;package=com.google.android.gm;launchFlags=0x10008000;S.browser_fallback_url=' +
       encodeURIComponent(emMailto(d)) + ';end';
   }
   return 'https://mail.google.com/mail/?' + (emFrom() ? 'authuser=' + encodeURIComponent(emFrom()) + '&' : '') +
