@@ -2378,13 +2378,14 @@ function emAct(what) {
     var w = window.open(emGmailUrl(d), '_blank');   // open first, while the tap still counts
     if (!w) location.href = emGmailUrl(d);
   }
-  /* Android (12-31): handing off to the Gmail app first left the picture undownloaded
-     on his phone - download first, then open Gmail, same as the email-app button. */
-  if (what === 'gmail' && android) setTimeout(function () { location.href = emGmailUrl(d); }, 900);
   var a = document.createElement('a');
   a.href = URL.createObjectURL(f); a.download = f.name;
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  /* Android (12-31): download first, then open the Gmail app IN THE SAME TAP. A delayed
+     open (setTimeout) loses the tap, Chrome refuses to launch Gmail, and he only saw the
+     last email Gmail still had open (whr2119473) for every receipt after it. */
+  if (what === 'gmail' && android) location.href = emGmailUrl(d);
   if (what === 'gmail') {
     note('em-status', 'Gmail opened as ' + (emFrom() || 'your account') + ' and ' + f.name + ' downloaded - attach it with the paperclip, send, then tap Sent - next');
     return;
