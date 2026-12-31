@@ -2251,12 +2251,15 @@ function emPdfFor(d) {
                                              function (e) { restore(); throw e; });
 }
 function emKind() { return (($('em-fmt') || {}).value === 'pdf') ? 'PDF' : 'picture'; }
+/* 12-31: Bulk Email files are named by the WHR first (whr2119473-INV-134260848.jpg) -
+   on his phone's Downloads he looks for the WHR that is in the subject, not the receipt number. */
+function emName(d, ext) { return (d.whr || 'receipt') + '-' + (d.number || '') + ext; }
 function emFileFor(d) {
-  if (emKind() === 'PDF') return emPdfFor(d);
+  if (emKind() === 'PDF') return emPdfFor(d).then(function (f) { return new File([f], emName(d, '.pdf'), { type: 'application/pdf' }); });
   // the picture is always the MOBILE receipt
   var keep = $('fmt') && $('fmt').value; if ($('fmt')) $('fmt').value = 'mobile';
   var back = function () { if ($('fmt')) $('fmt').value = keep; };
-  return emPdfFor(d).then(function (f) { back(); return pdfBlobToJpg(f, f.name.replace(/\.pdf$/i, '.jpg')); },
+  return emPdfFor(d).then(function (f) { back(); return pdfBlobToJpg(f, emName(d, '.jpg')); },
                           function (e) { back(); throw e; });
 }
 function emStart() {
