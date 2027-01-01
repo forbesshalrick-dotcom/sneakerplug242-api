@@ -9518,6 +9518,9 @@ async function runChat(req, sub, userText, token, ctx = {}, image = null) {
           // 11-30 TK Shadow 808-6573: "N these" (and these = a 2nd shoe) became "the driver will meet you at N these" + a card.
           && !/^\s*(?:n|an|and|&|plus|also|\+)?\s*(?:th[ei]se?|this|that|them|dem|dis|dat|those|this one|that one|these too|those too)\s*(?:one|ones|too|2|also|as well)?[\s!.,👟🔥]*$/i.test(_ans)
           && !/^\s*(?:the\s+)?bahamas[\s!.,]*$/i.test(_ans)
+          // 01-01 an OSC buyer was offered a shoe and answered "delivery" and got "the driver will meet you at
+          // delivery 🚗" + a card reading 📍 delivery. Delivery/pickup/drop-off answers HOW, never WHERE.
+          && !/^\W*(?:(?:i\s+)?(?:want|need|do|prefer|rather|would like)?\s*(?:a\s+|the\s+|for\s+)?(?:deliver(?:y|ed|ies)?|pick\s*-?\s*up|drop\s*-?\s*off|bring it|bring dem|bring them|come to me|to me|my place|my house)(?:\s+please|\s+pls|\s+plz)?)\W*$/i.test(_ans)
           // 11-28 Shoebox Lano 467-4224: "Good day" became "the driver will meet you at Good day" + a card reading 📍 Good day. A greeting is not a place.
           && !/^\s*(?:good\s*(?:day|morning|mornin|afternoon|evening|night)|morning|mornin|afternoon|evening|hi+|hey+|hello+|yo+|wassup|what'?s up|sup|bless(?:ed)?(?:\s+(?:up|morning|day))?|greetings)[\s!.,🙏👋]*$/i.test(_ans)
           // 12-12 TK Chef Life 758-724-5689: "Is this the original" (no question mark) became "the driver will meet you at Is this the
